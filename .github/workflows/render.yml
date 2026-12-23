@@ -1,0 +1,58 @@
+name: Render
+# Only starts when someone asks for it. Uploading files never starts a render.
+on:
+  workflow_dispatch:
+    inputs:
+      kit: { description: "Folder name inside kits", default: "scenes-1-2", required: true }
+      mode: { description: "test = one piece, full = whole video", type: choice, options: [test, full], default: test }
+permissions: { contents: read }
+concurrency: { group: "render-${{ inputs.kit }}-${{ inputs.mode }}" }
+env: { KIT: "${{ inputs.kit }}" }
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs: { shards: "${{ steps.plan.outputs.shards }}", of: "${{ steps.plan.outputs.of }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - run: bash tools/stage.sh prepare "$KIT"
+      - id: plan
+        env: { MODE: "${{ inputs.mode }}" }
+        run: |
+          T=$(wc -l < "kits/$KIT/out/jobs.txt"); echo "$T pieces"
+          if [ "$MODE" = test ]; then echo "shards=[10]" >> $GITHUB_OUTPUT; echo "of=$T" >> $GITHUB_OUTPUT
+          else M=$((T<20?T:20)); echo "shards=[$(seq -s, 0 $((M-1)))]" >> $GITHUB_OUTPUT; echo "of=$M" >> $GITHUB_OUTPUT; fi
+      - run: cd "kits/$KIT" && find . -name '*.bake' | tar czf /tmp/lighting.tgz -T -
+      - uses: actions/upload-artifact@v7
+        with: { name: lighting, path: /tmp/lighting.tgz, retention-days: 1 }
+  pieces:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { shard: "${{ fromJSON(needs.prepare.outputs.shards) }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - uses: actions/download-artifact@v8
+        with: { name: lighting, path: /tmp/lighting }
+      - run: tar xzf /tmp/lighting/lighting.tgz -C "kits/$KIT"
+      - run: lscpu | grep -E "Model name|^CPU\(s\)"; time bash tools/stage.sh render "$KIT" ${{ matrix.shard }} ${{ needs.prepare.outputs.of }}
+      - uses: actions/upload-artifact@v7
+        with: { name: "pieces-${{ matrix.shard }}", path: "kits/${{ inputs.kit }}/out/parts/*.mp4", retention-days: 7, compression-level: 0, if-no-files-found: error }
+  join:
+    if: inputs.mode == 'full'
+    needs: pieces
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg python3-numpy python3-opencv
+      - uses: actions/download-artifact@v8
+        with: { pattern: "pieces-*", merge-multiple: true, path: "kits/${{ inputs.kit }}/out/parts" }
+      - run: cd "kits/$KIT" && W=1920 H=1080 python3 join.py
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.kit }}-run${{ github.run_number }}" }
+        run: |
+          cd "kits/$KIT/out" && zip -0 -qr "pieces.zip" parts
+          gh release create "$TAG" *.mp4 pieces.zip --repo "$GITHUB_REPOSITORY" --title "Lanternreach $KIT, 1080p" --notes "Finished video, plus the separate pieces for joining later scenes."

@@ -1,0 +1,5 @@
+kits/*/out/
+kits/*/.stage.sh
+kits/*/src/s1
+kits/*/src/hall/s2
+*.bake
