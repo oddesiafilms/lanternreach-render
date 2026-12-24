@@ -60,16 +60,21 @@ def still(outside=True):
             d = p.copy(); K.lathe('iron', d, [(.17, 0), (.17, .03), (.13, .05), (.06, .09), (.05, .16), (.10, .19), (.10, .21), (.02, .22)], 14); c = p + [0, .22 + .28 * 1.15, 0]; K.lantern(c, np.array([1., 0, 0]), np.array([0, 0, 1.]), 1.15); light('POINT', c, (1, .56, .24), 39.5 * 1.7, .05)
         else: light('POINT', p + [0, .25, .12], (1, .47, .16), 39.5 * 2.6, .12)
     K.add('walk', M[hall.IRN], M[hall.WALL], 1.1)
+    # an empty box behind the library doors: nothing of the night shows or shines in there, the library's own picture is laid into it
+    h = bpy.data.materials.new('through'); h.use_nodes = True; n = h.node_tree.nodes; n.clear(); h.node_tree.links.new(n.new('ShaderNodeHoldout').outputs[0], n.new('ShaderNodeOutputMaterial').inputs[0])
+    x0, x1, y0, y1, z0, z1 = XC - 3.28, XC + 3.28, .40, 8.6, -222.95, -227.2; C = np.array([[x, y, z, 0, 1, 0] for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)], np.float32); mesh('through', C, np.array([[0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 3, 7], [1, 7, 5], [4, 5, 7], [4, 7, 6]]), h, smooth=False)
     if outside: SM = sea.materials(owlgeo=False); castle(SM); w = mesh('ocean', np.array([[-4000, -36.8, 1500, 0, 0, 0], [4000, -36.8, 1500, 0, 0, 0], [4000, -36.8, -5000, 0, 0, 0], [-4000, -36.8, -5000, 0, 0, 0]], np.float32), np.array([[0, 1, 2], [0, 2, 3]]), M['ocean'])
     m = light('SUN', (0, 80, 0), (.62, .79, 1.0), math.pi * .46, .012, -Md); m.name = 'moon'; sea.dry(bpy.data.objects['ocean']) if outside else None; w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; b = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (.36, .52, .86, 1); b.inputs[1].default_value = .105
     if not w.node_tree.nodes.get('World Output'): w.node_tree.links.new(b.outputs[0], w.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])
     return M
 GL = {}
-def moving(M, frame, new):
+def door_open(t): u = min(1, max(0, (t - 30.15) / 2.7)); return 1.42 * u * u * (3 - 2 * u)
+def moving(M, frame, new, now=0):
     v, t = load(frame + '/wdyn.bin'); w = np.fromfile(frame + '/wdynv.bin', np.float32).reshape(-1, 3)
     for m in np.unique(t[:, 3]):
         o = mesh(f'd{m}', v, t[t[:, 3] == m][:, :3], M.get(int(m), M[hall.WALL]), vel=w); new.append(o)
         if m in (TIP2, TIP2 + 1): o.visible_shadow = False
+    if now > 30.15: k = 1 - math.cos(door_open(now)); new.append(light('POINT', (XC, 3.6, -224.6), (1, .56, .24), 39.5 * .62 * 26 * k, .5)); new.append(light('POINT', (XC, 1.6, -223.4), (1, .56, .24), 39.5 * .62 * 5 * k, .4))
     L = np.loadtxt(frame + '/wlights.txt', ndmin=2)
     for q in L:
         if q[6] < .004: continue

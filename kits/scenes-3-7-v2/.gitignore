@@ -3,3 +3,5 @@ tmp*/
 src/export
 src/post
 __pycache__/
+src/libx
+src/postlib
