@@ -1,0 +1,60 @@
+name: Render v2 (scenes 1 and 2)
+# Only starts when someone asks for it. Uploading files never starts a render.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "test = two short pieces, full = whole video", type: choice, options: [test, full], default: test }
+      samples: { description: "Light samples per pixel", default: "16" }
+      size: { description: "Picture width", default: "1920" }
+permissions: { contents: read }
+concurrency: { group: "render-v2-${{ inputs.mode }}" }
+env: { K: kits/scenes-1-2-v2 }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
+    steps:
+      - id: p
+        env: { MODE: "${{ inputs.mode }}" }
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json, os
+          full = os.environ['MODE'] == 'full'
+          spans = [('sea', 0, 845, 13), ('hall', 0, 526, 18)] if full else [('sea', 372, 432, 6), ('sea', 785, 845, 7), ('hall', 0, 40, 8)]
+          print('jobs=' + json.dumps([{'s': s, 'a': i, 'b': min(i + n, b)} for s, a, b, n in spans for i in range(a, b, n)]))
+          P
+  frames:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { j: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libice6 libxrender1
+      - run: pip install -q bpy==5.3.1 OpenEXR numpy
+      - run: lscpu | grep -E "Model name|^CPU\(s\)"; bash $K/build.sh
+      - env: { S: "${{ matrix.j.s }}", A: "${{ matrix.j.a }}", B: "${{ matrix.j.b }}", W: "${{ inputs.size }}", N: "${{ inputs.samples }}" }
+        run: python $K/frames.py "$S" "$A" "$B" "$W" "$((W*9/16))" "$N" /tmp/pics
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "pics-${{ matrix.j.s }}-${{ matrix.j.a }}", path: "/tmp/pics/*.png", retention-days: 7, compression-level: 0, if-no-files-found: error }
+  join:
+    needs: [plan, frames]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg python3-numpy python3-opencv
+      - uses: actions/download-artifact@v8
+        with: { pattern: "pics-*", merge-multiple: true, path: /tmp/pics }
+      - env: { MODE: "${{ inputs.mode }}" }
+        run: mkdir -p /tmp/out && python3 $K/join.py /tmp/pics "/tmp/out/Lanternreach scenes 1 and 2 v2.mp4" "$MODE"
+      - uses: actions/upload-artifact@v7
+        with: { name: "video-${{ inputs.mode }}", path: "/tmp/out/*.mp4", retention-days: 30, compression-level: 0 }
+      - if: inputs.mode == 'full'
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "scenes-1-2-v2-run${{ github.run_number }}" }
+        run: gh release create "$TAG" /tmp/out/*.mp4 --repo "$GITHUB_REPOSITORY" --title "Lanternreach scenes 1 and 2, v2, 1080p" --notes "Finished video."

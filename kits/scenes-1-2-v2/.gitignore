@@ -1,0 +1,6 @@
+data/
+tmp_*/
+out/
+__pycache__/
+src/*/export
+src/*/post
