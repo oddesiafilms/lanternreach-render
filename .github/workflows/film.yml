@@ -1,0 +1,51 @@
+name: Film pieces (1080p)
+# Starts only when kits/film-1080p/GO changes on the branch film-render.
+on:
+  push:
+    branches: [film-render]
+    paths: ["kits/film-1080p/GO"]
+permissions: { contents: read }
+concurrency: { group: film-pieces, cancel-in-progress: false }
+env: { K: kits/film-1080p }
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          # scene, first picture, last + 1, samples, pictures per machine
+          S = [('roomC', 1830, 2758, 5, 62), ('roomA', 426, 1290, 5, 144), ('fin', 2758, 3333, 5, 96), ('intro', -450, -41, 5, 103), ('roomB', 1290, 1660, 7, 93), ('burst', 1660, 1830, 11, 57), ('hallA', 40, 300, 5, 130), ('hallB', 300, 426, 8, 63)]
+          if open('kits/film-1080p/GO').read().strip() == 'test': S = [('hallA', 60, 64, 5, 4), ('roomA', 700, 704, 5, 4), ('roomC', 2100, 2104, 5, 4), ('fin', 2960, 2964, 5, 4), ('intro', -300, -296, 5, 4)]
+          J = []
+          for s, a, b, ns, n in S:
+              k = max(1, round((b - a) / n)); e = [a + (b - a) * i // k for i in range(k + 1)]; J += [{'s': s, 'a': x, 'b': y, 'n': ns} for x, y in zip(e, e[1:])]
+          print('jobs=' + json.dumps(J))
+          P
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: pip install -q numpy==2.5.3 opencv-python-headless==5.0.0.93
+      - run: sudo mkdir -p /home/claude && sudo chown "$USER" /home/claude && bash $K/prepare.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: kit, path: /tmp/kit.tar.zst, retention-days: 5, compression-level: 0, if-no-files-found: error }
+  draw:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { j: "${{ fromJSON(needs.prepare.outputs.jobs) }}" } }
+    name: "${{ matrix.j.s }} ${{ matrix.j.a }}"
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - uses: actions/download-artifact@v8
+        with: { name: kit, path: /tmp }
+      - run: sudo mkdir -p /home/claude && sudo chown "$USER" /home/claude && zstd -dc /tmp/kit.tar.zst | tar -C /home/claude -xf - && rm /tmp/kit.tar.zst && lscpu | grep -E "Model name|^CPU\(s\)"
+      - env: { S: "${{ matrix.j.s }}", A: "${{ matrix.j.a }}", B: "${{ matrix.j.b }}", N: "${{ matrix.j.n }}" }
+        run: bash $K/pieces.sh "$S" "$A" "$B" "$N"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "film-${{ matrix.j.s }}-${{ matrix.j.a }}", path: "/tmp/pieces/*.mp4", retention-days: 5, compression-level: 0, if-no-files-found: error }

@@ -1,0 +1,23 @@
+
+#include <dlfcn.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+#include <vector>
+#include <string>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <ctime>
+using namespace std;
+static void (*obs_setup)(), (*ext_setup)(), (*obs_cam)(float, float *), (*obs_place)(float *), (*obs_sub)(float, int, int, int, float *, float *), (*ext_sub)(float, int, int, int, int, const float *, const float *, const float *, float, float, float, float *), (*ofin)(const float *, int, int, float, unsigned char *), (*efin)(const float *, int, int, float, unsigned char *);
+static float ss(float a, float b, float x) { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+static float OP[4]; static const float KX = .8f, CX[3] = {71, 134.4f, -29.5f}, SHUT = .24f; static float DEL;
+static void toExt(const float *o, float *e) { float c = cosf(DEL), s = sinf(DEL), x = o[0] - OP[0], z = o[2] - OP[2]; e[0] = CX[0] + KX * (x * c + z * s); e[1] = CX[1] + KX * (o[1] - OP[1]); e[2] = CX[2] + KX * (z * c - x * s); e[3] = o[3] * c + o[5] * s; e[4] = o[4]; e[5] = o[5] * c - o[3] * s; e[6] = o[6]; }
+static void (*obs_at)(float, int, int, int, const float *, float *, float *), (*cam_at)(float, float *), (*xsub)(float, int, int, int, int, const float *, const float *, const float *, float *), (*xframe)(float);
+static void frame(float t, int W, int H, int ns, vector<unsigned char> &px) { size_t N = (size_t)W * H; vector<float> acc(N * 3, 0.f), rgb(N * 3), q(N), out(N * 3); px.resize(N * 3); xframe(t); const float SH = .36f; for (int s = 0; s < ns; s++) { float ts = t + SH / 30.f * ((s + .5f) / ns - .5f), e[8], c[8]; cam_at(ts, e); c[7] = e[7]; bool ob = t < -2.8f; if (ob) { float C = cosf(-DEL), S = sinf(-DEL), x = (e[0] - CX[0]) / KX, y = (e[1] - CX[1]) / KX, z = (e[2] - CX[2]) / KX; c[0] = OP[0] + x * C + z * S; c[1] = OP[1] + y; c[2] = OP[2] + z * C - x * S; c[3] = e[3] * C + e[5] * S; c[4] = e[4]; c[5] = e[5] * C - e[3] * S; c[6] = e[6]; obs_at(130.f + ts, s, W, H, c, rgb.data(), q.data()); for (auto &v : q) v /= KX; } xsub(ts, s, ns, W, H, e, ob ? rgb.data() : nullptr, q.data(), out.data()); for (size_t i = 0; i < N * 3; i++) acc[i] += (out[i] > 14 ? 14 : out[i]) / ns; } efin(acc.data(), W, H, t, px.data()); }
+int main(int ac, char **av) { if (chdir("/home/claude/lr/real/run")) return 1; void *o = dlopen("/home/claude/lr/real/fr_obs_i.so", RTLD_NOW | RTLD_LOCAL), *e = dlopen("/home/claude/lr/real/fr_ext_i.so", RTLD_NOW | RTLD_LOCAL); if (!o || !e) { puts(dlerror()); return 1; }
+#define G(h, n, f) *(void **)&f = dlsym(h, n)
+  G(o, "obs_setup", obs_setup); G(o, "obs_cam", obs_cam); G(o, "obs_place", obs_place); G(o, "obs_sub", obs_sub); G(o, "obs_finish", ofin); G(e, "ext_setup", ext_setup); G(e, "ext_sub", xsub); G(e, "cam_at", cam_at); G(e, "ext_frame", xframe); G(o, "obs_at", obs_at); G(e, "ext_finish", efin); obs_setup(); ext_setup(); obs_place(OP); DEL = M_PI + 38 * M_PI / 180 - OP[3]; string m = av[1]; int W = atoi(av[2]), H = atoi(av[3]), ns = atoi(av[4]); vector<unsigned char> px;
+  if (m == "path") { for (float T = -15; T < -1.4f; T += .4f) { float x[8], y[8]; cam_at(T, x); cam_at(T + .1f, y); printf("%5.1f  %6.1f %6.1f %6.1f  %5.1f m/s  yaw %6.1f pitch %5.1f roll %5.1f\n", T, x[0], x[1], x[2], sqrtf(powf(y[0] - x[0], 2) + powf(y[1] - x[1], 2) + powf(y[2] - x[2], 2)) * 10, atan2f(x[3], -x[5]) * 57.3f, asinf(x[4]) * 57.3f, x[6] * 57.3f); } return 0; }
+  if (m == "still") { int n = 0; for (int a = 5; a + 1 < ac; a += 2) { if (n++ >= 2) { int st; wait(&st); } if (!fork()) { frame(atof(av[a]), W, H, ns, px); FILE *f = fopen(av[a + 1], "wb"); fprintf(f, "P6\n%d %d\n255\n", W, H); fwrite(px.data(), 1, px.size(), f); fclose(f); _exit(0); } } int st; while (wait(&st) > 0); return 0; }
+  int nseg = (ac - 5) / 3; for (int s = 0; s < nseg; s++) { int f0 = atoi(av[5 + s * 3]), f1 = atoi(av[6 + s * 3]); string out = av[7 + s * 3]; if (s >= 2) { int st; wait(&st); } if (!fork()) { string tmp = out.substr(0, out.size() - 4) + ".part.mp4"; char cmd[700]; snprintf(cmd, 700, "ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r 30 -i - -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -crf 15 -preset medium -threads 1 -pix_fmt yuv420p %s", W, H, tmp.c_str()); FILE *p = popen(cmd, "w"); time_t t0 = time(0); for (int f = f0; f < f1; f++) { frame(f / 30.f, W, H, ns, px); fwrite(px.data(), 1, px.size(), p); if ((f - f0) % 10 == 9) fprintf(stderr, "%s %d/%d %.1fs/f\n", out.c_str(), f - f0 + 1, f1 - f0, (time(0) - t0) / (float)(f - f0 + 1)); } int rc = pclose(p); if (!rc) rename(tmp.c_str(), out.c_str()); _exit(rc != 0); } } int st; while (wait(&st) > 0); }
