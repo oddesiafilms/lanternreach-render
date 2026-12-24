@@ -16,7 +16,7 @@ s = reset(W, H, SPP, .025); s.cycles.seed = 1
 if which == 'sea': M = sea.materials(); M['sea'] = sea.seamat(); NG = sea.fuse(sea.splashmat()); sea.still(M); BG = next(n for n in s.world.node_tree.nodes if n.type == 'BACKGROUND')
 else: M = hall.passage_mats(hall.hmaterials()); hall.still(M); s.cycles.diffuse_bounces = 3; s.cycles.max_bounces = 6
 new = []
-for f in range(a, b, step):
+for f in ([int(x) for x in os.environ['FRAMES'].split()] if os.environ.get('FRAMES') else range(a, b, step)):
     png = f'{out}/{which}_{f:05d}.png'
     if os.path.exists(png): continue
     t0 = time.time(); drop(new); new.clear(); t = f / 30 + (START if which == 'sea' else 0); s.cycles.seed = f * 7 + 1; ex = f'{ROOT}src/{which}/export'; po = f'{ROOT}src/{which}/post'; set_clock(t)

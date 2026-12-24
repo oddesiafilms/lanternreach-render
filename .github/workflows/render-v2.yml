@@ -3,7 +3,8 @@ name: Render v2 (scenes 1 and 2)
 on:
   workflow_dispatch:
     inputs:
-      mode: { description: "test = two short pieces, full = whole video", type: choice, options: [test, full], default: test }
+      mode: { description: "test = two short pieces, full = whole video, patch = only the pictures listed", type: choice, options: [test, full, patch], default: test }
+      list: { description: "patch only: picture numbers of the flight, separated by spaces", default: "" }
       samples: { description: "Light samples per pixel", default: "16" }
       size: { description: "Picture width", default: "1920" }
 permissions: { contents: read }
@@ -16,12 +17,14 @@ jobs:
     outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
     steps:
       - id: p
-        env: { MODE: "${{ inputs.mode }}" }
+        env: { MODE: "${{ inputs.mode }}", LIST: "${{ inputs.list }}" }
         run: |
           python3 - <<'P' >> "$GITHUB_OUTPUT"
           import json, os
           full = os.environ['MODE'] == 'full'
           spans = [('sea', 0, 845, 13), ('hall', 0, 526, 18)] if full else [('sea', 372, 432, 6), ('sea', 785, 845, 7), ('hall', 0, 40, 8)]
+          if os.environ['MODE'] == 'patch':
+              L = sorted(int(x) for x in os.environ['LIST'].split()); k = min(20, len(L)); print('jobs=' + json.dumps([{'s': 'sea', 'a': L[i::k][0], 'b': 0, 'l': ' '.join(map(str, L[i::k]))} for i in range(k)])); raise SystemExit
           print('jobs=' + json.dumps([{'s': s, 'a': i, 'b': min(i + n, b)} for s, a, b, n in spans for i in range(a, b, n)]))
           P
   frames:
@@ -36,12 +39,13 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libice6 libxrender1
       - run: pip install -q bpy==5.3.1 OpenEXR numpy
       - run: lscpu | grep -E "Model name|^CPU\(s\)"; bash $K/build.sh
-      - env: { S: "${{ matrix.j.s }}", A: "${{ matrix.j.a }}", B: "${{ matrix.j.b }}", W: "${{ inputs.size }}", N: "${{ inputs.samples }}" }
+      - env: { FRAMES: "${{ matrix.j.l }}", S: "${{ matrix.j.s }}", A: "${{ matrix.j.a }}", B: "${{ matrix.j.b }}", W: "${{ inputs.size }}", N: "${{ inputs.samples }}" }
         run: python $K/frames.py "$S" "$A" "$B" "$W" "$((W*9/16))" "$N" /tmp/pics
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "pics-${{ matrix.j.s }}-${{ matrix.j.a }}", path: "/tmp/pics/*.png", retention-days: 7, compression-level: 0, if-no-files-found: error }
   join:
+    if: inputs.mode != 'patch'
     needs: [plan, frames]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
