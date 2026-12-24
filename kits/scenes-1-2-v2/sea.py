@@ -86,7 +86,7 @@ def materials(owlgeo=True):
     li = (idn - 20) * .1; c2 = g.mix((.115, .082, .056), (.50, .415, .315), li); spot = v.step(.45, .85) * u.abs().step(.60, .15) * .75; c2 = g.mix(c2, (.045, .034, .027), spot); c2 = g.mul(c2, (.78 + .4 * h0) * (.85 + .3 * ((v * 40 + u.abs() * 14).sin() * .5 + .5))); c = g.mix(c1, c2, cont); p = g.pbr(c, .72, spec=.16); M[FEATH] = g.done(g.mixs(p, g.translucent(g.mul(c, 1.3)), .24))
     g = G('falls'); u, v, ax = g.u, g.vv, g.ax; tf = v.max(0).sqrt() * 5; w = u * (7 + 4 * v); tt = g.clock()
     n1 = g.noise(g.vec(w * 1.5 + ax * 9, (tf - tt) * 1.7, ax * 7), 1, 4); n2 = g.noise(g.vec(w * 4.6 + ax * 3, (tf - tt) * 2.6, 5 + ax), 1, 4); n3 = g.noise(g.vec(w * .55 + 30, (tf - tt) * .9, ax * 3), 1, 2); s_ = n1 * .40 + n2 * .34 + n3 * .30
-    al = ((1 - u.abs()) * 1.25 + (n3 - .5) * 1.1 + (n1 - .5) * .5).step(.05, .75) * (.35 + .6 * s_.step(.36, .64)); tr = g.t.nodes.new('ShaderNodeBsdfTransparent'); d = g.mixs(g.pbr(g.mul((.62, .74, .86), .45 + .9 * s_), .35, spec=.6), g.translucent((.6, .72, .85)), .45); M[FALL] = g.done(g.mixs(S(g, tr.outputs[0]), d, al.sat()))
+    al = ((1 - u.abs()) * 1.25 + (n3 - .5) * 1.1 + (n1 - .5) * .5).step(.05, .75) * (.35 + .6 * s_.step(.36, .64)); tr = g.t.nodes.new('ShaderNodeBsdfTransparent'); d = g.mixs(g.pbr(g.mul((.62, .74, .86), .45 + .9 * s_), .35, spec=.6), g.translucent((.6, .72, .85)), .45); d = g.add(d, g.emis((.020, .025, .033), .5 + .9 * s_)); M[FALL] = g.done(g.mixs(S(g, tr.outputs[0]), d, al.sat()))
     return M
 
 def world(sky=ROOT + 'data/sky.bin', k=1.0):

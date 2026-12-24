@@ -202,6 +202,12 @@ def look(pos, tgt):
     pos, tgt = np.array(pos, float), np.array(tgt, float); f = tgt - pos; f /= np.linalg.norm(f); r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); return pos, r, np.cross(r, f), f
 
 MIST = 2500.
+def quiet(d): # single points whose distance disagrees with everything around them take the average of their surroundings; true edges stay
+    pad = lambda x, r: np.pad(x, r, mode='edge')
+    for _ in range(3):
+        p = pad(d, 1); h, w = d.shape; N = np.stack([p[1 + j:1 + j + h, 1 + i:1 + i + w] for j in (-1, 0, 1) for i in (-1, 0, 1)]); med = np.median(N, 0); odd = (np.abs(N - d).__lt__(.06 * np.maximum(d, .02))).sum(0) <= 4; odd &= (N.max(0) - N.min(0)) > .12 * np.maximum(med, .02)
+        k = pad(d, 2); c = np.cumsum(np.cumsum(np.pad(k.astype(np.float64), ((1, 0), (1, 0))), 0), 1); mean = (c[5:, 5:] - c[:-5, 5:] - c[5:, :-5] + c[:-5, :-5]) / 25; d = np.where(odd, mean, d).astype(np.float32)
+    return d
 def render_raw(path):
     """renders and saves premultiplied linear RGBA + depth as raw floats, top row first"""
     s = bpy.context.scene; mm = s.world.mist_settings if s.world else None
@@ -218,5 +224,5 @@ def render_raw(path):
     comb = [n for n in ch if 'ombined' in n]; get = lambda c: np.asarray(ch[next(n for n in comb if n.endswith(c))], np.float32)
     al = get('A'); z = pick('Depth.Z', 'Depth.V', 'Depth|Z', 'Depth|V', 'Depth|Depth.Z'); m = pick('Mist.Z', 'Mist.V', 'Mist|Z', 'Mist|V', 'Mist|Mist.Z')
     if s.camera.data.type == 'PERSP': # distance averaged over the shutter, so blurred edges take a smooth share of the fog instead of a speckle
-        h, w = z.shape; k = math.tan(s.camera.data.angle / 2); X, Y = np.meshgrid((np.arange(w) + .5) / w * 2 - 1, (np.arange(h) + .5) / h * 2 - 1); L = np.sqrt(1 + (X * k) ** 2 + (Y * k * h / w) ** 2).astype(np.float32); hit = al > .01; d = np.where(hit, (m - (1 - al)) / np.maximum(al, .01), 1); zm = np.square(np.clip(d, 0, 1)) * MIST / L; z = np.where(hit & (zm < MIST * .9), np.maximum(zm, .05), z).astype(np.float32)
+        h, w = z.shape; k = math.tan(s.camera.data.angle / 2); X, Y = np.meshgrid((np.arange(w) + .5) / w * 2 - 1, (np.arange(h) + .5) / h * 2 - 1); L = np.sqrt(1 + (X * k) ** 2 + (Y * k * h / w) ** 2).astype(np.float32); hit = al > .01; d = np.where(hit, (m - (1 - al)) / np.maximum(al, .01), 1); d = quiet(np.clip(d, 0, 1).astype(np.float32)); zm = np.square(np.clip(d, 0, 1)) * MIST / L; z = np.where(hit & (zm < MIST * .9), np.maximum(zm, .05), z).astype(np.float32)
     out = np.stack([get('R'), get('G'), get('B'), al, z], -1).astype(np.float32); out.tofile(path + '.raw'); return out
