@@ -45,6 +45,23 @@ open(R+'x_obs_fx.h','w').write(s)
 
 t=open(R+'x_tow_fx.h').read().replace('#include "obs_fx.h"','#include "x_obs_fx.h"'); open(R+'x_tow_fx.h','w').write(t)
 
+# behind the great doors: a real vaulted corridor with lanterns, a runner and daylight-gold at its end
+t=open(R+'x_tow_fx.h').read()
+t=rep(t,'TGLD',"""  case TGLD: { const float w = 1.95f, ys = 3.0f, hv = 1.06f * 1.95f, LC = 11.f; float op = gOpen(T0); V R0 = n * -1.f, T1 = {R0.z, 0, -R0.x}; float du = dot(dn, T1), dv = dn.y, dw = max(.05f, dot(dn, R0)); float th = LC / dw; V N = {0, 0, -1}; int hit = 0; o.al = {0, 0, 0};
+    if (dv < -1e-4f) { float q = -v / dv; if (q > 0 && q < th) { th = q; N = {0, 1, 0}; hit = 1; } } if (fabsf(du) > 1e-4f) { float q = ((du > 0 ? w : -w) - u) / du; if (q > 0 && q < th && v + dv * q < ys) { th = q; N = {du > 0 ? -1.f : 1.f, 0, 0}; hit = 2; } }
+    { float ax_ = du / w, bx = u / w, ay = dv / hv, by = (v - ys) / hv, A = ax_ * ax_ + ay * ay, B = ax_ * bx + ay * by, C = bx * bx + by * by - 1, D_ = B * B - A * C; if (A > 1e-7f && D_ > 0) { float q = (-B + sqrtf(D_)) / A; float y = v + dv * q; if (q > 0 && q < th && y >= ys) { th = q; N = norm(V{-(u + du * q) / (w * w), -(y - ys) / (hv * hv), 0}); hit = 3; } } }
+    V Q = {u + du * th, v + dv * th, dw * th}; float dd = dist + th; V al = {.10f, .095f, .09f}, em = {0, 0, 0}; float sh = 1;
+    if (hit) { float a, b; if (hit == 1) { a = Q.x; b = Q.z; } else if (hit == 2) { a = Q.z; b = Q.y; } else { a = Q.z; b = ys + 1.02f * w * atan2f((Q.y - ys) / hv, w - .0f - fabsf(Q.x) + 1e-3f) + (Q.x > 0 ? 7.f : 0.f); } const float tl = hit == 1 ? 2.6f : 4.6f; TexSm k = texS(hit == 1 ? FLAGT : WALLT, a / tl, -b / tl, lodOf(dd, tl, .5f), h1(MH + 91)); V m = TMEAN[hit == 1 ? FLAGT : WALLT]; al = V{.135f * k.al.x / max(.004f, m.x), .122f * k.al.y / max(.004f, m.y), .108f * k.al.z / max(.004f, m.z)}; sh = k.ao;
+      if (hit == 1) { float ax2 = fabsf(Q.x); if (ax2 < 1.02f) { al = V{.23f, .010f, .009f} * (.82f + .30f * vn({Q.x * 34, Q.z * 34, 3})); if (ax2 > .86f && ax2 < .95f) al = V{.40f, .24f, .07f}; sh = 1; } } float rz = fabsf(Q.z - 3.6f * roundf(Q.z / 3.6f)); if (hit >= 2 && Q.z > 1.f) { if (rz < .17f) { al = al * 1.18f; } else sh *= mixf(.45f, 1.f, sstep(.17f, .34f, rz)); } }
+    V E = V{.030f, .017f, .008f}; for (int i = 0; i < 3; i++) for (int e = -1; e <= 1; e += 2) { V l = {e * (w - .26f), 2.12f, 1.9f + 3.6f * i}; V r = l - Q; float r2 = dot(r, r), nl = sat(dot(N, r) / sqrtf(r2 + 1e-4f)); E += V{1.0f, .56f, .20f} * (2.9f * nl / (r2 + .25f)); }
+    { V l = {0, 2.0f, LC - .2f}, r = l - Q; float r2 = dot(r, r), nl = sat(dot(N, r) / sqrtf(r2 + 1e-4f)); E += V{1.0f, .60f, .24f} * ((4.f + 16.f * op) * (nl + .08f) / (r2 + 2.5f)); } em = al * E * sh;
+    if (!hit) { float rx = Q.x / 1.55f, ry = (Q.y - 1.95f) / 2.35f, r2 = rx * rx + ry * ry; em = mix(V{.30f, .115f, .028f}, V{1.9f, 1.10f, .44f}, expf(-r2 * 1.5f)) * (.25f + .85f * op); }
+    V dl = {du, dv, dw}; V o0 = {u, v, 0}; for (int i = 0; i < 3; i++) for (int e = -1; e <= 1; e += 2) { V l = {e * (w - .26f), 2.12f, 1.9f + 3.6f * i}, r = l - o0; float b = dot(r, dl); if (b <= 0 || b > th + .2f) continue; float d2 = max(0.f, dot(r, r) - b * b); em += V{2.6f, 1.55f, .62f} * sstep(.0105f, .0050f, d2) + V{.50f, .235f, .070f} * expf(-d2 * 22.f) * .55f; float dx = fabsf(dot(r - dl * b, V{1, 0, 0})), dy = fabsf((r - dl * b).y); if (max(dx, dy * .7f) < .125f && max(dx, dy * .7f) > .108f) em = em * .15f; }
+    { float hz = 1 - expf(-th * .045f); em = mix(em, V{.95f, .50f, .17f} * (.16f + .42f * op), hz); } o.em = em; break; }
+""")
+t='#include "rt.h"\n'+t if False else t
+open(R+'x_tow_fx.h','w').write(t)
+
 # both duellists wear their hoods up; heavier cloth
 g=open(H+'duel_geo.h').read(); a='if (id == 1) { // hood up'; assert a in g; g=g.replace(a,'if (id >= 0) { // hood up, both of them'); open(R+'x_duel_geo.h','w').write(g)
 d=open(R+'x_duel_light.h').read()
