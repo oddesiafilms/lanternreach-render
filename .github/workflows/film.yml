@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> "$GITHUB_OUTPUT"
           import json
           # scene, first picture, last + 1, samples, pictures per machine
-          S = [('roomC', 1830, 2758, 5, 62), ('roomA', 426, 1290, 5, 144), ('fin', 2758, 3333, 5, 96), ('intro', -450, -41, 5, 103), ('roomB', 1290, 1660, 7, 93), ('burst', 1660, 1830, 11, 57), ('hallA', 40, 300, 5, 130), ('hallB', 300, 426, 8, 63)]
+          S = [('roomC', 1830, 2758, 8, 46), ('out', -41, 420, 8, 77), ('gate', 420, 625, 8, 51), ('roomA', 426, 1080, 8, 110), ('roomL', 1080, 1290, 10, 70), ('fin', 2758, 3333, 8, 72), ('intro', -450, -41, 8, 82), ('roomB', 1290, 1660, 12, 74), ('burst', 1660, 1830, 18, 43), ('hallA', 40, 300, 8, 87), ('hallB', 300, 426, 12, 63)]
           if open('kits/film-1080p/GO').read().strip() == 'test': S = [('hallA', 60, 64, 5, 4), ('roomA', 700, 704, 5, 4), ('roomC', 2100, 2104, 5, 4), ('fin', 2960, 2964, 5, 4), ('intro', -300, -296, 5, 4)]
           J = []
           for s, a, b, ns, n in S:
