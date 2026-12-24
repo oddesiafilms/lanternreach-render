@@ -1,0 +1,44 @@
+name: Render the rest (after the hall)
+# Only starts when someone asks for it. Uploading files never starts a render.
+on:
+  workflow_dispatch:
+    inputs:
+      list: { description: "Picture numbers: single ones, or first-last or first-last/step, separated by spaces", default: "" }
+      samples: { description: "Light samples per pixel", default: "16" }
+      size: { description: "Picture width", default: "1920" }
+      machines: { description: "How many machines", default: "20" }
+permissions: { contents: read }
+env: { K: kits/scenes-3-7-v2 }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
+    steps:
+      - id: p
+        env: { LIST: "${{ inputs.list }}", N: "${{ inputs.machines }}" }
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          L = []
+          for w in os.environ['LIST'].split():
+              m = re.fullmatch(r'(\d+)(?:-(\d+)(?:/(\d+))?)?', w); a = int(m[1]); L += range(a, int(m[2] or a) + 1, int(m[3] or 1))
+          L = sorted(set(L)); k = min(int(os.environ['N']), 20, len(L)); print('jobs=' + json.dumps([{'a': L[i::k][0], 'l': ' '.join(map(str, L[i::k]))} for i in range(k)]))
+          P
+  frames:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { j: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libice6 libxrender1
+      - run: pip install -q bpy==5.3.1 OpenEXR numpy
+      - run: lscpu | grep -E "Model name|^CPU\(s\)"; bash $K/build.sh
+      - env: { L: "${{ matrix.j.l }}", W: "${{ inputs.size }}", N: "${{ inputs.samples }}" }
+        run: python $K/frames.py /tmp/pics "$W" "$((W*9/16))" "$N" $L
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "pics-walk-${{ matrix.j.a }}", path: "/tmp/pics/*.png", retention-days: 7, compression-level: 0, if-no-files-found: error }
