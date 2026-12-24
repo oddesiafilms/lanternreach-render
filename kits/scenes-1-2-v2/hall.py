@@ -1,7 +1,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bl import *
 import sea
-WALL, FLAG, PLANK, OAK, IRN, BRS, CLO, GLAZ, GLOW, PEW, CRUST, FRUIT, VAULT, EMBER, WET, LINEN, SOOT, WAX, TIMB, CORN = range(100, 120)
+WALL, FLAG, PLANK, OAK, IRN, BRS, CLO, GLAZ, GLOW, PEW, CRUST, FRUIT, VAULT, EMBER, WET, LINEN, SOOT, WAX, TIMB, CORN, PIL = range(100, 121)
 
 def hmaterials():
     M = {}
@@ -18,7 +18,16 @@ def hmaterials():
     g = G('irn'); f = g.noise(g.P, 5, 6, .66); M[IRN] = g.done(g.pbr(g.mix((.034, .031, .031), (.105, .050, .028), f.step(.50, .70) * .75), .42 + .4 * f, g.bump(f * .004 + g.noise(g.P, 22, 4) * .003, 1, 1), metal=.65))
     g = G('brs'); f = g.noise(g.P, 5, 5, .6); M[BRS] = g.done(g.pbr(g.mix((.72, .43, .17), (.20, .13, .075), f.step(.42, .72) * .8), .20 + .35 * f, metal=1))
     g = G('pew'); f = g.noise(g.P, 9, 4); M[PEW] = g.done(g.pbr((.52, .51, .50), .22 + .28 * f, metal=1))
-    g = G('clo'); u, v, ax = g.u, g.vv, g.ax; run = ax.gt(4.5); e = u.abs(); c = (.012, .068, .078); wv = g.noise(g.P, 60, 2); dz = ((v / 1.4).frac() * 1.4 - .7).abs(); dm = dz * 1.6 + e; g1 = (e.gt(.80) * e.lt(.93)).max(dm.lt(.42) * dm.gt(.30)); sx, sy = u * .74, (v - .36) * 5.45; r = (sx * sx + sy * sy).sqrt(); an = sy._m('ARCTAN2', sx); ray = (an * 5).sin().abs(); sun = (r.lt(.20) * (1 - r.lt(.13) * r.gt(.10))).max(r.gt(.25) * (r - .25).lt(ray.step(.45, 1) * .20)); tip = (v - (1 - .14 * e) + .06).gt(0); g2 = sun.max(tip).max(e.gt(.82) * e.lt(.93)); gold = run * g1 + (1 - run) * g2; c = g.mix(g.mul(c, .7 + .6 * wv), g.mul((.62, .40, .13), .75 + .5 * wv), gold); M[CLO] = g.done(g.pbr(c, .9 - .25 * gold, g.bump(wv * .002 + gold * .002, 1, .8), spec=.12))
+    # pillars: cut stone, every block a little different, pitted and rubbed, darker in the joints and hollows
+    g = G('pil'); u, v, a = g.u, g.vv, g.ax; P = g.P; pc, ph, pr = photo(g, 'trim', u + a * 9, v + a * 5, 2.2); rc, rh_, _ = photo(g, 'rock', u * 1 + a * 13, v + a * 7, 2.6); fine = g.noise(P, 2.6, 7, .64); big = g.noise(P, .30, 4); pit = g.noise(P, 17, 4, .7).step(.60, .74); bed = g.noise(g.vec(u * .5 + a * 5, v * 6 + a * 11, a * 9), 1, 5, .6); run = g.noise(g.vec(u * 5, v * .28, a * .3), 1, 5, .62)
+    c = g.mix(toned(g, pc, (1.0, .91, .81), .55, 5.4), toned(g, rc, (1.0, .90, .79), .70, 2.5), .42); c = g.mul(c, (.74 + .50 * a) * (.62 + .66 * fine) * (.76 + .44 * bed) * (.72 + .52 * big)); c = g.mix(c, g.scale(c, (1.10, .90, .72)), (a * 7.3).frac().step(.55, .95) * .6); c = g.mul(c, 1 - .42 * run.step(.52, .72)); c = g.mul(c, 1 - .45 * pit)
+    c = g.mix(c, (.030, .025, .021), (1 - g.ao(.10)).step(.22, .85) * .80); c = g.mul(c, .55 + .45 * g.ao(.9)); sm_ = v.step(4.2, 6.0) * v.step(9.5, 6.4) * g.noise(P, .7, 4).step(.30, .65); c = g.mul(c, 1 - .38 * sm_); damp = v.step(1.7, .4); c = g.mul(c, 1 - .30 * damp); M[PIL] = g.done(g.pbr(c, (.80 + .14 * fine - .16 * damp).sat(), g.bump(ph * 1.6 + rh_ * .030 + fine * .012 + bed * .006 - pit * .007, 1, 1), spec=.4))
+    # heavy wool cloth with a pattern in the weave, and gold thread that has rubbed thin in places
+    g = G('clo'); u, v, ax = g.u, g.vv, g.ax; run = ax.gt(4.5) * ax.lt(5.5); fr = ax.gt(5.5); e = u.abs(); wv = g.noise(g.P, 60, 2); ym = v * 7.90; X = u * .79; c = g.mix(g.mix((.0150, .088, .100), (.0190, .106, .118), ax.min(1)), (.012, .068, .078), run); dz = ((v / 1.4).frac() * 1.4 - .7).abs(); dm = dz * 1.6 + e; g1 = (e.gt(.80) * e.lt(.93)).max(dm.lt(.42) * dm.gt(.30))
+    sx, sy = X / 1.38, (ym - 2.75) / 1.38; r = (sx * sx + sy * sy).sqrt(); an = sy._m('ARCTAN2', sx); ray = (an * 5).sin().abs(); sun = (r.lt(.20) * (1 - r.lt(.13) * r.gt(.10))).max(r.gt(.25) * (r - .25).lt(ray.step(.45, 1) * .20)); up = 7.90 - .95 * e - ym; tip = (up.gt(.12) * up.lt(.30)).max(up.gt(.37) * up.lt(.405)) * e.lt(.93); side = (e.gt(.82) * e.lt(.93)).max(e.gt(.765) * e.lt(.785)) * up.gt(.12); g2 = sun.max(tip).max(side); gold = (run * g1 + (1 - run) * g2).max(fr)
+    qx, qy = X / .27, ym / .44; w1 = (qx * math.pi).sin() * (qy * math.pi).sin(); w2 = (qx * math.pi + math.pi / 2).sin() * (qy * math.pi + math.pi / 2).sin(); dam = (w1.abs().step(.50, .58) * (1 - w1.abs().step(.78, .84))).max(w2.abs().step(.90, .93)) * (1 - run) * (1 - gold) * r.gt(.52) * e.lt(.74)
+    old = g.noise(g.P, 1.3, 5, .6); rub = g.noise(g.P, 9, 5, .7).step(.60, .74) * (1 - fr); th_ = (g.vec(0, 0, 0), g.noise(g.vec(u * 90, ym * 14, 0), 1, 2))[1]; c = g.mix(c, g.scale(c, (1.75, 1.55, 1.5)), dam * .40); c = g.mul(c, (.66 + .40 * wv) * (.60 + .80 * old)); c = g.mix(c, (.075, .085, .080), old.step(.50, .78) * .22); gc = g.mul(g.mix((.60, .37, .115), (.30, .185, .075), rub), .55 + .8 * th_); gold = gold * (1 - .55 * rub)
+    crease = g.noise(g.vec(u * 1.1 + ax * 5, ym * .55, ax * 9), 1, 5, .55); M[CLO] = g.done(g.pbr(g.mix(c, gc, gold), .88 - .42 * gold - .14 * dam, g.bump(wv * .0016 + gold * .0045 + th_ * gold * .003 + dam * .0015 + crease * .055 * (1 - run), 1, .9), spec=.2, metal=gold * .55, sheen=.06))
     # leaded glass: lets coloured moonlight fall into the hall
     g = G('glaz'); s, y, ax = g.u, g.vv, g.ax; cx, cy = s / .42, y / .56; ix, iy = cx.floor(), cy.floor(); fx, fy = cx - ix, cy - iy; lead = (fx.min(1 - fx) * .42).min(fy.min(1 - fy) * .56); pn, p2 = g.rnd(ix, iy, 1), g.rnd(ix, iy, 2); t = g.mix((.80, .95, 1.10), (.62, .95, 1.0), pn); t = g.mix(t, (.30, .85, .85), p2.gt(.86)); t = g.mix(t, (1.15, .85, .45), p2.lt(.06)); cl = g.noise(g.vec(s * .22, y * .30, 3), 1, 5); rip = g.noise(g.vec(s * 2.4 + pn * 9, y * 2.4, pn * 5), 1, 4); op = lead.step(.010, .024); K = (.055 + .19 * cl.step(.38, .72)) * (.62 + .72 * rip) * (.62 + .75 * pn) * ax * op
     em = g.emis(g.mul(t, K), 1.15); gl = g.pbr((.012, .014, .016), .08, g.bump(rip * .01 + pn * .006, 1, .6), spec=.6); n = g.t.nodes.new('ShaderNodeAddShader'); g.t.links.new(em.o, n.inputs[0]); g.t.links.new(gl.o, n.inputs[1]); tr = g.t.nodes.new('ShaderNodeBsdfTransparent'); g.put(tr.inputs[0], g.mul(t, op * .9)); M[GLAZ] = g.done(g.mixs(S(g, n.outputs[0]), S(g, tr.outputs[0]), g.path('Is Shadow Ray')))
@@ -51,7 +60,7 @@ def still(M):
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w
     try: w.use_nodes = True
     except Exception: pass
-    b = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (.36, .52, .86, 1); b.inputs[1].default_value = .27
+    b = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (.36, .52, .86, 1); b.inputs[1].default_value = .36
     if not w.node_tree.nodes.get('World Output'): w.node_tree.links.new(b.outputs[0], w.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])
 
 def moving(M, frame, new):
