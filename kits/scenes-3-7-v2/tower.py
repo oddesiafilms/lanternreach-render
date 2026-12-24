@@ -67,7 +67,7 @@ def gallery(C, t, W, H, spp, tmp, name): # draws all the sitters in view into on
         if x + gx > AW: x = 0; y += row; row = 0
         if not x: row = gy
         place[ids[j]] = (x + gx // 2 - w_ // 2, y + gy // 2 - H_ // 2, w_, H_); x += gx
-    AH = y + row + 2; E = EASEL[0]
+    AH = max(32, y + row + 2); E = EASEL[0]
     if E is None: actors.easel_scene(AW, AH, spp); E = EASEL[0] = actors.Easel(); bpy.context.scene.cycles.use_auto_tile = False
     E.clear(); E.frame(AW, AH)
     for i, (X, Y, w_, H_) in place.items():
@@ -90,7 +90,13 @@ def tstill():
     if not wd.node_tree.nodes.get('World Output'): wd.node_tree.links.new(b.outputs[0], wd.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])
     return M
 def surge(p, T, D): x = T - D[1] - .10 - np.linalg.norm(np.array(p) - D[2:5]) / 24; q = min(1, max(0, x / .8)); return .80 + .24 * q ** 3 * (q * (q * 6 - 15) + 10) + (.34 * math.exp(-x * 1.5) * min(1, x * 7) if x > 0 else 0)
-def tmoving(M, frame, new, t, sheet):
+def room_on(M, t): # the star room is only switched on once its doorway comes into view
+    on = t >= 71.9
+    for o in M.get('room', []): o.hide_render = not on
+    for q, o in M.get('olamps', []): o.hide_render = not on
+    if 'roommoon' in bpy.data.objects: bpy.data.objects['roommoon'].hide_render = not on
+    return on
+def tmoving(M, frame, new, t, sheet, on=False):
     D = np.loadtxt(frame + '/door.txt'); G_ = []
     for q, o in M['lamps']: k = surge(q[:3], t, D); o.data.energy = KL * .62 * q[3] * k; G_.append((*q[:3], q[3] * k, 0))
     w = walls()

@@ -7,3 +7,6 @@ src/libx
 src/postlib
 src/towx
 src/posttow
+src/endx*
+src/endpost*
+src/end_main.h
