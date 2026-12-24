@@ -24,7 +24,10 @@ jobs:
           full = os.environ['MODE'] == 'full'
           spans = [('sea', 0, 845, 13), ('hall', 0, 526, 18)] if full else [('sea', 372, 432, 6), ('sea', 785, 845, 7), ('hall', 0, 40, 8)]
           if os.environ['MODE'] == 'patch':
-              L = sorted(int(x) for x in os.environ['LIST'].split()); k = min(20, len(L)); print('jobs=' + json.dumps([{'s': 'sea', 'a': L[i::k][0], 'b': 0, 'l': ' '.join(map(str, L[i::k]))} for i in range(k)])); raise SystemExit
+              T = os.environ['LIST'].split(); J = []
+              for s, L in (('sea', [int(x) for x in T if x[0] != 'h']), ('hall', [int(x[1:]) for x in T if x[0] == 'h'])):
+                  k = min(20, len(L)); J += [{'s': s, 'a': L[i::k][0], 'b': 0, 'l': ' '.join(map(str, L[i::k]))} for i in range(k)]
+              print('jobs=' + json.dumps(J)); raise SystemExit
           print('jobs=' + json.dumps([{'s': s, 'a': i, 'b': min(i + n, b)} for s, a, b, n in spans for i in range(a, b, n)]))
           P
   frames:
