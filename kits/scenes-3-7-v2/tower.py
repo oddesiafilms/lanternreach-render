@@ -27,9 +27,11 @@ class Wall: # the paintings: where they hang, and what each sitter is up to
         T = np.loadtxt(HERE + 'data/por.txt'); k.n = len(T); k.d, k.f, k.shape, k.fr = [T[:, i].astype(int) for i in (1, 2, 3, 4)]; k.hw, k.hh, k.crop, k.Tw = T[:, 5], T[:, 6], T[:, 7], T[:, 8]; k.o, k.X, k.U, k.N = T[:, 9:12], T[:, 12:15], T[:, 15:18], T[:, 18:21]; k.lamp = T[:, 21] > 0; p = np.loadtxt(HERE + 'data/tpath.txt'); k.tt, k.path = p[:, 0], p[:, 1:]
         r = np.random.default_rng(9); k.c = np.zeros(k.n, int); last = []; bag = [] # neighbours are never the same person
         for i in range(k.n):
-            if len(bag) < 12: bag += list(r.permutation(actors.NC))
+            if len(bag) < 12: bag += [q for q in r.permutation(actors.NC) if q not in (11, 36, 28)]
             near = [j for j in last if np.linalg.norm(k.o[j] - k.o[i]) < 7]; use = {k.c[j] for j in near}; j = next((q for q in range(len(bag)) if bag[q] not in use), 0); k.c[i] = bag.pop(j); last = last[-60:] + [i]
+        k.c[626], k.c[713] = 4, 33 # the two that hang beside the last doorway, seen closest of all
         k.flip = r.random(k.n) < .5; k.h = r.random((k.n, 12)); q = r.random(k.n); k.kind = np.where(q < .42, 0, np.where(q < .60, 1, np.where(q < .84, 2, 3))) # 0 watches 1 dozes 2 whispers with a neighbour 3 bows
+        k.kind[626], k.kind[713] = 0, 3
         k.nb = np.zeros(k.n) # which side the nearest neighbour hangs
         for i in range(k.n): d = k.o - k.o[i]; m = (k.f == k.f[i]) & (np.abs(d[:, 1]) < 1.6) & (np.arange(k.n) != i); s = d @ k.X[i]; k.nb[i] = np.sign(s[m][np.argmin(np.abs(s[m]))]) if m.any() else 1
     def at(k, t): return np.array([np.interp(t, k.tt, k.path[:, j]) for j in range(3)])
