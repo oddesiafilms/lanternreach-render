@@ -68,7 +68,7 @@ jobs:
           # start from an earlier run when this one only replaces some seconds
           for r in $BASE_RUNS ${{ github.run_id }}; do gh run download "$r" -R "$GITHUB_REPOSITORY" -p 'zh-pieces-*' -D "dl$r"; find "dl$r" -name 'sec_*.mp4' -exec cp -f {} all/ \; ; done
           gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n zh-score
-          ls all | wc -l; mkdir -p out; scripts/join.sh all score.wav "out/$NAME.mp4" "$CRF"
+          ls all | wc -l; mkdir -p out; PARTIAL="${PARTIAL:-0}" scripts/join.sh all score.wav "out/$NAME.mp4" "$CRF"
       - uses: actions/upload-artifact@v7
         with: { name: zh-film, path: out/*.mp4, retention-days: 30, compression-level: 0 }
       - env: { GH_TOKEN: "${{ github.token }}" }
