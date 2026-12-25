@@ -1,8 +1,9 @@
 # the library: a round well of galleries, its shelves full of real books, lit by lanterns, by the moon through the open roof, and by one great book
 from walk import *
-PORT, LBOOK, LCOL, LSTN, LWD, LFLR, LDOME, LPAGE, LCOV, LPGB, LLAMP = range(200, 211); SHBOOK, SHWOOD = 220, 221; LX, LZB = 8.4, 253.0; YB = .42 - 71.5; T_ERUPT = 56.68
+PORT, LBOOK, LCOL, LSTN, LWD, LFLR, LDOME, LPAGE, LCOV, LPGB, LLAMP = range(200, 211); SHBOOK, SHWOOD, LWIN, LRUG = 220, 221, 222, 223; LX, LZB = 8.4, 253.0; YB = .42 - 71.5; T_ERUPT = 56.68
 def pulse(T): u = T - T_ERUPT; ss = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (x - a) / (b - a)))); return .40 + .06 * math.sin(T * 2.1) + (min(1, u * 5) * (1.0 * math.exp(-u * .9) + .62 * math.exp(-u * .04)) if u > 0 else .25 * ss(-1.6, 0, u))
 LEA = ((.165, .026, .020), (.016, .085, .078), (.030, .045, .120), (.210, .118, .040), (.085, .026, .062), (.200, .165, .108), (.040, .078, .030), (.075, .040, .022), (.145, .058, .024), (.020, .020, .024))
+LEF = ((.30, .034, .026), (.022, .135, .115), (.040, .068, .25), (.36, .175, .045), (.17, .038, .135), (.38, .28, .115), (.055, .150, .045), (.26, .085, .032), (.032, .115, .20), (.028, .028, .040)) # the ones on the wing: brighter, so their colours show in the lamplight
 def ramp(g, x, cols): # a stepped choice of colours
     n = g.t.nodes.new('ShaderNodeValToRGB'); g.put(n.inputs[0], x); e = n.color_ramp; e.interpolation = 'CONSTANT'
     while len(e.elements) < len(cols): e.elements.new(1)
@@ -33,8 +34,8 @@ def lmaterials(M):
     # the great book: thick vellum and ink that burns like a coal
     g = G('lpage'); s, t, a = g.u, g.vv, g.ax; as_ = s.abs(); right = s.gt(0); U1 = as_; U0 = 1 - as_; V_ = 1 - (t * .5 + .5); ik = right * ink(g, 1, U1, V_) + (1 - right) * ink(g, 0, U0, V_); f = g.noise(g.vec(s * 3, t * 2, a), 2.4, 6, .62); fine = g.noise(g.vec(s * 3, t * 2, a), 60, 3); M['pk'] = g.v(1.0); hot = g.noise(g.vec(s * 2 + g.clock() * .12, t * 2, 3), 2.2, 4, .6); c = g.mul((.215, .150, .078), (.50 + .8 * f) * (.85 + .3 * fine)); c = g.mul(c, 1 - .55 * (as_.step(.86, 1.0).max(t.abs().step(.88, 1.0)) * f.step(.3, .7))); em = g.mix((1, .30, .045), (1, .58, .18), hot.step(.40, .70)); M[LPAGE] = g.done(g.pbr(g.mix(c, (.10, .035, .01), ik * .8), .62, g.bump(f * .006 + fine * .0008, 1, .8), spec=.3, em=em, emk=ik * M['pk'] * (.55 + .9 * hot), sss=0), light=False)
     # books on the wing
-    g = G('lcov'); u, v, a = g.u, g.vv, g.ax; n = g.noise(g.vec(u, v, a * 40), 9, 6, .68); lc, lh, lr = photo(g, 'leath', u * .3 + a * 7, v * .4, .30); col = g.mul(ramp(g, (a * 6.17).frac(), LEA), (.7 + 1.1 * n)); e = (u.min(1 - u) * 1.3).min(v.min(1 - v) * 1.5); gold = (e - .080).abs().lt(.012).max((e - .115).abs().lt(.005)); cx, cy = u - .5, (v - .5) * 1.5; r = (cx * cx + cy * cy).sqrt(); ray = (cy._m('ARCTAN2', cx) * 6).cos(); gold = gold.max((r - .17).abs().lt(.010)).max((r.lt(.075 + .05 * ray)) * r.gt(.03)); gold = gold * n.step(.30, .42); corner = (u.min(1 - u) + v.min(1 - v)).lt(.10); c = g.mix(col, (.46, .285, .09), gold.max(corner * .9)); rub = e.step(.035, .0) * n.step(.4, .6); c = g.mix(c, (.21, .14, .085), rub * .6); M[LCOV] = g.done(g.pbr(c, .44 + .26 * n - .14 * gold, g.bump(lh * .6 + gold * -.0008, 1, .9), spec=.45, metal=gold.max(corner) * .8))
-    g = G('lpgb'); u, v, a = g.u, g.vv, g.ax; big = (a - .5).abs().lt(.0005); f = g.noise(g.vec(u, v, a * 60), 5, 6, .62); ln = (v * 21 + a * 3); li = ln.floor(); tx = ln.frac().gt(.40) * u.gt(.12) * u.lt(.88) * v.gt(.08) * v.lt(.92) * g.noise(g.vec(u * 34, li * 7.3, a * 50), 1, 2, .7).gt(.44) * u.lt(.62 + .4 * g.rnd(li, a * 99, 2)); st = g.noise(g.vec(u * .2, v * 60, 1), 3, 3, .7); c = g.mul((.47, .375, .235), (.62 + .55 * f) * (1 - .58 * tx * (1 - big)) * (1 - big * (1 - st) * .7)); M[LPGB] = g.done(g.pbr(c, .8, g.bump(f * .002, 1, .7), spec=.2)); g = G('llamp'); M[LLAMP] = g.done(g.emis((1, .55, .19), 2.6)); g = G('port'); M[PORT] = g.done(g.emis((.9, .48, .18), .05)); M[hall.PIL] = dark_stone(M[hall.PIL]); return M
+    g = G('lcov'); u, v, a = g.u, g.vv, g.ax; n = g.noise(g.vec(u, v, a * 40), 9, 6, .68); lc, lh, lr = photo(g, 'leath', u * .3 + a * 7, v * .4, .30); col = g.mul(ramp(g, (a * 6.17).frac(), LEF), (.6 + .9 * n)); e = (u.min(1 - u) * 1.3).min(v.min(1 - v) * 1.5); gold = (e - .080).abs().lt(.012).max((e - .115).abs().lt(.005)); cx, cy = u - .5, (v - .5) * 1.5; r = (cx * cx + cy * cy).sqrt(); ray = (cy._m('ARCTAN2', cx) * 6).cos(); gold = gold.max((r - .17).abs().lt(.010)).max((r.lt(.075 + .05 * ray)) * r.gt(.03)); gold = gold * n.step(.30, .42); corner = (u.min(1 - u) + v.min(1 - v)).lt(.10); c = g.mix(col, (.46, .285, .09), gold.max(corner * .9)); rub = e.step(.035, .0) * n.step(.4, .6); c = g.mix(c, (.21, .14, .085), rub * .6); M[LCOV] = g.done(g.pbr(c, .44 + .26 * n - .14 * gold, g.bump(lh * .6 + gold * -.0008, 1, .9), spec=.45, metal=gold.max(corner) * .8))
+    g = G('lpgb'); u, v, a = g.u, g.vv, g.ax; big = (a - .5).abs().lt(.0005); f = g.noise(g.vec(u, v, a * 60), 5, 6, .62); ln = (v * 21 + a * 3); li = ln.floor(); tx = ln.frac().gt(.40) * u.gt(.12) * u.lt(.88) * v.gt(.08) * v.lt(.92) * g.noise(g.vec(u * 34, li * 7.3, a * 50), 1, 2, .7).gt(.44) * u.lt(.62 + .4 * g.rnd(li, a * 99, 2)); st = g.noise(g.vec(u * .2, v * 60, 1), 3, 3, .7); c = g.mul((.47, .375, .235), (.62 + .55 * f) * (1 - .58 * tx * (1 - big)) * (1 - big * (1 - st) * .7)); M[LPGB] = g.done(g.pbr(c, .8, g.bump(f * .002, 1, .7), spec=.2)); g = G('llamp'); M[LLAMP] = g.done(g.emis((1, .55, .19), 2.6)); g = G('lrug'); u, v = g.u, g.vv; f = g.noise(g.P, 9, 5, .65); e = u.min(1 - u); vm = ((v * 7).frac() - .5).abs(); um = (u - .5).abs(); mot = (um * 2.6 + vm * 1.1 - .34).abs().lt(.045).max((um * 2.6 + vm * 1.1).lt(.12)); gold = (e - .075).abs().lt(.018).max((e - .125).abs().lt(.006)).max(mot * e.gt(.16)); c = g.mix(g.mul((.120, .0085, .010), .55 + .9 * f), g.mul((.27, .155, .045), .6 + .7 * f), gold * .8); M[LRUG] = g.done(g.pbr(c, .92, g.bump(g.noise(g.P, 160, 2) * .002, 1, .6), spec=.15)); g = G('lwin'); f = g.noise(g.vec(g.u * 1.1, g.vv * 1.1, 1), 1.6, 5, .6); M[LWIN] = g.done(g.emis(g.mix((.16, .30, .62), (.42, .62, .95), f), 1.5)); g = G('port'); M[PORT] = g.done(g.emis((.9, .48, .18), .05)); M[hall.PIL] = dark_stone(M[hall.PIL]); return M
 def port_open(M, on): # the tunnel's far end: dark, or cut out so that the tower shows through
     if 'hole' not in M: h = M['hole'] = bpy.data.materials.new('hole'); h.use_nodes = True; n = h.node_tree.nodes; n.clear(); h.node_tree.links.new(n.new('ShaderNodeHoldout').outputs[0], n.new('ShaderNodeOutputMaterial').inputs[0])
     o = bpy.data.objects.get(f'l{PORT}'); o.data.materials[0] = M['hole'] if on else M[PORT]
@@ -45,7 +46,7 @@ def lstill(portal=True):
     def module(name): # each kind is loaded once and shared
         if name not in C:
             v, t = load(D + name + '.bin'); C[name] = []
-            for m in np.unique(t[:, 3]): o = mesh(f'{name}_{m}', v, t[t[:, 3] == m][:, :3], M.get(int(m), M[hall.PIL])); C[name].append(o.data); bpy.data.objects.remove(o)
+            for m in np.unique(t[:, 3]): o = mesh(f'{name}_{m}', v, t[t[:, 3] == m][:, :3], M.get(int(m), M[hall.FLAG] if m == hall.FLAG else M[hall.PIL])); C[name].append(o.data); bpy.data.objects.remove(o)
         return C[name]
     def place(name, a, y): # turned about the axis of the well
         R = Matrix.Rotation(a, 4, 'Z'); R = Matrix.Translation(Vector((LX, LZB, y))) @ R
@@ -55,6 +56,7 @@ def lstill(portal=True):
         k = chr(int(q[0]))
         if k == 'B': place(('shT%d' % rng.integers(3)) if q[4] else ('shN%d' % rng.integers(6)), q[1], q[2])
         elif k == 'P': place('shP', q[1], q[2])
+        elif k == 'Q': place('ps%d%d' % (q[4], q[5]), q[1], q[2]) # a passage between the shelves, and the room behind it
         elif k == 'C': place('col%d%d' % (q[4], rng.integers(3)), q[1], q[2])
         elif k == 'L':
             for o0 in lan + (ch if q[3] else []): o = bpy.data.objects.new('lamp', o0.data); o.location = B(q[5:8]); s = q[4] * (1 if o0 not in ch else 1 / q[4]); o.scale = (s, s, s); o.visible_shadow = o0.visible_shadow; col.link(o)
@@ -63,7 +65,7 @@ def lstill(portal=True):
     for q in L:
         if q[6] > 300: continue # the roof: the moon itself comes through the open eye
         if q[6] > 40: continue # the great book is lit frame by frame
-        hang = math.hypot(q[0] - LX, q[2] + LZB) > 22; light('POINT', q[:3], (1, .52, .21), 39.5 * .62 * q[6] * (.92 if hang else .26), max(.07, q[7] * .7))
+        hang = math.hypot(q[0] - LX, q[2] + LZB) > 22; light('POINT', q[:3], (1, .52, .21) if q[3] > .9 else tuple(q[3:6]), 39.5 * .62 * q[6] * (.92 if hang else .26), max(.07, q[7] * .7))
     light('SUN', (LX, 200, -LZB), (.55, .76, 1.0), math.pi * .55, .02, np.array([.015, -1, .01])); w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; b = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (.36, .52, .86, 1); b.inputs[1].default_value = .10
     if not w.node_tree.nodes.get('World Output'): w.node_tree.links.new(b.outputs[0], w.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])
     return M

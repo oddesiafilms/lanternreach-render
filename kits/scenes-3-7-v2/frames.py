@@ -3,7 +3,7 @@ import sys, os, subprocess, time, shutil
 import ending
 from ending import *
 out, W, H, SPP = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]); L = [int(x) for x in sys.argv[5:]]; os.makedirs(out, exist_ok=True); tmp = f'{HERE}tmp_{os.getpid()}'; os.makedirs(tmp); quiet_ = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-png = lambda f: f'{out}/walk_{f:05d}.png'; L = [f for f in L if not os.path.exists(png(f))]; MOUTH = 563; DOOR0, DOOR1 = 30.14, 34.72; TOW0, TOW1 = 58.6, 62.55; TFILM = 3267 # the last picture, with the last of the music # inside the hall's corridor up to MOUTH; the library shows through its doors from DOOR0; the lens is through them at DOOR1
+png = lambda f: f'{out}/walk_{f:05d}.png'; L = [f for f in L if not os.path.exists(png(f))]; MOUTH = 563; DOOR0, DOOR1 = 30.14, 34.72; TOW0, TOW1 = 58.6, 62.55; TFILM = 3525 # the last picture, with the last of the music # inside the hall's corridor up to MOUTH; the library shows through its doors from DOOR0; the lens is through them at DOOR1
 from clock import world as clock, lens
 def scene(): s = reset(W, H, SPP, .025); s.cycles.diffuse_bounces = 3; s.cycles.max_bounces = 6; bl.PICS.clear(); bl.CLOCKS.clear(); GL.clear(); return s
 def camfile(): R, _ = rows(tmp + '/wcam.txt'); c = R[1]; open(tmp + '/c.cam', 'w').write('\n'.join(' '.join('%.6f' % x for x in z) for z in c[:4]) + '\n%.6f\n' % c[4][0]); return R

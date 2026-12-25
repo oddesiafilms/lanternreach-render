@@ -1,7 +1,7 @@
 # the whole film's sound: the first part as it was, then every effect after the great hall, made here from noise and tones, under the full score
 #   python3 sound.py SCORE.mp3 OUT.flac
 import sys, os, subprocess, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; R = 48000; END = (834 + 3267) / 30; N = int(round(END * R)); HALL = 27.8; rng = np.random.default_rng(41); TAU = 2 * np.pi
+HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; R = 48000; END = (834 + 3525) / 30; N = int(round(END * R)); HALL = 27.8; rng = np.random.default_rng(41); TAU = 2 * np.pi
 rd = lambda f: np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', f, '-ar', str(R), '-ac', '2', '-f', 'f32le', '-']), np.float32).reshape(-1, 2).astype(np.float64)
 ss = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); db = lambda v: 10 ** (v / 20)
 G = 5.505; score = rd(sys.argv[1]) * G; score = np.pad(score, ((0, max(0, N - len(score))), (0, 0)))[:N]; first = rd(HERE + '../../scenes-1-2-v2/sound/soundtrack.flac'); fx = np.zeros((N, 2)); m = min(len(first), N); fx[:m] = first[:m] - score[:m]
