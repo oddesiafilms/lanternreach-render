@@ -36,7 +36,8 @@ scripts/render_local.sh         # renders all 120 seconds, adds the score, write
 ```
 
 One computer needs many hours. On GitHub, edit `render.env` on the `zero-hour` branch and push: the workflow in
-`.github/workflows/zero-hour.yml` builds the program, splits the film over up to 20 machines, joins it and posts the video as a release.
+`.github/workflows/zero-hour.yml` builds the program, splits the film over up to 20 machines, joins it and attaches the finished video to the run's page
+as `zh-film` (it also tries to post it as a release, if the repository allows that).
 
 Useful single commands:
 
@@ -50,7 +51,7 @@ Useful single commands:
 ## Changing things
 
 * Timing, cameras, exposure and colour of every shot: `src/film/timeline.cpp`
-* Re-render only some seconds on GitHub: put them in `SECONDS_LIST` and the earlier run's number in `BASE_RUNS` in `render.env`
+* Re-render only some seconds on GitHub: put them in `SECONDS_LIST` and the earlier runs' id numbers in `BASE_RUNS` (oldest first) in `render.env`
 
 ## Credits for outside parts
 
