@@ -5,8 +5,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; R = 48000; END = (834 +
 rd = lambda f: np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', f, '-ar', str(R), '-ac', '2', '-f', 'f32le', '-']), np.float32).reshape(-1, 2).astype(np.float64)
 ss = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); db = lambda v: 10 ** (v / 20)
 G = 5.505; score = rd(sys.argv[1]) * G; score = np.pad(score, ((0, max(0, N - len(score))), (0, 0)))[:N]; first = rd(HERE + '../../scenes-1-2-v2/sound/soundtrack.flac'); fx = np.zeros((N, 2)); m = min(len(first), N); fx[:m] = first[:m] - score[:m]
-# the scene's own clock -> film seconds (the library runs a little quicker)
-speed = lambda p: 1 + .19 * ss(34.2, 35.8, p) * (1 - ss(57.6, 59.0, p)); P = np.arange(0, 112, .005); F_ = np.concatenate([[0], np.cumsum(.005 / speed(P[:-1] + .0025))]); at = lambda T: HALL + np.interp(T, P, F_); inv = lambda s: np.interp(np.asarray(s) - HALL, F_, P); t = np.arange(N) / R; T = inv(t)
+# the scene's own clock -> film seconds
+sys.path.insert(0, HERE + '..'); import clock; at = lambda T: HALL + clock.when(T); t = np.arange(N) / R
 last = 45.0; fx *= (1 - ss(43.4, 45.2, t))[:, None] # hand over from the first part
 def band(n, lo, hi, order=2): # noise between two pitches
     f = np.fft.rfftfreq(n, 1 / R); s = np.fft.rfft(rng.normal(size=n)); s *= 1 / np.sqrt(1 + (np.maximum(f, 1e-3) / hi) ** (2 * order)) * np.sqrt((f / lo) ** (2 * order) / (1 + (f / lo) ** (2 * order))); x = np.fft.irfft(s, n); return x / (x.std() + 1e-12)

@@ -29,9 +29,9 @@ class Wall: # the paintings: where they hang, and what each sitter is up to
         for i in range(k.n):
             if len(bag) < 12: bag += [q for q in r.permutation(actors.NC) if q not in (11, 36, 28)]
             near = [j for j in last if np.linalg.norm(k.o[j] - k.o[i]) < 7]; use = {k.c[j] for j in near}; j = next((q for q in range(len(bag)) if bag[q] not in use), 0); k.c[i] = bag.pop(j); last = last[-60:] + [i]
-        k.c[626], k.c[713] = 4, 33 # the two that hang beside the last doorway, seen closest of all
+        k.c[[711, 712, 626, 713]] = 4, 23, 30, 31 # those that hang beside the last doorway, seen closest of all
         k.flip = r.random(k.n) < .5; k.h = r.random((k.n, 12)); q = r.random(k.n); k.kind = np.where(q < .42, 0, np.where(q < .60, 1, np.where(q < .84, 2, 3))) # 0 watches 1 dozes 2 whispers with a neighbour 3 bows
-        k.kind[626], k.kind[713] = 0, 3
+        k.kind[[711, 712, 626, 713]] = 0, 3, 0, 0
         k.nb = np.zeros(k.n) # which side the nearest neighbour hangs
         for i in range(k.n): d = k.o - k.o[i]; m = (k.f == k.f[i]) & (np.abs(d[:, 1]) < 1.6) & (np.arange(k.n) != i); s = d @ k.X[i]; k.nb[i] = np.sign(s[m][np.argmin(np.abs(s[m]))]) if m.any() else 1
     def at(k, t): return np.array([np.interp(t, k.tt, k.path[:, j]) for j in range(3)])
@@ -56,9 +56,10 @@ class Wall: # the paintings: where they hang, and what each sitter is up to
         if kd == 2 and w < .5: A['gx'], A['gy'] = gx * (1 - w) + A['gx'] * w, g_y
         u = t - tw0; A['brow'] += (.85 * math.exp(-max(0, u - .3) / 1.1) * sm(0, .25, u)) * (kd != 1 or w > 0) + .12 * n1(.8, h[9]); A['smile'] += (.15 + .55 * h[7]) * w * sm(.4, 1.4, u) + .12; A['speak'] += .22 * math.exp(-((u - .45) / .35) ** 2) * (h[6] > .45)
         if kd == 3: b = math.exp(-((t - tc) / .55) ** 2); A['pitch'] += .42 * b; A['gy'] -= .22 * b; A['blink'] = max(A['blink'], .55 * b); A['lean'] += 0
+        cl = COLLAR.setdefault(int(k.c[i]), actors.design(int(k.c[i]))['collar']); A['pitch'] = min(A['pitch'], {1: .10, 3: .20, 4: .20, 5: .16}.get(cl, .36)) # a stiff ruff leaves little room to nod
         A['blink'] = min(1, max(A['blink'], bl_)); A['brow'] = min(1.2, max(-.3, A['brow'])); A['speak'] = min(.85, max(0, A['speak'])); A['smile'] = min(.9, A['smile']); return A
 def smooth_(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
-WALLP = None; EASEL = [None]
+WALLP = None; EASEL = [None]; COLLAR = {}
 def walls(): global WALLP; WALLP = WALLP or Wall(); return WALLP
 def onscreen(w, C, W, H, zoom=1.0): # every painting the lens can see, and how tall it stands in the picture
     p, r, u, f, hf = [np.array(q, float) for q in C[:4]] + [C[4][0]]; fl = W / 2 / math.tan(hf / 2); d = w.o - p; z = d @ f; x, y = d @ r / np.maximum(z, .1) * fl, d @ u / np.maximum(z, .1) * fl; h = 2 * w.hh / np.maximum(z, .3) * fl; facing = -(d * w.N).sum(1) > .3; ok = (z > .4) & facing & (np.abs(x) < W / 2 + h * .8) & (np.abs(y) < H / 2 + h * .8); return np.where(ok)[0], h
