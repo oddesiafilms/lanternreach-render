@@ -5,7 +5,7 @@ on:
     branches: [starship-film]
     paths: [kits/starship/job.txt]
 permissions: { contents: write }
-concurrency: { group: starship-film }
+concurrency: { group: starship-film, cancel-in-progress: true }
 env: { K: kits/starship, GH_TOKEN: "${{ github.token }}" }
 jobs:
   plan:
