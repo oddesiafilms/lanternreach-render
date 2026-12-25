@@ -65,7 +65,7 @@ V3 Orbital::glare(V3 d)const{if(maxc(sunSeen)<.002f)return V3(0);float c=clampf(
 void Orbital::ray(V3 o,V3 d,float time,float cone,Sampler&S,Px&out)const{trace(o,d,time,cone,S,out);out.direct+=glare(d);}
 void Orbital::trace(V3 o,V3 d,float time,float cone,Sampler&S,Px&out)const{Hit h;bool hit=showStation&&W.intersect(o,d,.5f,2e6,time,h);float eh=-1;float tm=hit?h.t:1e9f;out.depth=1e6f;
  V3 CT(1),CL(0);if(cloudOn>0){float km_=hit?h.t*.001f:1e6f;clouds(km(o),d,km_,S,CL,CT);CL*=cloudOn;CT=mix(V3(1),CT,cloudOn);}
- if(!hit){V3 L=maxc(CT)>0?background(o,d,cone,&S,20,eh):V3(0);out.direct=L*CT;if(eh>0)tm=eh*1000;out.alb=V3(1);
+ if(!hit){V3 L=maxc(CT)>0?background(o,d,cone,&S,20,eh):V3(0);if(cloudOn>0&&eh>0)L=mix(L,V3(.0050f,.0084f,.0160f),cloudOn*(1-smooth(60,260,eh)));/* moonlit haze in the gaps */out.direct=L*CT;if(eh>0)tm=eh*1000;out.alb=V3(1);
   // sister installations and their beams, seen as points of light across the globe
   if(!sisters.empty()&&cloudOn<=0){V3 k=km(o);for(auto&s:sisters){V3 v=s-k;float ds=dot(v,d);if(ds<=0)continue;float dist=length(v);if(eh>0&&eh<ds)continue;float r=length(v-d*ds);float w=std::max(cone*dist*.8f,7.f);out.direct+=V3(.75f,.92f,1.2f)*(std::exp(-sqr(r/w))*std::min(1.f,9/w)*7*gEnv.energy);
      // beam: segment from s to ground

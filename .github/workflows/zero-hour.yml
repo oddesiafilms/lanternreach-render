@@ -74,4 +74,4 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           . ./render.env
-          gh release create "$TAG-run${{ github.run_number }}" out/*.mp4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "$TITLE" --notes "$NOTES"
+          gh release create "$TAG-run${{ github.run_number }}" out/*.mp4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "$TITLE" --notes "$NOTES" || echo "No release: this repository does not allow it. The film is in the zh-film artifact."
