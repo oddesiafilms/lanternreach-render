@@ -5,7 +5,7 @@ on:
     branches: [zero-hour]
     paths: [render.env]
 permissions: { contents: read, actions: read }
-concurrency: { group: zero-hour, cancel-in-progress: true }
+concurrency: { group: "zero-hour-${{ github.run_id }}", cancel-in-progress: false }
 jobs:
   build:
     runs-on: ubuntu-24.04

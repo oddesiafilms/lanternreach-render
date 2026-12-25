@@ -3,7 +3,7 @@
 #include "../render/render.h"
 constexpr float RE=6371.f,RA=6471.f; // km
 struct Earth{int W=8192,H=4096;std::vector<uint8_t> land,cloud;std::vector<uint16_t> lights,net;std::vector<unsigned char> marble,topo;int mw=0,mh=0,tw=0,th=0;std::vector<V3> trans; // transmittance LUT
- V3 ax{1,0,0},ay{0,1,0},az{0,0,1};V3 sun{0,1,0};float sunE=20;float night=1;float netPulse=0;float moonGain=1,overcast=0;V3 subGeo{0,0,1};
+ V3 ax{1,0,0},ay{0,1,0},az{0,0,1};V3 sun{0,1,0};float sunE=20;float night=1;float netPulse=0;float moonGain=1,overcast=0,starGain=1;V3 subGeo{0,0,1};
  void build(const std::string&dir);void orient(float lat,float lon,float spin); // which point sits under local +Y
  V3 toGeo(V3 n)const{return V3(dot(n,ax),dot(n,ay),dot(n,az));} // local direction -> earth fixed (z = north)
  V3 T(float h,float mu)const;                   // transmittance to space

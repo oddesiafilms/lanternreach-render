@@ -101,7 +101,7 @@ void buildSkyline(World&W,Skyline&S){
  {Mesh m;const int NZ=22,NA=20;std::vector<uint32_t> id;for(int i=0;i<=NZ;i++){float q=-1+2.f*i/NZ;for(int j=0;j<=NA;j++){float a=TAU*j/NA;float w=2.1f*std::pow(std::max(0.f,1-q*q),.55f)*(1-.25f*q),h=.95f*std::pow(std::max(0.f,1-q*q),.6f)*(1-.2f*q);float c=std::cos(a),s=std::sin(a);V3 p(w*std::copysign(std::pow(std::fabs(c),.7f),c),h*(s>0?s:.45f*s),4.2f*q);id.push_back(m.vert(p,norm(V3(p.x/4,p.y*1.6f,p.z/14)),{p.x,p.z}));}}for(int i=0;i<NZ;i++)for(int j=0;j<NA;j++){uint32_t a=id[i*(NA+1)+j],b=id[i*(NA+1)+j+1],c=id[(i+1)*(NA+1)+j+1],d=id[(i+1)*(NA+1)+j];m.tri(a,b,c,M_DRONE);m.tri(a,c,d,M_DRONE);}S.drone=W.add(std::move(m));}
 }
 // ---- the Meridian Spire: gnomon of the city clock ---------------------------------------------------
-void buildSpire(World&W,Tower&T){Mesh m;const float H=1240;Rng r(12);FacadeStyle f;f.bay=1.8f;f.mull=.1f;f.sp=.2f;f.group=5;f.lit=.62f;f.floorVar=.55f;f.warm=.05f;f.bright=1.5f;f.f0=.2f;f.fh=4.6f;f.mech=30;f.glass=V3(.01f,.016f,.024f);gFacades.push_back(f);int st=M_FACADE+(int)gFacades.size()-1;
+void buildSpire(World&W,Tower&T){Mesh m;const float H=1240;Rng r(12);FacadeStyle f;f.bay=1.8f;f.mull=.1f;f.sp=.2f;f.group=5;f.lit=1.25f;f.floorVar=.98f;f.warm=.05f;f.bright=1.12f;f.f0=.2f;f.fh=4.6f;f.mech=30;f.glass=V3(.01f,.016f,.024f);gFacades.push_back(f);int st=M_FACADE+(int)gFacades.size()-1;
  auto R=[&](float t){return mix(84,17,std::pow(t,.66f));};auto rot=[&](float t){return 1.35f*t*t;};
  // tri-lobed glass core
  Outline core;core.round=true;for(int i=0;i<72;i++){float a=TAU*i/72;float q=.86f+.14f*std::cos(3*a);core.p.push_back({q*std::cos(a),q*std::sin(a)});}int n=128;auto L=ramp(0,H,n,[&](float t){Lvl l;l.s=R(t);l.rot=rot(t);return l;});
