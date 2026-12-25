@@ -155,10 +155,11 @@ class Sitter:
 def rot(yaw, pitch, roll): cy, sy, cp, sp, cr, sr = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch), math.cos(roll), math.sin(roll); return np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]]) @ np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1]]) # +yaw to the viewer's right, +pitch down
 CB = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]); STILL = dict(yaw=0, pitch=0, roll=0, gx=0, gy=0, blink=0, speak=0, smile=0, brow=0, purse=0, breath=0, lean=0)
 def m4(R, t): M = np.eye(4); M[:3, :3] = CB @ R @ CB.T; M[:3, 3] = CB @ t; return Matrix(M.tolist())
+CLOSE = {711, 712, 626, 713} # the paintings the lens passes closest to: finer hair, always the same
 class Easel: # a wall of little stages, one for each frame, all drawn in one go
     PX = 100.
     def __init__(k): k.S = {}; k.obs = []; k.pool = {}
-    def sitter(k, c, fine): k.S[(c, fine)] = k.S.get((c, fine)) or Sitter(c, 8000 if fine else 1500, 1 if fine else 1.9); return k.S[(c, fine)]
+    def sitter(k, c, fine): k.S[(c, fine)] = k.S.get((c, fine)) or Sitter(c, 5000 if fine else 1500, 1.2 if fine else 1.9); return k.S[(c, fine)]
     def frame(k, W, H): # a sheet of a new size
         s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y = W, H; s.camera.data.ortho_scale = W / k.PX; s.camera.location = (W / 200, -90, -H / 200)
     def clear(k):
@@ -174,7 +175,7 @@ class Easel: # a wall of little stages, one for each frame, all drawn in one go
             a = me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', r.astype(np.float32).ravel()); a = me.attributes.new('mask', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.stack([LIP, s.lid, 0 * LIP], 1).astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth', np.ones(len(TRI), bool))
         me.vertices.foreach_set('co', TB(P).astype(np.float32).ravel()); me.update(); return me
     def stage(k, key, c, a, cx, cy, h, w, crop=1, near=0): # centre and size in pixels; near: how far in front of the rows above, so nobody's robe hangs over the frame below
-        s = k.sitter(c, h > 300); d = s.d; high = d['high'] * crop; f = h / k.PX / high; base = Matrix.Translation((cx / k.PX, -near, cy / k.PX)) @ Matrix.Scale(f, 4); col = bpy.context.scene.collection.objects; up = high / 2 - s.top - .035; tr = Matrix.Translation((d['ox'], 0, up)); br = a['breath']; body = rot(d['body'] * .55 + a['lean'] * .3, 0, a['lean'] * .5); B_ = base @ tr @ m4(body, np.array([0, .0022 * br, 0])) @ Matrix.Diagonal((1 + .004 * br, 1 + .014 * br, 1, 1)); hb = dict(a); P = s.pose(hb); fine = h > 150
+        s = k.sitter(c, key in CLOSE); d = s.d; high = d['high'] * crop; f = h / k.PX / high; base = Matrix.Translation((cx / k.PX, -near, cy / k.PX)) @ Matrix.Scale(f, 4); col = bpy.context.scene.collection.objects; up = high / 2 - s.top - .035; tr = Matrix.Translation((d['ox'], 0, up)); br = a['breath']; body = rot(d['body'] * .55 + a['lean'] * .3, 0, a['lean'] * .5); B_ = base @ tr @ m4(body, np.array([0, .0022 * br, 0])) @ Matrix.Diagonal((1 + .004 * br, 1 + .014 * br, 1, 1)); hb = dict(a); P = s.pose(hb); fine = h > 300 # smoother faces only for the largest: they need a great deal of memory
         def add(me, M): o = bpy.data.objects.new('p', me); o.matrix_world = M; col.link(o); k.obs.append(o); return o
         for me in s.torso: add(me, B_)
         lift = np.array([a['lean'] * .02, .0020 * br, 0]); H0 = base @ tr @ m4(rot(d['body'] * .22, 0, a['lean'] * .4), lift); o = add(k.skin(key, s, P, fine), H0)

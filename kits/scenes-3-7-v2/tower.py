@@ -79,7 +79,7 @@ def gallery(C, t, W, H, spp, tmp, name): # draws all the sitters in view into on
         E.stage(i, int(w.c[i]), a, X + w_ / 2, -(Y + H_ / 2), H_, w_, w.crop[i], near)
     actors.render_raw(tmp + '/g'); a = np.fromfile(tmp + '/g.raw', np.float32).reshape(AH, AW, 5)[..., :3]; out = np.zeros((AH, AW, 3), np.float32); uv = np.zeros((w.n, 4), np.float32)
     for i, (X, Y, w_, H_, _) in place.items():
-        q = E.S[(int(w.c[i]), H_ > 300)]; hi = q.d['high'] * w.crop[i]; up = .5 - (q.top + .035) / hi; o = paint.paint(a[Y:Y + H_, X:X + w_].copy(), int(w.c[i]), (q.d['ox'] / hi, up + .14 / hi, .17 / hi)); out[max(0, Y - 2):Y + H_ + 2, max(0, X - 2):X + w_ + 2] = cv2.copyMakeBorder(o, min(2, Y), 2, min(2, X), 2, cv2.BORDER_REPLICATE)[:AH - max(0, Y - 2), :AW - max(0, X - 2)]; uv[i] = (X / AW, 1 - (Y + H_) / AH, w_ / AW, H_ / AH)
+        q = E.S[(int(w.c[i]), i in actors.CLOSE)]; hi = q.d['high'] * w.crop[i]; up = .5 - (q.top + .035) / hi; o = paint.paint(a[Y:Y + H_, X:X + w_].copy(), int(w.c[i]), (q.d['ox'] / hi, up + .14 / hi, .17 / hi)); out[max(0, Y - 2):Y + H_ + 2, max(0, X - 2):X + w_ + 2] = cv2.copyMakeBorder(o, min(2, Y), 2, min(2, X), 2, cv2.BORDER_REPLICATE)[:AH - max(0, Y - 2), :AW - max(0, X - 2)]; uv[i] = (X / AW, 1 - (Y + H_) / AH, w_ / AW, H_ / AH)
         if w.flip[i]: uv[i, 0] += uv[i, 2]; uv[i, 2] *= -1
     cv2.imwrite(tmp + f'/{name}.png', (np.clip(out, 0, 1)[..., ::-1] ** (1 / 2.2) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 1]); np.save(tmp + f'/{name}.npy', uv); return len(place), (AW, AH)
 def tstill():
