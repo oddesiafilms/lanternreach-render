@@ -160,7 +160,7 @@ class Easel: # a wall of little stages, one for each frame, all drawn in one go
     def __init__(k): k.S = {}; k.obs = []; k.pool = {}
     def sitter(k, c, fine): k.S[(c, fine)] = k.S.get((c, fine)) or Sitter(c, 8000 if fine else 1500, 1 if fine else 1.9); return k.S[(c, fine)]
     def frame(k, W, H): # a sheet of a new size
-        s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y = W, H; s.camera.data.ortho_scale = W / k.PX; s.camera.location = (W / 200, -40, -H / 200)
+        s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y = W, H; s.camera.data.ortho_scale = W / k.PX; s.camera.location = (W / 200, -90, -H / 200)
     def clear(k):
         for o in k.obs: bpy.data.objects.remove(o)
         k.obs = []
@@ -173,8 +173,8 @@ class Easel: # a wall of little stages, one for each frame, all drawn in one go
             for i, c, q in zip(s.eyes, s.ec, s.er): r[i] = (r[i] - c) / q
             a = me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', r.astype(np.float32).ravel()); a = me.attributes.new('mask', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.stack([LIP, s.lid, 0 * LIP], 1).astype(np.float32).ravel()); me.polygons.foreach_set('use_smooth', np.ones(len(TRI), bool))
         me.vertices.foreach_set('co', TB(P).astype(np.float32).ravel()); me.update(); return me
-    def stage(k, key, c, a, cx, cy, h, w, crop=1): # centre and size in pixels
-        s = k.sitter(c, h > 200); d = s.d; high = d['high'] * crop; f = h / k.PX / high; base = Matrix.Translation((cx / k.PX, 0, cy / k.PX)) @ Matrix.Scale(f, 4); col = bpy.context.scene.collection.objects; up = high / 2 - s.top - .035; tr = Matrix.Translation((d['ox'], 0, up)); br = a['breath']; body = rot(d['body'] * .55 + a['lean'] * .3, 0, a['lean'] * .5); B_ = base @ tr @ m4(body, np.array([0, .0022 * br, 0])) @ Matrix.Diagonal((1 + .004 * br, 1 + .014 * br, 1, 1)); hb = dict(a); P = s.pose(hb); fine = h > 150
+    def stage(k, key, c, a, cx, cy, h, w, crop=1, near=0): # centre and size in pixels; near: how far in front of the rows above, so nobody's robe hangs over the frame below
+        s = k.sitter(c, h > 200); d = s.d; high = d['high'] * crop; f = h / k.PX / high; base = Matrix.Translation((cx / k.PX, -near, cy / k.PX)) @ Matrix.Scale(f, 4); col = bpy.context.scene.collection.objects; up = high / 2 - s.top - .035; tr = Matrix.Translation((d['ox'], 0, up)); br = a['breath']; body = rot(d['body'] * .55 + a['lean'] * .3, 0, a['lean'] * .5); B_ = base @ tr @ m4(body, np.array([0, .0022 * br, 0])) @ Matrix.Diagonal((1 + .004 * br, 1 + .014 * br, 1, 1)); hb = dict(a); P = s.pose(hb); fine = h > 150
         def add(me, M): o = bpy.data.objects.new('p', me); o.matrix_world = M; col.link(o); k.obs.append(o); return o
         for me in s.torso: add(me, B_)
         lift = np.array([a['lean'] * .02, .0020 * br, 0]); H0 = base @ tr @ m4(rot(d['body'] * .22, 0, a['lean'] * .4), lift); o = add(k.skin(key, s, P, fine), H0)
@@ -184,7 +184,7 @@ class Easel: # a wall of little stages, one for each frame, all drawn in one go
         if s.brows: add(s.brows, H1 @ Matrix.Translation((0, 0, .0045 * a['brow'])))
         x, y = w / h * high / 2, high / 2; e = x / high; g = mesh('ground', np.array([[-x, -y, -.42, -e, -.5, 0], [x, -y, -.42, e, -.5, 0], [x, y, -.42, e, .5, 0], [-x, y, -.42, -e, .5, 0]], np.float32), np.array([[0, 1, 2], [0, 2, 3]]), s.ground); me = g.data; bpy.data.objects.remove(g); o = add(me, base); o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False
 def easel_scene(W, H, spp):
-    s = reset(W, H, spp, .03); s.cycles.max_bounces = 3; s.cycles.diffuse_bounces = 2; s.render.use_motion_blur = False; cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.sensor_fit = 'HORIZONTAL'; cam.ortho_scale = W / Easel.PX; cam.clip_start = .1; cam.clip_end = 100; o = bpy.data.objects.new('c', cam); o.location = (W / 200, -40, -H / 200); o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o
+    s = reset(W, H, spp, .03); s.cycles.max_bounces = 3; s.cycles.diffuse_bounces = 2; s.render.use_motion_blur = False; cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.sensor_fit = 'HORIZONTAL'; cam.ortho_scale = W / Easel.PX; cam.clip_start = .1; cam.clip_end = 200; o = bpy.data.objects.new('c', cam); o.location = (W / 200, -90, -H / 200); o.rotation_euler = (math.pi / 2, 0, 0); s.collection.objects.link(o); s.camera = o
     def sun(d, col, k, soft): l = bpy.data.lights.new('s', 'SUN'); l.color = col; l.energy = k; l.angle = soft; o = bpy.data.objects.new('s', l); o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(o)
     sun((.72, .50, -.60), (1, .82, .58), math.pi * 1.25, .12); sun((-.75, -.35, -.45), (.95, .70, .46), math.pi * .16, .3); w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; b = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (.62, .50, .40, 1); b.inputs[1].default_value = .050
     if not w.node_tree.nodes.get('World Output'): w.node_tree.links.new(b.outputs[0], w.node_tree.nodes.new('ShaderNodeOutputWorld').inputs[0])

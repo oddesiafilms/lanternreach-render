@@ -17,7 +17,7 @@ def tmaterials(M):
     g = G('tdor'); u, v, a = g.u, g.vv, g.ax; k = (u / .30).floor(); j = ((u / .30).frac() - .5).abs().gt(.462); w = wood(g, v, u, a * 3 + k, (.040, .020, .010), (.165, .086, .040)); st = ((v - .55).abs().min((v - 1.95).abs()).min((v - 3.2).abs())).lt(.07); sd = (((u / .30).frac() - .5) * ((u / .30).frac() - .5) * .09 + ((v - .55).abs().min((v - 1.95).abs()).min((v - 3.2).abs())) * ((v - .55).abs().min((v - 1.95).abs()).min((v - 3.2).abs()))).sqrt().lt(.030) * st; ring = (((u.abs() - .72) * (u.abs() - .72) + (v - 1.3) * (v - 1.3)).sqrt() - .10).abs().lt(.018); c = g.mul(w[0], 1 - .8 * j); c = g.mix(c, (.045, .040, .036), st); c = g.mix(c, (.42, .27, .10), ring); M[TDOR] = g.done(g.pbr(c, .42 + .2 * w[2] - .1 * st, g.bump(w[2] * .003 - j * .010 + st * .010 + sd * .016 + ring * .02, 1, .9), spec=.45, metal=(st * .8).max(ring)))
     # frames: carved, gilded over red clay, some dark or coloured
     g = G('tfrm'); u, v, a = g.u, g.vv, g.ax; fr = a.floor(); i = a - fr; f = g.noise(g.P, 7, 5, .65); f2 = g.noise(g.P, 40, 3, .6); lip = v.lt(.15).max(v.gt(.67) * v.lt(.90)); mid = v.gt(.18) * v.lt(.64); plain = fr.gt(.5) * fr.lt(1.5); egg = ((u * 9 + i * 3).frac() - .5).abs(); leaf = ((u * 9 + i * 3) * 2 * math.pi).sin() * ((v - .40) * 13).cos(); carve = mid * (1 - plain) * (leaf * .5 + .5) + lip * ((u * 26).frac() - .5).abs().step(.42, .16) * .6; gold = g.mix((.62, .385, .135), (.24, .075, .035), (f.step(.50, .74) * .7 + (1 - carve) * mid * .25).sat()); gold = g.mul(gold, .55 + .55 * f + .25 * carve); pick = lambda k: fr.gt(k - .5) * fr.lt(k + .5); body = g.mix((.080, .040, .018), (.018, .015, .014), pick(2)); body = g.mix(body, (.170, .012, .018), pick(3)); c = g.mix(gold, g.mul(body, .6 + .8 * f), mid * (pick(1).max(pick(2)).max(pick(3)))); me = 1 - mid * (pick(1).max(pick(2)).max(pick(3))); c = g.mix(c, (.022, .015, .010), (1 - g.ao(.05)).step(.2, .9) * .5); M[TFRM] = g.done(g.pbr(c, .30 + .30 * f, g.bump(carve * .016 + f2 * .002, 1, .9), metal=me * .85, spec=.5))
-    g = G('twax'); M[TWAX] = g.done(g.pbr((.62, .50, .36), .5, em=(1, .42, .12), emk=(g.vv * 4).sat() * .35)); g = G('tlit'); M[TLIT] = g.done(g.emis(g.mix((1, .60, .22), (1, .34, .07), (1 - g.vv / .9).sat()), 5.0)); g = G('tgld'); x, y = g.u, g.vv - 1.75; r = ((x / 1.95) * (x / 1.95) + (y / 2.6) * (y / 2.6)).sqrt(); M['gold'] = g.v(0.); rings = 1 - .3 * ((r - .80).abs().lt(.02).max((r - .62).abs().lt(.02)).max((r - .48).abs().lt(.02))); M[TGLD] = g.done(g.emis(g.mix((1, .62, .22), (1, .36, .08), r.sat()), M['gold'] * (.25 + .9 * (1 - r).sat()) * rings)); g = G('tglow'); M[hall.GLOW] = g.done(g.emis((1, .55, .19), 9.0))
+    g = G('twax'); M[TWAX] = g.done(g.pbr((.62, .50, .36), .5, em=(1, .42, .12), emk=(g.vv * 4).sat() * .35)); g = G('tlit'); M[TLIT] = g.done(g.emis(g.mix((1, .60, .22), (1, .34, .07), (1 - g.vv / .9).sat()), 5.0)); g = G('tgld'); x, y = g.u, g.vv - 1.75; r = ((x / 1.95) * (x / 1.95) + (y / 2.6) * (y / 2.6)).sqrt(); M['gold'] = g.v(0.); rings = .85 + .3 * g.noise(g.vec(x * .8, y * .5, 1), 1.2, 3); M[TGLD] = g.done(g.emis(g.mix((1, .62, .22), (1, .36, .08), r.sat()), M['gold'] * (.25 + .9 * (1 - r).sat()) * rings)); g = G('tglow'); M[hall.GLOW] = g.done(g.emis((1, .55, .19), 9.0))
     # the paintings: varnished canvas; their picture is laid in new for every frame
     g = G('tpnt'); u, v = g.u, g.vv; im = bpy.data.images.new('atlas', 16, 16); n = g.t.nodes.new('ShaderNodeTexImage'); n.image = im; n.extension = 'EXTEND'; n.interpolation = 'Linear'; g.put(n.inputs[0], g.vec(u, v)); M['atlas'] = n; vo = g.t.nodes.new('ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; g.put(vo.inputs['Vector'], g.scale(g.P, 34)); cr = (S(g, vo.outputs['Distance'])).lt(.022); wv = (g.px * 900).sin() * (g.pz * 900).sin(); f = g.noise(g.P, 22, 4); M[TPNT] = g.done(g.pbr(g.scale(S(g, n.outputs[0]), .95), .34 + .16 * f, g.bump(f * .0016 + wv * .00025 - cr * .0004, 1, .8), spec=.30))
     M[hall.PIL] = M[TAXL]; return M
@@ -61,21 +61,21 @@ def walls(): global WALLP; WALLP = WALLP or Wall(); return WALLP
 def onscreen(w, C, W, H, zoom=1.0): # every painting the lens can see, and how tall it stands in the picture
     p, r, u, f, hf = [np.array(q, float) for q in C[:4]] + [C[4][0]]; fl = W / 2 / math.tan(hf / 2); d = w.o - p; z = d @ f; x, y = d @ r / np.maximum(z, .1) * fl, d @ u / np.maximum(z, .1) * fl; h = 2 * w.hh / np.maximum(z, .3) * fl; facing = -(d * w.N).sum(1) > .3; ok = (z > .4) & facing & (np.abs(x) < W / 2 + h * .8) & (np.abs(y) < H / 2 + h * .8); return np.where(ok)[0], h
 def gallery(C, t, W, H, spp, tmp, name): # draws all the sitters in view into one sheet, then paints it
-    w = walls(); ids, h = onscreen(w, C, W, H); hs = np.clip(h[ids] * 1.12, 22 * W / 1920, 760 * W / 1920).astype(int) + 2; od = np.argsort(-hs, kind='stable'); AW = max(1024, int(2300 * W / 1920)); x = y = row = 0; place = {}
+    w = walls(); ids, h = onscreen(w, C, W, H); hs = np.clip(h[ids] * 1.12, 22 * W / 1920, 760 * W / 1920).astype(int) + 2; od = np.argsort(-hs, kind='stable'); AW = max(1024, int(2300 * W / 1920)); x = y = row = 0; near = 0.; place = {}
     for j in od:
         H_ = int(hs[j]); w_ = int(H_ * w.hw[ids[j]] / w.hh[ids[j]]); gx, gy = int(w_ * 1.24) + 3, int(H_ * 1.15) + 3
-        if x + gx > AW: x = 0; y += row; row = 0
+        if x + gx > AW: x = 0; y += row; near += .75 * row / 100 / .37; row = 0
         if not x: row = gy
-        place[ids[j]] = (x + gx // 2 - w_ // 2, y + gy // 2 - H_ // 2, w_, H_); x += gx
+        place[ids[j]] = (x + gx // 2 - w_ // 2, y + gy // 2 - H_ // 2, w_, H_, near); x += gx
     AH = max(32, y + row + 2); E = EASEL[0]
     if E is None: actors.easel_scene(AW, AH, spp); E = EASEL[0] = actors.Easel(); bpy.context.scene.cycles.use_auto_tile = False
     E.clear(); E.frame(AW, AH)
-    for i, (X, Y, w_, H_) in place.items():
+    for i, (X, Y, w_, H_, near) in place.items():
         a = w.act(i, t); fl_ = -1 if w.flip[i] else 1
         if fl_ < 0: a = dict(a, yaw=-a['yaw'], gx=-a['gx'], roll=-a['roll'], lean=-a['lean'])
-        E.stage(i, int(w.c[i]), a, X + w_ / 2, -(Y + H_ / 2), H_, w_, w.crop[i])
+        E.stage(i, int(w.c[i]), a, X + w_ / 2, -(Y + H_ / 2), H_, w_, w.crop[i], near)
     actors.render_raw(tmp + '/g'); a = np.fromfile(tmp + '/g.raw', np.float32).reshape(AH, AW, 5)[..., :3]; out = np.zeros((AH, AW, 3), np.float32); uv = np.zeros((w.n, 4), np.float32)
-    for i, (X, Y, w_, H_) in place.items():
+    for i, (X, Y, w_, H_, _) in place.items():
         q = E.S[(int(w.c[i]), H_ > 200)]; hi = q.d['high'] * w.crop[i]; up = .5 - (q.top + .035) / hi; o = paint.paint(a[Y:Y + H_, X:X + w_].copy(), int(w.c[i]), (q.d['ox'] / hi, up + .14 / hi, .17 / hi)); out[max(0, Y - 2):Y + H_ + 2, max(0, X - 2):X + w_ + 2] = cv2.copyMakeBorder(o, min(2, Y), 2, min(2, X), 2, cv2.BORDER_REPLICATE)[:AH - max(0, Y - 2), :AW - max(0, X - 2)]; uv[i] = (X / AW, 1 - (Y + H_) / AH, w_ / AW, H_ / AH)
         if w.flip[i]: uv[i, 0] += uv[i, 2]; uv[i, 2] *= -1
     cv2.imwrite(tmp + f'/{name}.png', (np.clip(out, 0, 1)[..., ::-1] ** (1 / 2.2) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 1]); np.save(tmp + f'/{name}.npy', uv); return len(place), (AW, AH)
