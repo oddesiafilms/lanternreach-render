@@ -103,7 +103,7 @@ void groundMaterial(const Surf&s,Mtl&m,bool sec){
  float d0=r-B.r0,d1=B.r1-r;float w0=bi>0?Plan::bands[bi-1].w1:20;float hr,dr;uint32_t rid;if(d0<d1){dr=d0;hr=w0*.5f;rid=bi;}else{dr=-d1;hr=B.w1*.5f;rid=bi+1;}
  bool inRad=std::fabs(ds)<hs&&r>Plan::PLAZA,inRing=std::fabs(dr)<hr&&r>Plan::PLAZA;bool water=std::fabs(rd)<Plan::RIVERW*.5f&&!(blv&&std::fabs(ds)<16)&&!(std::fabs(r-Plan::HWY_R[0])<17||std::fabs(r-Plan::HWY_R[1])<17);
  V2 c{P.x,P.z};float p=gEnv.pw.at(c,hsh(bi,sc));
- if(water){m.alb=V3(.004f,.007f,.010f);m.f0=.022f;m.rough=.04f;V3 n=s.N;float T=gEnv.t;float a=sat(1.2f-foot/9)*.045f;float e=.7f;auto H=[&](float x,float z){return vnoise({x*.10f+T*.22f,z*.16f-T*.15f})*1.6f+vnoise({x*.31f-T*.5f,z*.27f+T*.3f})*.6f+vnoise({x*.9f+T*.8f,z*.8f})*.22f;};float h0=H(P.x,P.z);n=norm(n+V3(h0-H(P.x+e,P.z),0,h0-H(P.x,P.z+e))*(a/e*1.6f));m.N=n;m.rough=.03f+.10f*sat(foot/9);
+ if(water){m.alb=V3(.004f,.007f,.010f);m.f0=.075f;m.rough=.04f;V3 n=s.N;float T=gEnv.t;float a=sat(1.2f-foot/9)*.045f;float e=.7f;auto H=[&](float x,float z){return vnoise({x*.10f+T*.22f,z*.16f-T*.15f})*1.6f+vnoise({x*.31f-T*.5f,z*.27f+T*.3f})*.6f+vnoise({x*.9f+T*.8f,z*.8f})*.22f;};float h0=H(P.x,P.z);n=norm(n+V3(h0-H(P.x+e,P.z),0,h0-H(P.x,P.z+e))*(a/e*1.6f));m.N=n;m.rough=.03f+.10f*sat(foot/9);
   float ed=Plan::RIVERW*.5f-std::fabs(rd);if(ed<6)m.emit=V3(.9f,.75f,.5f)*(p*.10f*std::exp(-ed*.6f));return;}
  float emb=std::fabs(rd)-Plan::RIVERW*.5f;V3 E(0);uint32_t bs=hsh(bi,sc);float tone=u2f(hsh(bi/3,sc*24/B.n,13));tone=mix(tone,.42f,smooth(5500,8000,r));V3 lc=mix(V3(1.25f,.80f,.42f),V3(.80f,.98f,1.22f),smooth(.35f,.65f,tone));
  if(r<Plan::PLAZA){ // the central plaza: radial inlaid light, wet stone
@@ -162,7 +162,7 @@ void evalMaterial(const Surf&s,Mtl&m,bool sec){
  case M_CARBODY:vehicle(s,m);break;
  case M_TYRE:m.alb=V3(.012f);m.rough=.6f;break;
  case M_TRAIN:train(s,m);break;
- case M_DRONE:{V3 o=s.obj;bool gl=o.y>.30f&&o.z>-.8f;m.alb=gl?V3(.01f):V3(.30f,.31f,.33f);m.metal=gl?0.f:.4f;m.rough=gl?.03f:.2f;float k=mix(1.f,3.2f,smooth(.15f,2.f,s.foot))*mix(.012f,1.f,gEnv.pw.mode>=2?gEnv.pw.at(c,s.in->seed):1.f);if(o.z>3.2f)m.emit=V3(1.f,1.05f,1.15f)*(7*k);else if(o.z<-3.3f)m.emit=V3(1.5f,.12f,.06f)*(3*k);else if(std::fabs(o.y)<.07f)m.emit=V3(.15f,.55f,1.3f)*(2.2f*k);}break;
+ case M_DRONE:{V3 o=s.obj;bool gl=o.y>.30f&&o.z>-.8f;m.alb=gl?V3(.01f):V3(.30f,.31f,.33f);m.metal=gl?0.f:.4f;m.rough=gl?.03f:.2f;float k=mix(1.f,1.9f,smooth(.15f,2.f,s.foot))*mix(.012f,1.f,gEnv.pw.mode>=2?gEnv.pw.at(c,s.in->seed):1.f);if(o.z>3.2f)m.emit=V3(1.f,1.05f,1.15f)*(7*k);else if(o.z<-3.3f)m.emit=V3(1.5f,.22f,.12f)*(1.6f*k);else if(std::fabs(o.y)<.07f)m.emit=V3(.15f,.55f,1.3f)*(2.2f*k);}break;
  case M_CONDUIT:{m.alb=V3(.05f);m.rough=.2f;m.metal=.5f;float x=s.uv.y;float k=gEnv.pulse;(void)x;m.emit=V3(.18f,.7f,1.6f)*(k*2);}break;
  case M_LANTERN:{float a=std::max(edgeMask(fract(s.uv.x/2.4f),.07f,s.foot/2.4f),edgeMask(fract(s.uv.y/2.4f),.07f,s.foot/2.4f));V3 col=facadeAccent(s.in->seed);col=mix(col,V3(1),.35f);m.alb=mix(V3(.02f),V3(.2f),a);m.rough=.1f;m.f0=.07f;m.emit=col*((1-a)*mix(.22f,.75f,sqr(u2f(hsh(s.in->seed,33u))))*PW()*(.55f+.45f*fract(s.uv.y/30)));}break;
  case M_RIBBON:{m.alb=V3(.03f);m.rough=.1f;float k=.5f+.5f*std::sin(s.uv.x*.05f-gEnv.t*1.7f);m.emit=mix(V3(.10f,.42f,1.25f),V3(.55f,.95f,1.4f),k)*(2.6f*PW());}break;

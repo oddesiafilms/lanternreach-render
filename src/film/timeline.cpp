@@ -6,7 +6,7 @@ static float drift(float t,int k){return std::sin(t*.71f+k*1.9f)*.5f+std::sin(t*
 int worldAt(float t){return t<35?W_CITY:t<57?W_CORE:t<74?W_CITY:W_SPACE;}
 static V3 polar(float deg,float r,float y){float a=deg*PI/180;return V3(r*std::cos(a),y,r*std::sin(a));}
 // 01 + 02 are one breath: a long aerial approach that settles exactly as the clock reaches zero
-static Camera camApproach(float t){float u=clampf(t/17.5f,0,1);u=1-std::pow(1-u,1.55f);V3 p=spline({{-3350,700,-3300},{-2560,610,-2650},{-1830,510,-2100},{-1180,430,-1560}},u);V3 q=mix(V3(500,330,250),V3(40,610,40),smoother(0,1,u));p+=V3(drift(t,1),drift(t,2),drift(t,3))*mix(1.2f,.5f,u);return look(p,q,mix(30,38,u),-.03f*(1-u));}
+static Camera camApproach(float t){float u=clampf(t/17.5f,0,1);u=1-std::pow(1-u,1.55f);V3 p=spline({{-3650,205,-1478},{-2960,232,-1462},{-2140,310,-1455},{-1180,430,-1560}},u);V3 q=mix(V3(-150,360,-120),V3(40,610,40),smoother(.1f,1,u));p+=V3(drift(t,1),drift(t,2),drift(t,3))*mix(1.0f,.5f,u);return look(p,q,mix(42,38,smooth(0,1,u)),.045f*std::sin(PI*u)*(1-.4f*u));}
 static Camera camRiver(float t){float u=(t-20.6f)/4.4f;V3 p=polar(227.5f-.5f*u,1640-22*u,6.5f);return look(p,V3(60,400,-40),47);}
 static Camera camHighway(float t){float u=(t-25)/10;float s=1215-150*smooth(-.15f,1.1f,u)*1.05f;V3 p=polar(210,s,0),e=norm(p),r=cross(V3(0,1,0),e);p=p+r*(8.80f-.05f*u)+V3(0,Plan::DECK_Y+1.75f+.75f*u,0);V3 q=polar(210,s-90,0)+r*(3.0f-1.2f*u)+V3(0,Plan::DECK_Y+9.f+6.5f*u,0);Camera c=look(p+V3(0,.012f*drift(t*2,4),0),q,42);c.focus=22+25*u;c.aperture=.020f;return c;}
 static Camera camPlaza(float t){float u=(t-57)/3.4f;V3 p=polar(238,196-9*u,2.4f+5.5f*u);return look(p,V3(4,mix(150,560,smoother(0,1,u)),0),62);}
@@ -34,7 +34,7 @@ void setupFrame(float t,float sh,ShotFrame&f){setupWorld(t,sh,f,worldAt(t));}
 void setupWorld(float t,float sh,ShotFrame&f,int wd){
  gEnv=Env();gEnv.t=t;gEnv.clock=t-15;f=ShotFrame();f.world=wd;Grade&g=f.g;
  if(f.world==W_CITY){f.a=camCity(t);f.b=camCity(t+sh);CityPower&P=gEnv.pw;P.t=t;g.exposure=2.6f;P.warmth=.5f;
-  if(t<25){f.shot=t<15?1:2;if(t>=15){P.mode=2;P.dir=norm2({-.6f,-.8f});P.org=P.dir*-6200.f;P.speed=2500;P.t0=15.22f;}float dk=smooth(16.5f,20.5f,t);gEnv.carLights=1-.86f*smooth(16.9f,19,t);g.exposure=mix(2.6f,4.6f,dk);g.rain=0;if(t>20.6f){g.exposure=5.2f;g.rain=.55f;gEnv.hazard=.6f;gEnv.carLights=0;}}
+  if(t<25){f.shot=t<15?1:2;if(t>=15){P.mode=2;P.dir=norm2({-.6f,-.8f});P.org=P.dir*-6200.f;P.speed=2500;P.t0=15.22f;}g.fade=smooth(0,1.6f,t);float dk=smooth(16.5f,20.5f,t);gEnv.carLights=1-.86f*smooth(16.9f,19,t);g.exposure=mix(2.6f,4.6f,dk);g.rain=0;if(t>20.6f){g.exposure=5.2f;g.rain=.55f;gEnv.hazard=.6f;gEnv.carLights=0;}}
   else if(t<35){f.shot=3;P.mode=1;gEnv.hazard=1;gEnv.carLights=0;g.exposure=8.4f;g.rain=1;g.rainVel=V3(0,0,0);float l=t-30.4f;gEnv.lightning=l>0?(std::exp(-l*16)+.7f*std::exp(-sqr((l-.16f)/.05f))+.35f*std::exp(-sqr((l-.38f)/.10f)))*.55f:0;}
   else if(t<70){f.shot=6;P.mode=3;P.org={0,0};P.warmth=.95f;g.exposure=2.7f;g.rain=.35f;
    if(t<60.4f){P.t0=57.25f;P.speed=170;P.fill=3.1f;gEnv.carLights=0;g.exposure=3.0f;}
@@ -42,10 +42,10 @@ void setupWorld(float t,float sh,ShotFrame&f,int wd){
    else{P.t0=63.75f;P.speed=880;P.fill=3.1f;g.exposure=2.5f;}}
   else{f.shot=7;P.warmth=.95f;g.exposure=2.5f;}
   gEnv.beam=smooth(67.6f,69.6f,t);f.murk=t>70?std::pow(smooth(71.9f,74.1f,t),3.2f)*.02f:0;g.exposure=t>70?mix(2.5f,3.6f,smooth(71.5f,73.8f,t)):g.exposure;}
- else if(f.world==W_SPACE){f.a=camSpace(t);f.b=camSpace(t+sh);gEnv.wet=0;gEnv.energy=1;g.rain=0;g.ca=.0004f;g.vignette=.22f;g.contrast=1.38f;g.sat=1.2f;g.bloom=.045f;g.grain=.010f;auto dir=[](float az,float el){az*=PI/180;el*=PI/180;return V3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az));};
+ else if(f.world==W_SPACE){f.glow=t<85?.015f:.10f;f.a=camSpace(t);f.b=camSpace(t+sh);gEnv.wet=0;gEnv.energy=1;g.rain=0;g.ca=.0004f;g.vignette=.22f;g.contrast=1.38f;g.sat=1.2f;g.bloom=.045f;g.grain=.010f;auto dir=[](float az,float el){az*=PI/180;el*=PI/180;return V3(std::cos(el)*std::cos(az),std::sin(el),std::cos(el)*std::sin(az));};
   if(t<85){f.shot=7;{float h=ascentKm(t),dip=std::acos(RE/(RE+h))*180/PI;f.sun=dir(mix(66.f,20.f,smooth(80.2f,82.6f,t)),mix(-dip-mix(8.0f,3.6f,smooth(75.6f,79,t)),-20.f,smooth(80.4f,82.6f,t)));}f.lat=38;f.lon=16;f.spin=0;f.cloud=1-smooth(77.0f,78.7f,t);g.exposure=mix(3.6f,.80f,smooth(77.0f,81.5f,t));f.beam=1;g.streak=.006f;}
   else if(t<100){f.shot=8;f.sun=dir(128,23.f);f.lat=39;f.lon=20;f.spin=.5f;g.exposure=.46f;f.night=1.8f;g.streak=.005f;}
-  else if(t<112){f.shot=9;f.sun=norm(V3(-.66f,-.72f,-.30f));f.lat=47;f.lon=mix(30.f,42.f,smooth(100,112,t));f.spin=0;g.exposure=mix(.85f,1.05f,smooth(100,104,t));f.night=1.3f;gEnv.pulse=1;g.streak=.004f;}
+  else if(t<112){f.shot=9;f.halo=.3f;f.sun=norm(V3(-.66f,-.72f,-.30f));f.lat=47;f.lon=mix(86.f,52.f,smooth(99.f,111.5f,t));f.spin=0;g.exposure=mix(.85f,1.05f,smooth(100,104,t));f.night=1.3f;gEnv.pulse=1;g.streak=.004f;}
   else{f.shot=10;f.feather=1.12f;f.glow=mix(2.5f,1.7f,smooth(114.2f,116.2f,t));f.halo=2.2f;gEnv.energy=mix(.9f,.45f,smooth(113,115,t));float r=(t-112)/5.2f;f.sun=dir(75.3f,mix(-27.85f,-26.22f,r));f.lat=20;f.lon=100;g.exposure=mix(1.35f,1.10f,smooth(112.8f,115.5f,t));f.night=1.f;g.streak=.012f;g.bloom=.12f;g.fade=1-smooth(116.0f,117.2f,t);f.title=smooth(116.9f,118.0f,t)*(1-smooth(119.3f,119.92f,t));g.gain=V3(1.05f,1.f,.95f);}}
  else if(f.world==W_CORE){f.a=camCore(t);f.b=camCore(t+sh);f.b.aperture=f.a.aperture;f.b.focus=f.a.focus;gEnv.energy=coreEnergy(t);gEnv.wet=0;g.rain=0;f.shot=t<47?4:5;g.exposure=mix(6.2f,1.05f,smooth(50.2f,55.6f,t));g.streak=.0045f;if(t<36)g.fade=smooth(35,35.8f,t);g.bloom=mix(.05f,.09f,gEnv.energy);if(t>56.5f)g.white=.9f*sqr(smooth(56.5f,57,t));}
 }

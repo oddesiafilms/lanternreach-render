@@ -18,5 +18,6 @@ void renderFrame(Frame&f,const Camera&a,const Camera&b,int spp,uint32_t seed,con
 void denoise(Frame&f);
 void finish(Frame&f,const Grade&g,float t,int frame);
 void drawTitle(Frame&f,float alpha,float track);
-extern int gThreads;extern std::string gAssets;
+extern int gThreads;extern float gAA; // highlight-weighted antialiasing: exposure * 0.2
+extern std::string gAssets;
 void parallelRows(int H,const std::function<void(int)>&fn);
