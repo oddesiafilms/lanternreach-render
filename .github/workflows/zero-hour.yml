@@ -1,0 +1,77 @@
+name: ZERO HOUR render
+# Runs only on the zero-hour branch, and only when render.env changes.
+on:
+  push:
+    branches: [zero-hour]
+    paths: [render.env]
+permissions: { contents: read, actions: read }
+concurrency: { group: zero-hour, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with: { path: deps, key: zh-deps-1 }
+      - run: scripts/fetch_deps.sh deps
+      - run: make -j4 DEPS="$PWD/deps" ARCH=x86-64-v3 && scripts/bundle.sh deps
+      - run: cd bundle && LD_LIBRARY_PATH=lib ./zerohour audio --out ../score.wav
+      - uses: actions/upload-artifact@v7
+        with: { name: zh-program, path: bundle.tgz, retention-days: 14, compression-level: 0 }
+      - uses: actions/upload-artifact@v7
+        with: { name: zh-score, path: score.wav, retention-days: 14 }
+      - id: p
+        run: |
+          . ./render.env
+          python3 - "$SECONDS_LIST" "$MACHINES" <<'P' >> "$GITHUB_OUTPUT"
+          import sys, json
+          L = []
+          for w in sys.argv[1].split():
+              a, _, b = w.partition('-'); L += range(int(a), int(b or a) + 1)
+          k = min(int(sys.argv[2]), 20, len(L))
+          print('jobs=' + json.dumps([{'i': i, 'l': ' '.join(map(str, L[i::k]))} for i in range(k)]))
+          P
+  frames:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { j: "${{ fromJSON(needs.build.outputs.jobs) }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - uses: actions/download-artifact@v8
+        with: { name: zh-program }
+      - env: { L: "${{ matrix.j.l }}" }
+        run: |
+          . ./render.env; lscpu | grep "Model name"; tar xzf bundle.tgz; mkdir -p pieces; cd bundle; export LD_LIBRARY_PATH="$PWD/lib"
+          for c in $L; do
+            f="../pieces/$(printf 'sec_%03d.mp4' "$c")"
+            for try in 1 2 3; do ./zerohour render --frames $((c*24)) $((c*24+24)) --w "$WIDTH" --spp "$SPP" --crf 8 --out "$f" 2>&1 | grep -E "frame [0-9]*[05] |rror" || true; [ -f "$f" ] && break; done
+            [ -f "$f" ]
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "zh-pieces-${{ matrix.j.i }}", path: "pieces/*.mp4", retention-days: 14, compression-level: 0, if-no-files-found: error }
+  join:
+    needs: [build, frames]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          . ./render.env; mkdir -p all; n=0
+          # start from an earlier run when this one only replaces some seconds
+          for r in $BASE_RUNS ${{ github.run_id }}; do gh run download "$r" -R "$GITHUB_REPOSITORY" -p 'zh-pieces-*' -D "dl$r"; find "dl$r" -name 'sec_*.mp4' -exec cp -f {} all/ \; ; done
+          gh run download ${{ github.run_id }} -R "$GITHUB_REPOSITORY" -n zh-score
+          ls all | wc -l; mkdir -p out; scripts/join.sh all score.wav "out/$NAME.mp4" "$CRF"
+      - uses: actions/upload-artifact@v7
+        with: { name: zh-film, path: out/*.mp4, retention-days: 30, compression-level: 0 }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          . ./render.env
+          gh release create "$TAG-run${{ github.run_number }}" out/*.mp4 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "$TITLE" --notes "$NOTES"

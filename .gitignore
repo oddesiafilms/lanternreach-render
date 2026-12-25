@@ -1,0 +1,7 @@
+build/
+deps/
+bundle/
+bundle.tgz
+/zerohour
+out/
+*.wav
