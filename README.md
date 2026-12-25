@@ -44,7 +44,8 @@ Useful single commands:
 ```
 ./zerohour still --t 62.5 --w 1920 --spp 12 --out frame      # one picture, at 62.5 seconds
 ./zerohour render --frames 1488 1512 --spp 12 --out piece.mp4 # one second of film
-./zerohour audio --out score.wav                              # the soundtrack
+./zerohour audio --out score.wav                              # the original score with effects
+./zerohour effects --out effects.wav                          # effects only: rain, thunder, machinery
 ./zerohour probe --t 25 35                                    # how close the camera passes to things
 ```
 
@@ -52,6 +53,16 @@ Useful single commands:
 
 * Timing, cameras, exposure and colour of every shot: `src/film/timeline.cpp`
 * Re-render only some seconds on GitHub: put them in `SECONDS_LIST` and the earlier runs' id numbers in `BASE_RUNS` (oldest first) in `render.env`
+
+## Using another soundtrack
+
+`scripts/mix_soundtrack.py music.wav effects.wav mix.wav` cuts a piece of music so its hits land on the picture and lays the
+effects under it (the edit points at the top are for the track used in the delivered film; that recording is not included here).
+Then swap the sound without touching the picture:
+
+```
+ffmpeg -i film.mp4 -i mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 320k -movflags +faststart new.mp4
+```
 
 ## Credits for outside parts
 
