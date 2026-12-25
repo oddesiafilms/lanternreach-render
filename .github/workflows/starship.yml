@@ -1,0 +1,47 @@
+name: Starship film render
+# Starts only when kits/starship/job.txt changes on the starship-film branch.
+on:
+  push:
+    branches: [starship-film]
+    paths: [kits/starship/job.txt]
+permissions: { contents: write }
+concurrency: { group: starship-film }
+env: { K: kits/starship, GH_TOKEN: "${{ github.token }}" }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}", tag: "${{ steps.p.outputs.tag }}", w: "${{ steps.p.outputs.w }}", h: "${{ steps.p.outputs.h }}", spp: "${{ steps.p.outputs.spp }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json, os
+          J = json.load(open(os.environ['K'] + '/job.txt')); n = J['piece']; L = []
+          for a, b in J['spans']:
+              for i in range(a, b, n): L.append({'a': i, 'b': min(i + n, b)})
+          print('jobs=' + json.dumps(L)); print('tag=' + J['tag']); print(f"w={J['w']}\nh={J['h']}\nspp={J['spp']}")
+          P
+      - run: gh release view "${{ steps.p.outputs.tag }}" >/dev/null 2>&1 || gh release create "${{ steps.p.outputs.tag }}" --target starship-film --prerelease --title "Starship work pieces ${{ steps.p.outputs.tag }}" --notes "Encrypted work files."
+  piece:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { j: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -yq --no-install-recommends ffmpeg libembree-dev >/dev/null
+          curl -sL -o /tmp/oidn.tgz https://github.com/RenderKit/oidn/releases/download/v2.3.3/oidn-2.3.3.x86_64.linux.tar.gz && tar xzf /tmp/oidn.tgz -C /tmp
+          lscpu | grep -E "Model name|^CPU\(s\)"; free -g | sed -n 2p
+          cd $K && OIDN_DIR=/tmp/oidn-2.3.3.x86_64.linux bash build.sh
+      - env: { A: "${{ matrix.j.a }}", B: "${{ matrix.j.b }}", W: "${{ needs.plan.outputs.w }}", H: "${{ needs.plan.outputs.h }}", S: "${{ needs.plan.outputs.spp }}", TAG: "${{ needs.plan.outputs.tag }}" }
+        run: |
+          cd $K; N=$(printf "p%05d-%05d" $A $B); T0=$(date +%s)
+          set -o pipefail
+          ./film - $A $B 1 $W $H $S 1 1 2>/tmp/log.txt | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s ${W}x${H} -r 24 -i - -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:v libx264 -preset medium -crf 12 -g 24 -bf 2 /tmp/$N.mp4
+          echo "seconds $(( $(date +%s) - T0 ))" >> /tmp/log.txt; tail -4 /tmp/log.txt
+          openssl smime -encrypt -binary -aes256 -outform DER -in /tmp/$N.mp4 -out /tmp/$N.enc cert.pem
+          cp /tmp/log.txt /tmp/$N.log.txt
+          for i in 1 2 3 4 5; do gh release upload "$TAG" /tmp/$N.enc /tmp/$N.log.txt --clobber && break; sleep 20; done
