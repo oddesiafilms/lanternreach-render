@@ -57,8 +57,8 @@ for k in range(28): add(at(79.5 + k * .5), room(chime(2100 if k % 4 else 1650, .
 for k in range(46): add(at(rng.uniform(79.5, 92)), room(chime(rng.choice([784, 988, 1175, 1568, 1760, 2349]), 2.6), 3, .6), rng.uniform(-54, -47), rng.uniform(-.8, .8))
 for f in (587, 880, 1175, 1760): add(at(86.6) + rng.uniform(0, .5), room(chime(f, 3.4), 3.4, .6), -43, .2) # the stag lights up
 # ---- the owl, the window, the open air
-BE = lambda u: .55 + .45 * ss(95.6, 96.6, u) - .85 * ss(91.6, 92.4, u) * (1 - ss(94.6, 95.8, u))
-for k in range(26): u = 88.2 + k / 2.15; far = 0 if u < 98 else (u - 98) * 7; a = float(BE(u)); (a > .3 and add(at(u), room(flap(a), 1.6, .25 if u < 94 else .02), -31 - far, .45 - .4 * min(1, (u - 88.2) / 2)))
+BE = lambda u: .12 + .78 * ss(94.3, 95.0, u) - .30 * ss(99, 101, u)
+for k in range(17): u = 94.35 + k / 2.15; far = 0 if u < 98 else (u - 98) * 7; a = float(BE(u)); (a > .3 and add(at(u), room(flap(a), 1.6, .25 if u < 94 else .02), -31 - far, .25 * (-1) ** k * max(0, 1 - (u - 94.3) / 3)))
 add(at(90.6), room(creak(2.0, 118), 2.6, .5), -38); add(at(90.55), room(boom(120, .5), 1.8, .5), -36); w_ = env(91.6, 95, 105, 108.4); bed(70, 600, w_, -36.5); bed(400, 2200, env(93.2, 95.4, 101, 107) , -46); add(at(93.2), rush(2.0, 90, 1200, .5, 1.6), -31)
 fx *= (1 - ss(END - 1.6, END - .05, t))[:, None]; out = score + fx; out *= (1 - ss(END - .8, END - .02, t))[:, None]; pk = abs(out).max(); print('peak %.2f' % pk); B_ = 480; q = np.abs(out).max(1); q = np.pad(q, (0, -len(q) % B_)).reshape(-1, B_).max(1); g_ = np.minimum(1, .90 / np.maximum(q, 1e-6)); g_ = np.array([g_[max(0, i - 22):i + 23].min() for i in range(len(g_))]); w_ = np.hanning(43); g_ = np.convolve(np.pad(g_, 21, 'edge'), w_ / w_.sum(), 'valid'); out *= np.interp(np.arange(N), (np.arange(len(g_)) + .5) * B_, g_)[:, None]; print('after the leveller %.2f' % abs(out).max()) # the loudest moments are held back gently, so nothing clips
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'flac', '-sample_fmt', 's16', sys.argv[2]], input=out.astype(np.float32).tobytes(), check=True)

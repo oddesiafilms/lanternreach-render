@@ -6,9 +6,9 @@ def r(a, b):
     global s
     assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)
 r('static V flyRaw(float t) {', '#include "ending.h"\nstatic V flyRaw(float t) { if (t > 80) return eOut(eOwl(t));')
-r('static float beatAmp(float t) { return', 'static float beatAmp(float t) { if (t > 80) return .55f + .45f * sstep(95.6f, 96.6f, t) - .85f * sstep(91.6f, 92.4f, t) * (1 - sstep(94.6f, 95.8f, t)); return')
+r('static float beatAmp(float t) { return', 'static float beatAmp(float t) { if (t > 80) return .12f + .78f * sstep(94.3f, 95.0f, t) - .30f * sstep(99.f, 101.f, t); return')
 r('static V eyeDir(float t) {', 'static V eyeDir(float t) { if (t > 80) return norm(flyRaw(t + .5f) - flyRaw(t));')
-r('static float inEyes(float t) { return', 'static float inEyes(float t) { if (t > 80) return 0; return')
+r('static float inEyes(float t) { return', 'static float inEyes(float t) { if (t > 80) return eEyes(t); return')
 r('static V camPos(float t) {', 'static V camPos(float t) { if (t > 80) return eOut(ePos(t));'); r('static V camDir(float t) {', 'static V camDir(float t) { if (t > 80) return eDirOut(t);')
 r('static float camRoll(float t) {', 'static float camRoll(float t) { if (t > 80) return -.10f * sstep(95.5f, 97.2f, t) * (1 - sstep(98.6f, 101.2f, t)) + .010f * sinf(t * 1.3f) * (1 - sstep(100, 103, t));'); r('static float hfovAt(float t) { return', 'static float hfovAt(float t) { if (t > 80) return mixf(72, 66, smoother((t - 99.5f) / 6.f)) * D2R; return')
 r('static float trainHead(float t) { const', 'static float trainHead(float t) { if (t > 60) t -= 77; const'); r('static void makeSmoke(float t, const Cam &c) { PF.clear();', 'static void makeSmoke(float t, const Cam &c) { if (t > 80) t -= 77; PF.clear();')

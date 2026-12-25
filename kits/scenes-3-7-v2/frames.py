@@ -35,7 +35,6 @@ if room: # the star room by itself
     s = scene(); M = roomonly(); new = []
     for f in room:
         t0 = time.time(); drop(new); new.clear(); s.cycles.seed = f * 7 + 1; t, r = clock(f); set_clock(t); subprocess.check_call([HERE + 'src/towx', 'frame', tmp, f'{t:.6f}', f'{r:.5f}'], **quiet_); R = camfile(); G_ = rmoving(M, tmp, new, t); np.savetxt(tmp + '/glow.txt', np.array(G_), fmt='%.5g')
-        if t > 87.9: owl_in(M, tmp, new, t)
         camera_moving(R); render_raw(tmp + '/r'); b = tmp + f'/b{f}.lit'; bg = [b, f'{smooth_((t - BG0) / 1.3):.4f}'] if os.path.exists(b) else []; subprocess.check_call([HERE + 'src/posttow', f'{t:.6f}', tmp + '/c.cam', tmp + '/r.raw', str(W), str(H), tmp + '/o.ppm', '1.25', tmp + '/glow.txt', '-'] + bg, **quiet_); ship(f); [os.remove(b) for _ in bg[:1]]; print(f'room {f}: t={t:.2f} {time.time() - t0:.0f}s', flush=True)
 if books_: # the library
     s = scene(); M = lstill(); new = []
