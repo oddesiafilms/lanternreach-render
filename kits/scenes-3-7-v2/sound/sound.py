@@ -4,7 +4,10 @@ import sys, os, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; R = 48000; END = (834 + 3525) / 30; N = int(round(END * R)); HALL = 27.8; rng = np.random.default_rng(41); TAU = 2 * np.pi
 rd = lambda f: np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', f, '-ar', str(R), '-ac', '2', '-f', 'f32le', '-']), np.float32).reshape(-1, 2).astype(np.float64)
 ss = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); db = lambda v: 10 ** (v / 20)
-G = 5.505; score = rd(sys.argv[1]) * G; score = np.pad(score, ((0, max(0, N - len(score))), (0, 0)))[:N]; first = rd(HERE + '../../scenes-1-2-v2/sound/soundtrack.flac'); fx = np.zeros((N, 2)); m = min(len(first), N); fx[:m] = first[:m] - score[:m]
+G = 5.505; score = rd(sys.argv[1]) * G
+def again(x, out, back, sec=2.0): # eight beats are played twice, joined on the same chord, so that the music lasts as long as the slower library
+    o, b, h = int(out * R), int(back * R), int(sec * R / 2); u = np.linspace(0, 1, 2 * h)[:, None]; j = x[o - h:o + h] * np.cos(u * np.pi / 2) + x[b - h:b + h] * np.sin(u * np.pi / 2); return np.concatenate([x[:o - h], j, x[b + h:]])
+sys.path.insert(0, HERE + '..'); import clock; score = again(score, 67.45 + clock.EXTRA / 30, 67.45); score = np.pad(score, ((0, max(0, N - len(score))), (0, 0)))[:N]; first = rd(HERE + '../../scenes-1-2-v2/sound/soundtrack.flac'); fx = np.zeros((N, 2)); m = min(len(first), N); fx[:m] = first[:m] - score[:m]
 # the scene's own clock -> film seconds
 sys.path.insert(0, HERE + '..'); import clock; at = lambda T: HALL + clock.when(T); t = np.arange(N) / R
 last = 45.0; fx *= (1 - ss(43.4, 45.2, t))[:, None] # hand over from the first part
@@ -44,6 +47,9 @@ f_ = (.5 + .5 * np.sin(TAU * 9.2 * t + 2 * np.sin(t * 1.7))) * (.5 + .5 * np.sin
 for k in range(150): T0 = rng.uniform(34.6, 50); q = tt(rng.uniform(.10, .3)); add(at(T0), band(len(q), 900, 6500) * np.abs(np.sin(TAU * rng.uniform(11, 19) * q)) * np.exp(-q * 7), rng.uniform(-47, -38), rng.uniform(-.9, .9)) # pages close by
 for k in range(80): add(at(rng.uniform(50.5, 59.5)), chime(rng.choice([1318, 1568, 1976, 2349, 2637, 3136]), 1.2), rng.uniform(-54, -46), rng.uniform(-.8, .8)) # letters lifting off the page
 e = at(56.68); add(e - 1.0, rush(1.05, 120, 1800, .92, 1.4), -33); add(e, room(boom(41, 2.6), 3, .5), -23); add(e, room(rush(2.6, 200, 5200, .16, 1.2), 2.6, .5), -27)
+w = at(34.9); add(w - 1.2, room(rush(4.2, 90, 1400, .42, 1.3), 3.2, .6), -33); add(w - .1, room(boom(37, 3.0), 3.4, .6), -27) # the room opens up
+for k, f in enumerate((659, 988, 1318, 1568, 1976, 2637)): add(w + .15 + k * .17, room(chime(f, 3.2), 3.6, .65), -46 + (k == 0) * 2, (-1) ** k * .5)
+for k in range(46): add(at(rng.uniform(36, 50)), room(chime(rng.choice([1318, 1568, 1976, 2637]), 2.0), 3, .6), rng.uniform(-60, -52), rng.uniform(-.9, .9)) # gold dust
 # ---- the tunnel, the turning staircases, the whispering walls
 add(at(59.4), rush(at(62.8) - at(59.4), 60, 520, .62, 1.5), -32); bed(80, 420, env(61.6, 62.6, 77, 79.5), -52)
 g = env(62.45, 63.6, 67.2, 68.4); bed(28, 130, g, -28, .5); bed(160, 900, g * (.4 + .6 * (np.sin(TAU * 3.3 * t) > .3)), -45, 1); L_ = at(68.45); add(L_, room(boom(44, 2.6), 3.2, .6), -20); add(L_ + .04, room(boom(92, .9), 2, .5), -27); add(L_ + .16, room(creak(1.7, 74), 2.6, .5), -36)
@@ -60,6 +66,7 @@ for f in (587, 880, 1175, 1760): add(at(86.6) + rng.uniform(0, .5), room(chime(f
 BE = lambda u: .12 + .78 * ss(94.3, 95.0, u) - .30 * ss(99, 101, u)
 for k in range(17): u = 94.35 + k / 2.15; far = 0 if u < 98 else (u - 98) * 7; a = float(BE(u)); (a > .3 and add(at(u), room(flap(a), 1.6, .25 if u < 94 else .02), -31 - far, .25 * (-1) ** k * max(0, 1 - (u - 94.3) / 3)))
 add(at(90.6), room(creak(2.0, 118), 2.6, .5), -38); add(at(90.55), room(boom(120, .5), 1.8, .5), -36); w_ = env(91.6, 95, 109.4, 112.4); bed(70, 600, w_, -36.5); bed(400, 2200, env(93.2, 95.4, 103, 110) , -46); add(at(93.2), rush(2.0, 90, 1200, .5, 1.6), -31)
+for k in range(34): T0 = 97.4 + 13.2 * (k / 34) ** .9; add(at(T0) + rng.uniform(0, .3), room(chime(rng.choice([659, 988, 1318, 1976]), 3.2), 3.8, .7), rng.uniform(-55, -48) - 3 * ss(106, 111, T0), rng.uniform(-.85, .85)) # lanterns let go
 fx *= (1 - ss(END - 1.6, END - .05, t))[:, None]; out = score + fx; out *= (1 - ss(END - .8, END - .02, t))[:, None]; pk = abs(out).max(); print('peak %.2f' % pk); B_ = 480; q = np.abs(out).max(1); q = np.pad(q, (0, -len(q) % B_)).reshape(-1, B_).max(1); g_ = np.minimum(1, .90 / np.maximum(q, 1e-6)); g_ = np.array([g_[max(0, i - 22):i + 23].min() for i in range(len(g_))]); w_ = np.hanning(43); g_ = np.convolve(np.pad(g_, 21, 'edge'), w_ / w_.sum(), 'valid'); out *= np.interp(np.arange(N), (np.arange(len(g_)) + .5) * B_, g_)[:, None]; print('after the leveller %.2f' % abs(out).max()) # the loudest moments are held back gently, so nothing clips
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'flac', '-sample_fmt', 's16', sys.argv[2]], input=out.astype(np.float32).tobytes(), check=True)
 for a in range(42, int(END), 4): i = slice(a * R, (a + 4) * R); print('%d s: score %.0f effects %.0f' % (a, *(20 * np.log10(np.sqrt((q[i] ** 2).mean()) + 1e-9) for q in (score, fx))), end=' | ')
