@@ -1,7 +1,7 @@
 # the whole film's sound: the first part as it was, then every effect after the great hall, made here from noise and tones, under the full score
 #   python3 sound.py SCORE.mp3 OUT.flac
 import sys, os, subprocess, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; R = 48000; END = (834 + 3144) / 30; N = int(round(END * R)); HALL = 27.8; rng = np.random.default_rng(41); TAU = 2 * np.pi
+HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; R = 48000; END = (834 + 3267) / 30; N = int(round(END * R)); HALL = 27.8; rng = np.random.default_rng(41); TAU = 2 * np.pi
 rd = lambda f: np.frombuffer(subprocess.check_output(['ffmpeg', '-v', 'error', '-i', f, '-ar', str(R), '-ac', '2', '-f', 'f32le', '-']), np.float32).reshape(-1, 2).astype(np.float64)
 ss = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); db = lambda v: 10 ** (v / 20)
 G = 5.505; score = rd(sys.argv[1]) * G; score = np.pad(score, ((0, max(0, N - len(score))), (0, 0)))[:N]; first = rd(HERE + '../../scenes-1-2-v2/sound/soundtrack.flac'); fx = np.zeros((N, 2)); m = min(len(first), N); fx[:m] = first[:m] - score[:m]
@@ -59,7 +59,7 @@ for f in (587, 880, 1175, 1760): add(at(86.6) + rng.uniform(0, .5), room(chime(f
 # ---- the owl, the window, the open air
 BE = lambda u: .12 + .78 * ss(94.3, 95.0, u) - .30 * ss(99, 101, u)
 for k in range(17): u = 94.35 + k / 2.15; far = 0 if u < 98 else (u - 98) * 7; a = float(BE(u)); (a > .3 and add(at(u), room(flap(a), 1.6, .25 if u < 94 else .02), -31 - far, .25 * (-1) ** k * max(0, 1 - (u - 94.3) / 3)))
-add(at(90.6), room(creak(2.0, 118), 2.6, .5), -38); add(at(90.55), room(boom(120, .5), 1.8, .5), -36); w_ = env(91.6, 95, 105, 108.4); bed(70, 600, w_, -36.5); bed(400, 2200, env(93.2, 95.4, 101, 107) , -46); add(at(93.2), rush(2.0, 90, 1200, .5, 1.6), -31)
+add(at(90.6), room(creak(2.0, 118), 2.6, .5), -38); add(at(90.55), room(boom(120, .5), 1.8, .5), -36); w_ = env(91.6, 95, 109.4, 112.4); bed(70, 600, w_, -36.5); bed(400, 2200, env(93.2, 95.4, 103, 110) , -46); add(at(93.2), rush(2.0, 90, 1200, .5, 1.6), -31)
 fx *= (1 - ss(END - 1.6, END - .05, t))[:, None]; out = score + fx; out *= (1 - ss(END - .8, END - .02, t))[:, None]; pk = abs(out).max(); print('peak %.2f' % pk); B_ = 480; q = np.abs(out).max(1); q = np.pad(q, (0, -len(q) % B_)).reshape(-1, B_).max(1); g_ = np.minimum(1, .90 / np.maximum(q, 1e-6)); g_ = np.array([g_[max(0, i - 22):i + 23].min() for i in range(len(g_))]); w_ = np.hanning(43); g_ = np.convolve(np.pad(g_, 21, 'edge'), w_ / w_.sum(), 'valid'); out *= np.interp(np.arange(N), (np.arange(len(g_)) + .5) * B_, g_)[:, None]; print('after the leveller %.2f' % abs(out).max()) # the loudest moments are held back gently, so nothing clips
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', '-', '-c:a', 'flac', '-sample_fmt', 's16', sys.argv[2]], input=out.astype(np.float32).tobytes(), check=True)
 for a in range(42, int(END), 4): i = slice(a * R, (a + 4) * R); print('%d s: score %.0f effects %.0f' % (a, *(20 * np.log10(np.sqrt((q[i] ** 2).mean()) + 1e-9) for q in (score, fx))), end=' | ')
