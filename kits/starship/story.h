@@ -30,7 +30,7 @@ inline float inX(float t){return sst(61,63.5,t)*(1-sst(79,81.3,t));}
 enum{HERO,G1,G2,E1,E2,E3,E4,E5,LD,NS};
 const float DIE[NS]={999,999,74.2f,56.0f,69.6f,76.5f,88.0f,99.0f,132.6f};
 // enemy speeds past the hero during the brake trick
-const Crv zE4{{80,81.6,83.35,84.2,85.2,86.4,88,92},{8170,8362,8712,8866,8946,9032,9243,9900}},zE5{{80,81.6,83.35,84.35,85.4,86.6,88,92,96,99,101},{8155,8340,8690,8872,8984,9072,9275,9990,10800,11345,11700}};
+const Crv zE4{{80,81.6,83.35,84.2,85.2,86.4,88,92},{8170,8362,8712,8866,8946,9032,9243,9900}},zE5{{80,81.6,83.35,84.35,85.4,86.6,88,90,91,92,93,94,95,96,97,98,99,101},{8155,8340,8690,8872,8984,9072,9270,9588,9756,9938,10124,10319,10520,10723,10926,11130,11330,11700}};
 inline float Yz(float z){static vector<float>tb;if(tb.empty()){tb.resize(6200);for(int i=0;i<6200;i++){float zz=i*5.f,a=24,b=151;for(int k=0;k<30;k++){float m=(a+b)/2;(kZ(m)<zz?a:b)=m;}tb[i]=kY(a);}}float f=clp(z/5,0,6198);int i=f;return mix(tb[i],tb[i+1],f-i);}
 inline V along(float z,float dx,float dy){return V(fx(z)+dx,Yz(z)+dy,z);}
 inline V rawC(int i,float t){ // planned chart position of ship i, before it makes room for the others
@@ -50,7 +50,7 @@ inline V rawC(int i,float t){ // planned chart position of ship i, before it mak
   if(i==E2)return mix(p,loopA(t+.72f)+V(0,3,0),sst(61,65,t));
   if(i==E3)return mix(p,QL+(loopA(t-.55f)-QL)*(1.10f+.75f*sst(75.2,76.5,t))+V(0,9+16*sst(75.2,76.5,t),0),sst(61,64,t));
   V q=mix(p,i==E4?loopD(t):loopD(t-1.7f)+V(0,14,0),sst(61,64,t));
-  if(t>78.5f){float z=i==E4?zE4(max(t,80.f)):zE5(max(t,80.f));float pass=sst(82.6,84,t);float far=sst(81.2f,83.2f,t)*(1-sst(86.5f,89.f,t));V r=along(z,(i==E4?mix(-5.f,8.5f,far):mix(6.f,17.f,far))+(i==E5?9*sinf((t-86)*1.9f)*sst(86,88,t):0),mix(i==E4?6.f:12.f,mix(i==E4?9.f:7.f,i==E4?4.6f:.5f,far),pass)+(i==E5?7*sinf((t-86)*1.35f)*sst(86,88,t):0));q=mix(q,r,sst(78.5,80.7,t));}
+  if(t>78.5f){float z=i==E4?zE4(max(t,80.f)):zE5(max(t,80.f));float pass=sst(82.6,84,t);float far=sst(81.2f,83.2f,t)*(1-sst(86.5f,89.f,t));V r=along(z,(i==E4?mix(-5.f,8.5f,far):mix(6.f,17.f,far))+(i==E5?(9*sinf((t-86)*1.9f)+4*sinf((t-86)*3.1f)*sst(89,91,t))*sst(86,88,t):0),mix(i==E4?6.f:12.f,mix(i==E4?9.f:7.f,i==E4?4.6f:.5f,far),pass)+(i==E5?7*sinf((t-86)*1.35f)*sst(86,88,t):0));q=mix(q,r,sst(78.5,80.7,t));}
   return q;}
 struct Cam{V p,look,up;float fov;};inline Cam camRaw(float t);inline V unchart(V w){double y=w.y+R0,r=sqrt(double(w.x)*w.x+y*y+double(w.z)*w.z);return V(asin(w.x/r)*R0,r-R0,atan2(double(w.z),y)*R0);}
 inline V sepC(int i,float t){V p=rawC(i,t);if(i==HERO)return p;static thread_local float ct=-1;static thread_local V c[NS];if(t!=ct){for(int j=0;j<NS;j++)c[j]=rawC(j,t);ct=t;}
@@ -102,12 +102,12 @@ inline Cam camRaw(float t){Cam c=chase(t);
   float wx=sst(60.6,63.2,t)*(1-sst(78.7f,82.f,t));
   if(wx>0){ // crossroads: a steady perch in one corner, drifting slowly, so the fight can be read
     V avg;float n=0;for(int k=-9;k<=9;k++){float w=1-fabsf(k)/10.f;avg+=(loopA(t+.10f+k*.09f)*.78f+loopC(t+k*.09f)*.10f+loopB(t+k*.09f)*.12f)*w;n+=w;}avg=avg/n;
-    float s=(t-62)/18;Cam x;V p=QC+V(mix(-80,-46,s)+5*sinf(t*.31f),mix(30,10,sst(0,1,s))+4*sinf(t*.27f+1),mix(-84,-92,s)+4*sinf(t*.23f+2));x.p=chart(p).o;V C0=nrm(QL+V(4,-6,4)-p),C1=nrm(avg-p);float fd=len(avg-p);V L=p+nrm(mix(C0,C1,.80f*sst(18,95,fd)))*120;x.look=chart(L).o;x.up=chart(p).m.y;x.fov=mix(54,47,sst(64,69,t));
+    float s=(t-62)/18;Cam x;V p=QC+V(mix(-80,-46,s)+5*sinf(t*.31f),mix(30,10,sst(0,1,s))+4*sinf(t*.27f+1),mix(-84,-92,s)+4*sinf(t*.23f+2));x.p=chart(p).o;V C0=nrm(QL+V(4,-6,4)-p),C1=nrm(avg-p);float fd=len(avg-p);V L=p+nrm(mix(C0,C1,.80f*sst(18,95,fd)))*120;x.look=chart(L).o;x.up=chart(p).m.y;x.fov=mix(50,42,sst(63.5f,67.5f,t));
     c.p=mix(c.p,x.p,wx);V a=nrm(c.look-c.p),b=nrm(x.look-c.p);c.look=c.p+nrm(mix(a,b,wx))*100;c.up=nrm(mix(c.up,x.up,wx));c.fov=mix(c.fov,x.fov,wx);}
   float wh=sst(130.6,131.6,t)*(1-sst(137.2,140.6,t));
   if(wh>0){Cam h=chase(130.7f);float dt=t-130.7f;V core=chart(WPN+V(-300,CH+60,0)).o;V dir=nrm(core-h.p);h.p=h.p+dir*(420*(1-expf(-dt*.8f)))+h.up*(9*dt);V hp=chart(hsm(t)).o;h.look=mix(core,hp,.10f+.35f*sst(135,139,t));
     c.p=mix(c.p,h.p,wh);float D1=len(c.look-c.p);(void)D1;V a=nrm(c.look-c.p),b=nrm(h.look-h.p);V m=nrm(mix(a,b,wh));c.look=c.p+m*1000;c.up=nrm(mix(c.up,h.up,wh));c.fov=mix(c.fov,h.fov+6*sst(131,134,t),wh);}
-  if(t>135.f){static const Crv X{{136,139.6,141.2,143.2,144.8,146.4,148.2,151},{210,190,95,22,11,12.5,8,5}},Y{{136,140,144.6,146.4,148.2,151},{7,4.5,3.4,3.2,9,13}},Z{{136,140,144.6,146.4,148.2,151},{44,34,27,1,-42,-74}};Fr f=chart(hsm(t));V a=chart(hsm(t-.15f)).o,b=chart(hsm(t+.15f)).o,T=nrm(b-a),r=nrm(cross(f.m.y,T)),u=cross(T,r);V hp=f.o;V p=hp+r*X(t)+u*Y(t)+T*Z(t);float w=sst(135.0f,142.0f,t);Cam h=c;c.p=mix(h.p,p,w);V dh=nrm(hp-c.p);float wl=sst(135.0,136.8,t);V dl=nrm(mix(nrm(h.look-h.p),dh,wl));float e=sst(146.6,149.4,t);V bp=chart(WPN).m.z*cosf(.26f)+chart(WPN).m.y*sinf(.26f)+chart(WPN).m.x*.17f;dl=nrm(mix(dl,nrm(dh*.52f+nrm(bp)*.48f),e));c.look=c.p+dl*1000;c.up=nrm(mix(h.up,f.m.y,w));c.fov=mix(h.fov,52,w);}
+  if(t>135.f){static const Crv X{{135,138.5,140,141,142,143.2,144.8,146.4,148.2,151},{190,225,185,125,64,25,11,12.5,8,5}},Y{{136,140,144.6,146.4,148.2,151},{7,4.5,3.4,3.2,9,13}},Z{{135,136.5,138.5,139.2,140,141,142,143.2,144.6,146.4,148.2,151},{-2300,-2300,-920,-540,-250,-92,-6,25,27,1,-42,-74}};Fr f=chart(hsm(t));V a=chart(hsm(t-.15f)).o,b=chart(hsm(t+.15f)).o,T=nrm(b-a),r=nrm(cross(f.m.y,T)),u=cross(T,r);V hp=f.o;V p=hp+r*X(t)+u*Y(t)+T*Z(t);float w=sst(135.0f,139.2f,t);Cam h=c;c.p=mix(h.p,p,w);V dh=nrm(hp-c.p);float wl=sst(135.0,136.8,t);V dl=nrm(mix(nrm(h.look-h.p),dh,wl));float e=sst(146.6,149.4,t);V bp=chart(WPN).m.z*cosf(.26f)+chart(WPN).m.y*sinf(.26f)+chart(WPN).m.x*.17f;dl=nrm(mix(dl,nrm(dh*.52f+nrm(bp)*.48f),e));c.look=c.p+dl*1000;c.up=nrm(mix(h.up,f.m.y,w));c.fov=mix(h.fov,52,w);}
   return c;}
 inline Cam camera(float t){Cam c=camRaw(t);
   // shake from close blasts
