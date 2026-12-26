@@ -58,11 +58,11 @@ inline void deckTile(Mesh&m,int id){Rng g(id*13+509);m.box({-6,0,0},{6,20.4,21.5
  for(int i=0;i<4;i++){float y=g.r(-18,-1),q=g.r(.25,.8);m.cyl({g.r(1.8,4.4),y,-20.02},{g.r(1.8,4.4),y,20.02},q,q,14,g.u()<.15?V(.26,.12,.06):gray(g,.16,.34),8,false);}
  for(int i=0;i<5;i++)m.box({g.r(5,9),5.1f+.7f,g.r(-19,19)},{g.r(.5,1.5),.7,g.r(.5,2)},gray(g,.14,.36),2);}
 inline void wallTile(Mesh&m,int id){if(id>=20){deckTile(m,id);return;}Rng g(id*13+509);m.box({-6,0,0},{6,20.4,21.5},gray(g,.10,.17),1);float y=-20;while(y<20){float h=g.r(3,12);if(y+h>19)h=20-y;float z=-21;while(z<21){float w=g.r(3.5,18);if(z+w>19.5f)w=21-z;float d=.5f+8.5f*powf(g.u(),2.3f);if(w>1.2&&h>1.2){V c(d/2,y+h/2,z+w/2);V col=gray(g,.12,.36);if(g.u()<.03)col=V(.32,.14,.06);m.box(c,{d/2,h/2-.22f,w/2-.22f},col,1,true);
-   if(g.u()<.10)lightbar(m,c+V(d/2+.10f,h*g.r(-.42,.42),0),{.1,.10,w*g.r(.18,.45)},g);if(g.u()<.03)lightbar(m,c+V(d/2+.10f,0,w*g.r(-.42,.42)),{.1,h*.43f,.12},g);
+   if(g.u()<.10)lightbar(m,c+V(d/2+.10f,h*g.r(-.42,.42),0),{.08,.065,w*g.r(.18,.45)},g);if(g.u()<.03)lightbar(m,c+V(d/2+.10f,0,w*g.r(-.42,.42)),{.08,h*.43f,.07},g);
    int n=3+g.i(9);for(int i=0;i<n;i++){float a=powf(g.u(),1.8f)*h*.22f+.12f,b=powf(g.u(),1.8f)*w*.22f+.12f;if(g.u()<.25)(g.u()<.5?a:b)*=2.5f;a=min(a,h*.44f);b=min(b,w*.44f);float e=g.r(.12,1.0);m.box(c+V(d/2+e*.5f,g.r(-1,1)*(h/2-a-.2f),g.r(-1,1)*(w/2-b-.2f)),{e*.5f,a,b},gray(g,.09,.36),2,true);}
    if(d>4.5f){float py=c.y+h/2;m.box({d/2,py+.05f,c.z},{d/2+.6f,.12,w/2+.3f},gray(g,.18,.3),2,true);m.box({d+.5f,py+.95f,c.z},{.04,.05,w/2+.3f},V(.3),2,true);int k=max(2,int(w/2.5f));for(int i=0;i<=k;i++)m.box({d+.5f,py+.5f,z+w*i/k},{.04,.45,.04},V(.3),2,true);int q=g.i(4);for(int i=0;i<q;i++)m.box({d*g.r(.3,.7),py+.7f,z+w*g.r(.2,.8)},{g.r(.4,1.2),.6,g.r(.4,1.4)},gray(g,.14,.4),2);}
    else if(g.u()<.12f&&h>5){for(int i=0;i<int(h/.9f);i++)m.box({d+.12f,y+.5f+i*.9f,c.z},{.16,.12,w*.4f},gray(g,.14,.24),2,true);}}z+=w;}y+=h;}
- if(id%3==0)for(int s=-1;s<=1;s+=2){m.box({3.2,0,s*17.f},{3.4,20.3,1.3},gray(g,.13,.22),1,true);m.box({6.8,0,s*17.f},{.25,20.3,.5},gray(g,.2,.3),2,true);for(int i=0;i<5;i++)if(i%2)m.box({6.9,-16.f+i*8,s*17.f},{.3,.22,.6},AMB,3,true);}
+ if(id%3==0)for(int s=-1;s<=1;s+=2){m.box({3.2,0,s*17.f},{3.4,20.3,1.3},gray(g,.13,.22),1,true);m.box({6.8,0,s*17.f},{.25,20.3,.5},gray(g,.2,.3),2,true);for(int i=0;i<5;i++)if(i%2)m.box({6.95,-16.f+i*8,s*17.f},{.16,.10,.42},AMB,3,true);}
  for(int i=0;i<5;i++){float a=g.r(-19,19),r=g.r(.18,.9),x=g.r(1.2,6);V q=g.u()<.1?V(.34,.12,.05):gray(g,.15,.36);if(g.u()<.55)m.cyl({x,a,-21.5},{x,a,21.5},r,r,8,q,8,false);else m.cyl({x,-20.5,a},{x,20.5,a},r,r,8,q,8,false);}
  if(id%4==1){float yy=g.r(-14,14);m.cyl({2,yy,g.r(-12,12)},{g.r(12,20),yy+g.r(-1,4),g.r(-12,12)},.5,.3,8,V(.22),8);}}
 // armour plating, 100 m square: big quiet slabs with seams, hatches and a few vents
@@ -135,7 +135,7 @@ inline void enemyMesh(Mesh&m,bool lead){V b(.026,.026,.029);int K=6;m.loft({{-4.
  { // red slits, vents and hard edges
   Rng g(lead?5:9);V R=V(1,.10,.05)*2.0f,md(.10,.10,.105);for(int s=-1;s<=1;s+=2){float x=s;m.box({x*.56f,.16,-1.4},{.03,.035,1.5},R,3,true);m.box({x*.325f,-.06,2.5},{.03,.018,.7},R*.8f,3,true);
    m.cyl({x*1.76f,.62,-4.35},{x*1.70f,.56,-.25},.13,.09,14,md,8);m.cyl({x*1.70f,.56,-.3},{x*1.69f,.55,1.5},.055,.04,10,md*1.3f,8);m.box({x*1.76f,.62,-4.42},{.09,.09,.04},R,3,true);
-   for(int i=0;i<16;i++){float z=g.r(-4,-.6),k=g.u();m.box({x*mix(.62f,1.6f,k),mix(.17f,.72f,k)+.03f,z},{g.r(.03,.16),.03,g.r(.05,.3)},md*g.r(.4,1.3),8,true);}
+   for(int i=0;i<16;i++){float z=g.r(-4,-.8),k=g.r(.05,.92),a=g.r(.03,.13),cz=g.r(.05,.26);float X0=mix(.62f,1.6f,k);auto Y=[&](float X){return mix(.17f,.72f,(X-.62f)/.98f);};V P[8];for(int e=0;e<8;e++){float X=X0+(((e&3)==1||(e&3)==2)?a:-a);P[e]=V(x*X,Y(X)+((e&3)>=2?.022f:-.05f),z+(e>=4?cz:-cz));}m.hexa(P,md*g.r(.35,.8),8,true);}
    for(int i=0;i<10;i++)m.box({x*g.r(.28,.55),g.r(-.6,-.1),g.r(-3.5,1.5)},{g.r(.05,.14),g.r(.03,.12),g.r(.08,.4)},md*g.r(.5,1.2),8,true);
    V T[8]={{x*2.36f,1.98,-5.35},{x*2.44f,1.98,-5.35},{x*2.26f,1.52,-2.95},{x*2.18f,1.52,-2.95},{x*2.36f,2.06,-5.45},{x*2.44f,2.06,-5.45},{x*2.25f,1.58,-2.75},{x*2.19f,1.58,-2.75}};m.hexa(T,R*.75f,3,true);}
   for(int i=0;i<9;i++)m.box({0,.90f-.03f*i*(i>5),-3.6f+i*.36f},{.10,.05,.10},md*(i%2?1.2f:.6f),8,true);m.box({0,-.72,-1.2},{.22,.10,1.5},md*.6f,8,true);}
