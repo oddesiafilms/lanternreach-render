@@ -101,8 +101,8 @@ inline Cam camRaw(float t){Cam c=chase(t);
     V rp=rail(t);Fr f=chart(rp);V tgt=chart(V(-3000,0,9000)).o;V ctr=mix(PC,tgt,sst(3,12,t));float w=sst(7,13.5,t);V dd=nrm(ctr-c.p);V bp=chart(WPN).m.z;dd=nrm(dd+nrm(bp-dd*dot(bp,dd))*(.262f*(1-sst(3,11,t))));c.look=mix(c.p+dd*400,c.look+nrm(c.look-c.p)*340,w);c.fov=mix(62,c.fov,w);V side=nrm(cross(f.m.z,nrm(PC-c.p)));V cu=c.up;c.up=nrm(mix(nrm(f.m.z*mix(.45f,1,sst(4,14,t))+side*(-.9f*(1-sst(4,14,t)))),cu,sst(9,13.8f,t)));}
   float wx=sst(60.6,63.2,t)*(1-sst(78.7f,82.f,t));
   if(wx>0){ // crossroads: a steady perch in one corner, drifting slowly, so the fight can be read
-    V avg;float n=0;for(int k=-9;k<=9;k++){float w=1-fabsf(k)/10.f;avg+=(loopA(t+.10f+k*.09f)*.78f+loopC(t+k*.09f)*.10f+loopB(t+k*.09f)*.12f)*w;n+=w;}avg=avg/n;
-    float s=(t-62)/18;Cam x;V p=QC+V(mix(-80,-46,s)+5*sinf(t*.31f),mix(30,10,sst(0,1,s))+4*sinf(t*.27f+1),mix(-84,-92,s)+4*sinf(t*.23f+2));x.p=chart(p).o;V C0=nrm(QL+V(4,-6,4)-p),C1=nrm(avg-p);float fd=len(avg-p);V L=p+nrm(mix(C0,C1,.80f*sst(18,95,fd)))*120;x.look=chart(L).o;x.up=chart(p).m.y;x.fov=mix(50,42,sst(63.5f,67.5f,t));
+    V avg;float n=0;for(int k=-9;k<=9;k++){float w=1-fabsf(k)/10.f;avg+=(loopA(t+.10f+k*.09f)*.78f+loopC(t+k*.09f)*.10f+loopB(t+k*.09f)*.12f)*w;n+=w;}avg=avg/n;float fo=sst(78.2f,79.7f,t);if(fo>0)avg=mix(avg,hsm(t+.06f),fo);
+    float s=(t-62)/18;Cam x;V p=QC+V(mix(-80,-46,s)+5*sinf(t*.31f),mix(30,10,sst(0,1,s))+4*sinf(t*.27f+1),mix(-84,-92,s)+4*sinf(t*.23f+2));x.p=chart(p).o;V C0=nrm(QL+V(4,-6,4)-p),C1=nrm(avg-p);float fd=len(avg-p);V L=p+nrm(mix(C0,C1,mix(.80f*sst(18,95,fd),.97f,fo)))*mix(120.f,max(fd,30.f),fo);x.look=chart(L).o;x.up=chart(p).m.y;x.fov=mix(50,42,sst(63.5f,67.5f,t));
     c.p=mix(c.p,x.p,wx);V a=nrm(c.look-c.p),b=nrm(x.look-c.p);c.look=c.p+nrm(mix(a,b,wx))*100;c.up=nrm(mix(c.up,x.up,wx));c.fov=mix(c.fov,x.fov,wx);}
   float wh=sst(130.6,131.6,t)*(1-sst(137.2,140.6,t));
   if(wh>0){Cam h=chase(130.7f);float dt=t-130.7f;V core=chart(WPN+V(-300,CH+60,0)).o;V dir=nrm(core-h.p);h.p=h.p+dir*(420*(1-expf(-dt*.8f)))+h.up*(9*dt);V hp=chart(hsm(t)).o;h.look=mix(core,hp,.10f+.35f*sst(135,139,t));
