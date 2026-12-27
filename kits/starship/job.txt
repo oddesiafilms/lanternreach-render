@@ -1,1 +1,1 @@
-{"tag":"starship-full6","w":2560,"h":1440,"spp":25,"piece":4,"spans":[[3416,3477]]}
+{"tag":"starship-chase1","w":1920,"h":1080,"spp":25,"piece":15,"spans":[[648,936]]}

@@ -70,9 +70,10 @@ inline V shipC(int i,float t){V p=rawC(i,t);if(i==HERO)return p;const float HZ=4
   float f=clp(t*HZ+10,1,N-3);int n=f;float u=f-n;const V&a=T[i][n-1],&b=T[i][n],&c=T[i][n+1],&d=T[i][n+2];V o=b+(c-a)*(.5f*u)+(a*2-b*5+c*4-d)*(.5f*u*u)+(b*3-a-c*3+d)*(.5f*u*u*u);return wallC(p+o,t);}
 const V WPN(fx(WZ),0,WZ);const float CH=3500; // weapon centre on the ground, height of the core
 struct Pose{V p;M3 m;V vel;};
+#include "fly.h"
 // at the start the three fighters overtake the camera, one after the other
 inline V entry(int i,float s){if(i>G2||s>10)return V(0,0,0);float k=1-sst(4.2f+.55f*i,7.6f+.6f*i,s);if(k<=0)return V(0,0,0);Cam c=camRaw(s);V z=nrm(c.look-c.p),x=nrm(cross(c.up,z)),y=cross(z,x);return z*(-150*k)+(i==HERO?y*(-46*k)+x*(20*k):i==G1?x*(74*k)+y*(10*k):x*(-70*k)+y*(26*k));}
-inline Pose pose(int i,float t){auto W=[&](float s){return chart(shipC(i,s)).o+entry(i,s);};float h=.04f;Pose q;q.p=W(t);V v=(W(t+h)-W(t-h))/(2*h);q.vel=v;V up=chart(shipC(i,t)).m.y;float H=.22f;V ac=(W(t+H)-q.p*2+W(t-H))/(H*H);
+inline Pose pose(int i,float t){if(flyOn(t)){Pose q;flyPose(i,t,q.p,q.m,q.vel);return q;}auto W=[&](float s){return chart(shipC(i,s)).o+entry(i,s);};float h=.04f;Pose q;q.p=W(t);V v=(W(t+h)-W(t-h))/(2*h);q.vel=v;V up=chart(shipC(i,t)).m.y;float H=.22f;V ac=(W(t+H)-q.p*2+W(t-H))/(H*H);
   V f=nrm(v);if(t>=83.2f&&t<=86&&i==HERO)f=nrm(mix(nrm(W(83.1f)-W(83.0f)),nrm(W(86.6f)-W(86.4f)),sst(83.2,86,t)));
   if(i==HERO&&t>126&&t<131.0f){V tgt=chart(WPN+V(-1200,CH-20,0)).o;float w=sst(128.2,129.1,t)*(1-sst(129.9,130.8,t));f=nrm(mix(f,nrm(tgt-q.p),w));}
   V r=nrm(cross(up,f));V u=cross(f,r);float lat=dot(ac,r),ver=dot(ac,u)+70;float rl=atan2f(lat,max(ver,45.f))*1.0f;rl=clp(rl,-1.35,1.35);
@@ -109,7 +110,7 @@ inline Cam camRaw(float t){Cam c=chase(t);
     c.p=mix(c.p,h.p,wh);float D1=len(c.look-c.p);(void)D1;V a=nrm(c.look-c.p),b=nrm(h.look-h.p);V m=nrm(mix(a,b,wh));c.look=c.p+m*1000;c.up=nrm(mix(c.up,h.up,wh));c.fov=mix(c.fov,h.fov+6*sst(131,134,t),wh);}
   if(t>135.f){static const Crv X{{135,137,138.2,139.2,140.2,141.2,142.2,143.2,144.8,146.4,148.2,151},{190,190,62,27,24,28,30,23,11,12.5,8,5}},Y{{136,140,144.6,146.4,148.2,151},{7,4.5,3.4,3.2,9,13}},Z{{135,136.2,137.2,138.2,139.2,140.2,141.2,142.2,143.2,144.6,146.4,148.2,151},{-2300,-2200,-900,-235,-98,-58,-32,2,21,26,1,-42,-74}};Fr f=chart(hsm(t));V a=chart(hsm(t-.15f)).o,b=chart(hsm(t+.15f)).o,T=nrm(b-a),r=nrm(cross(f.m.y,T)),u=cross(T,r);V hp=f.o;V p=hp+r*X(t)+u*Y(t)+T*Z(t);float w=sst(135.0f,138.3f,t);Cam h=c;c.p=mix(h.p,p,w);V dh=nrm(hp-c.p);float wl=sst(135.0,136.8,t);V dl=nrm(mix(nrm(h.look-h.p),dh,wl));float e=sst(146.6,149.4,t);V bp=chart(WPN).m.z*cosf(.26f)+chart(WPN).m.y*sinf(.26f)+chart(WPN).m.x*.17f;dl=nrm(mix(dl,nrm(dh*.52f+nrm(bp)*.48f),e));c.look=c.p+dl*1000;c.up=nrm(mix(h.up,f.m.y,w));c.fov=mix(h.fov,52,w);{float zm=sst(136.2f,138.4f,t)*(1-sst(139.0f,142.0f,t));c.fov=mix(c.fov,30,zm);}}
   return c;}
-inline Cam camera(float t){Cam c=camRaw(t);
+inline Cam camera(float t){Cam c=flyOn(t)?flyCam(t):camRaw(t);
   // shake from close blasts
   for(auto&b:booms())if(t>b.t0&&t<b.t0+1.6f){float d=len(b.at-c.p),k=clp(b.size*3.2f/d)*expf(-(t-b.t0)*3.2f)*.012f;V f=nrm(c.look-c.p),r=nrm(cross(c.up,f));float L=len(c.look-c.p);c.look+=(r*sinf(t*71+b.seed)+c.up*sinf(t*83+b.seed*2))*(k*L);}
   return c;}
