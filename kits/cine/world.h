@@ -11,7 +11,7 @@ inline float hwd(float z){return 95+34*bmp(z,4350,420)-22*sst(5500,5900,z)*(1-ss
 inline V unchart(V w){double y=w.y+R0,r=sqrt(double(w.x)*w.x+y*y+double(w.z)*w.z);return V(asin(w.x/r)*R0,r-R0,atan2(double(w.z),y)*R0);}
 inline V W(V p){return chart(p).o;}
 struct Lamp{V p,c;float r;};struct Strip{V a,b,c;};
-enum{M_BAY=0,M_RIB=16,M_RAIL=20,M_FLR=21,M_BRG=27,M_LOW=32,M_GATE,M_CITY,M_HERO=M_CITY+17,M_EN,M_DEB,M_WING=M_DEB+6,M_LEAD,M_GUN,M_FOC,M_PIT,M_CR,M_CB=M_CR+7,M_CBR=M_CB+6,M_CORE,M_CAGE,M_ARM,M_TB,M_TG,M_BAT,M_X0,M_N=M_X0+64};
+enum{M_BAY=0,M_RIB=16,M_RAIL=20,M_FLR=21,M_BRG=27,M_LOW=32,M_GATE,M_CITY,M_HERO=M_CITY+17,M_EN,M_DEB,M_WING=M_DEB+6,M_LEAD,M_GUN,M_FOC,M_PIT,M_CR,M_CB=M_CR+7,M_CBR=M_CB+6,M_CORE,M_CAGE,M_ARM,M_TB,M_TG,M_BAT,M_X0,M_P0=M_X0+64,M_N=M_P0+32};
 static vector<Mesh>ME;static vector<Lamp>LP[M_N];static vector<Strip>SP[M_N];
 const V CW_(.66f,.84f,1.f),AM_(1.f,.56f,.20f),TE_(.22f,.86f,.95f),RD_(1.f,.10f,.05f);
 static V metal(Rng&g,float a,float b){float k=g.r(a,b)*.72f;float w=g.r(-.05,.05);return V(k*(.92f+w),k*.97f,k*(1.09f-w));}

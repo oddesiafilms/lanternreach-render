@@ -48,7 +48,7 @@ static void buildDyn(float t){if(SD)rtcReleaseScene(SD);SD=rtcNewScene(dev);rtcS
  for(int i=0;i<NS;i++){if(hid(i,t))continue;float sc=SDEF[i].sc;dyn(t,[&](float s){Pose p=pose(i,s);return Inst{SDEF[i].mesh,scl(p.m,sc),p.p,(uint32_t)i,1};});Pose p=pose(i,t);LT.push_back({p.p-p.m.z*(10.f*sc),(SDEF[i].good?V(.36,.62,1)*130.f:V(1,.20,.08)*40.f)*(sc*sc),3,i});}
  for(size_t k=0;k<DT.size();k++){auto&D=DT[k];if(t<=D.t||t>D.t+5)continue;float z=SDEF[D.i].sc;if(t<D.t+D.blow+.05f){dyn(t,[&](float s){float q=max(0.f,s-D.t);return Inst{SDEF[D.i].mesh,scl(wreckR(D,q),z),wreckP(D,q),(uint32_t)D.i,1};});LT.push_back({wreckP(D,t-D.t)-upAt(D.p)*2.f,V(1,.42,.12)*(420.f+200.f*n1(t*31,5)),4,-1});}
   for(int i=0;i<34;i++){bool late=i%3!=0;float T0=late?D.t+D.blow:D.t;if(t<T0)continue;Rng g(i*77+5+k*991);V d=nrm(V(g.r(-1,1),g.r(-.2f,1.2f),g.r(-1,1)));float sp=g.r(14,75),sz=(i<3?1.15f:g.r(.25,.95))*z*.85f;float w=g.r(3,14);V ax=nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)));if(t-D.t<4.5f)dyn(t,[&](float s){float q=max(0.f,s-T0);V o=wreckP(D,late?D.blow+q*.85f:q)+d*((late?1.f:.7f)*(sp*(1-expf(-q*1.2f))/1.2f))-upAt(D.p)*(10.f*q*q);return Inst{M_DEB+(i<3?4+i%2:i%4),scl(rotAxis(ax,w*q+i),sz),o,(uint32_t)i,1};});}}
- for(auto&b:BM){float q=t-b.t0;if(q<0||q>9)continue;float qr=q*(b.size<34?1.f:max(.30f,powf(34/b.size,.45f)));float e=(q<.03f?q/.03f:1)*(expf(-qr*4.2f)*1.6f+expf(-qr*1.2f)*.25f);V c=b.at+b.vel*((1-expf(-q*1.1f))/1.1f);LT.push_back({c+upAt(c)*(b.size*.2f),V(1,.52,.20)*(b.size*b.size*15.f*e),b.size*.6f});}
+ for(auto&b:BM){float q=t-b.t0;if(q<0||q>9)continue;float qr=q*(b.size<34?1.f:max(.46f,powf(34/b.size,.45f)));float e=(q<.03f?q/.03f:1)*(expf(-qr*4.2f)*1.6f+expf(-qr*1.2f)*.25f);V c=b.at+b.vel*((1-expf(-q*1.1f))/1.1f);LT.push_back({c+upAt(c)*(b.size*.2f),V(1,.52,.20)*(b.size*b.size*15.f*e),b.size*.6f});}
  for(auto&h:HP){float q=t-h.t;if(q>0&&q<.5f)LT.push_back({h.p+h.n*2.5f,V(1.25,.50,.20)*(1300.f*h.big*h.big*expf(-q*11)),2.5f*h.big});}
  for(auto&s:SH)if(t>s.t0&&t<s.t0+s.life){V p=s.org+s.dir*(t-s.t0);if(len(p-gCam)<700)LT.push_back({p,(s.good?V(.12f,.45f,1.f):V(1,.12,.05))*(s.big>3?9000.f:13.f*s.big*s.big),s.big>3?6.f:3.f,s.from});}
  sceneDyn(t);rtcCommitScene(SD);}
@@ -59,21 +59,23 @@ static bool occ(V o,V d,float tn,float tf,float tm){RTCRay r;auto go=[&](RTCScen
 static bool isShipM(int m){return m==M_HERO||m==M_EN||m==M_WING||m==M_LEAD;}
 static V sectorC(V p){float s=vn(p*.0052f+V(3,9,2))*.7f+vn(p*.017f+V(5,1,8))*.3f;V c=mix(AM_,CW_,sst(.40f,.47f,s));return mix(c,TE_,sst(.63f,.68f,s));}
 
-static Surf surf(const Hit&h,float fp){Surf s;s.e=V(0);s.sp=.03;s.ro=.6;V p=h.op,n=h.on;uint32_t sd=h.I->seed;V a=h.col*h.I->tone;int M=h.I->m;if(sceneSurf(h,s,fp))return s;
- if(h.k==3){V c=h.col;if(M>=M_CITY&&M<M_HERO)c=c*.9f;if(isShipM(M))c=c*2.4f;s.a=V(.02);s.e=c;return s;}
+static Surf surf(const Hit&h,float fp){Surf s;s.e=V(0);s.sp=.03;s.ro=.6;V p=h.op,n=h.on;uint32_t sd=h.I->seed;V a=h.col*h.I->tone;int M=h.I->m;if(sceneSurf(h,s,fp))return s;const float EK=emK(h.p);
+ if(h.k==3){V c=h.col;if(M>=M_CITY&&M<M_HERO)c=c*.9f;if(isShipM(M))c=c*2.4f;else c=c*EK;s.a=V(.02);s.e=c;return s;}
  V an(fabsf(n.x),fabsf(n.y),fabsf(n.z));float u,v;int ax;if(an.y>an.x&&an.y>an.z){u=p.x;v=p.z;ax=1;}else if(an.x>an.z){u=p.z;v=p.y;ax=0;}else{u=p.x;v=p.y;ax=2;}
  // clean plates with crisp seams: sizes chosen so that they fade out before they turn into noise
  auto panel=[&](float cw,float ch,float k,float seam,float dk){float f=1-sst(min(cw,ch)*.16f,min(cw,ch)*.6f,fp);if(f<=0)return;int c=floorf(u/cw),r=floorf(v/ch);float x0=0,x1=1,y0=0,y1=1,X=u/cw-c,Y=v/ch-r;uint32_t id=hsh(c+int(sd%911),r,ax+7);for(int L=0;L<3;L++){float q=.25f+.5f*((id>>8&255)/255.f);if((id&255)>214)break;if((id>>16&1)^(L&1)){float s=mix(x0,x1,q);if(X<s){x1=s;id=hsh(id*2+1);}else{x0=s;id=hsh(id*2+2);}}else{float s=mix(y0,y1,q);if(Y<s){y1=s;id=hsh(id*2+1);}else{y0=s;id=hsh(id*2+2);}}}
   float e=min(min(X-x0,x1-X)*cw,min(Y-y0,y1-Y)*ch),t=(id>>4&255)/255.f;a=a*(1+f*k*(t-.5f)*2);float t2=(id>>12&255)/255.f-.5f,t3=(id>>16&255)/255.f-.5f;s.tn+=(ax==1?V(t2,0,t3):ax==0?V(0,t3,t2):V(t2,t3,0))*(f*.045f);float w=max(seam,fp*.7f);a=a*(1-dk*f*min(1.f,seam/w)*(1-sst(w*.5f,w*1.3f,e)));};
- if(h.k==10){float zz=p.z/3.2f;int b=floorf(zz);float hb=h01(b+int(sd%733),2);float f=1-sst(1.f,5.f,fp);float mu=1-.8f*(1-sst(.03f,.07f,.5f-fabsf(zz-b-.5f)));float y=vn(V(p.z*.22f,p.y*.5f,sd%61));float room=(.35f+1.1f*y)*mix(1.f,.55f+.75f*hb,.8f);s.a=V(.03);s.e=h.col*(mix(1.f,mu,f)*room*2.1f);s.sp=.08f;s.ro=.2f;return s;}
+ if(h.k==10){float zz=p.z/3.2f;int b=floorf(zz);float hb=h01(b+int(sd%733),2);float f=1-sst(1.f,5.f,fp);float mu=1-.8f*(1-sst(.03f,.07f,.5f-fabsf(zz-b-.5f)));float y=vn(V(p.z*.22f,p.y*.5f,sd%61));float room=(.35f+1.1f*y)*mix(1.f,.55f+.75f*hb,.8f);s.a=V(.03);s.e=h.col*(mix(1.f,mu,f)*room*2.1f*EK);s.sp=.08f;s.ro=.2f;return s;}
  if(h.k==12){float x=fabsf(p.x);panel(12,10,.20f,.16f,.7f);float g=vn(h.p*.035f)*.6f+vn(h.p*.13f)*.4f;a=a*(.5f+.9f*g);s.sp=.07f;s.ro=.24f;(void)x;}
  else if(h.k==1){bool city=M>=M_CITY&&M<M_HERO;panel(15,21,.13f,.10f,.5f);
   if(ax!=1){float fh=city?3.2f:4.1f,fw=city?1.9f:2.5f;int r=floorf(v/fh);float uu=u;int c=floorf(uu/fw);V w=h.p;float S=vn(w*.011f+V(1,7,3))*.55f+vn(w*.034f+V(4,2,8))*.45f;float fr=h01(r+int(sd%401),ax,17);float pr=mix(.05f,.74f,sst(.44f,.74f,S))*(city?.55f:1.f);if(fr<.10f)pr=max(pr,.82f);else if(fr>.80f)pr*=.12f;
    V C=sectorC(w);if(city)C=mix(C,AM_,.55f);if(M==M_GUN||M==M_PIT)C=AM_;float f=1-sst(fw*.40f,fw*1.5f,fp);float cov=.60f*.46f;V av=C*(pr*cov*1.35f);V E(0);
    float du=uu/fw-c,dv=v/fh-r;bool in=du>.20f&&du<.80f&&dv>.30f&&dv<.76f;float hh=h01(c+int(sd%733),r,ax+31);if(f>0){if(in){if(hh<pr){float b=h01(c,r,int(sd&511));V Q=h01(c/3,r,int(sd&255))<.12f?mix(C,b<.5f?AM_:CW_,.8f):C;E=Q*(.45f+3.4f*b*b*b)*(.6f+.7f*vn(V(du*4+c*7,dv*3,r*3.f)));a=V(.03);}else{a=mix(a,V(.012,.016,.022),.85f*f);s.sp=mix(s.sp,.10f,f);s.ro=mix(s.ro,.15f,f);}}
     if(fr<.10f&&dv>.80f&&dv<.88f)E=E+C*1.2f;}
-   s.e=mix(av,E,f)*winK(h);}
+   s.e=mix(av,E,f)*(winK(h)*EK);}
   float g1=fbm(V(u*.05f,v*.02f,sd%97),3);a=a*(.70f+.6f*g1);}
+ else if(h.k==2&&(M==M_GUN||M==M_PIT||M==M_FOC||M==M_CB||M==M_CB+1||M>=M_P0)){ // the great gun: cast steel in big plates, no grain
+  panel(71,53,.16f,.42f,.65f);panel(23,17,.13f,.16f,.55f);panel(6.4f,8.2f,.08f,.06f,.40f);float g1=fbm(p*.021f+V(sd%97,1,2),4),g2=vn(p*.31f);a=a*(.72f+.45f*g1)*(.92f+.16f*g2);float st=vn(V(u*.11f,v*.012f,sd%31));a=a*(1-.16f*sst(.62f,.85f,st));s.sp=.075f;s.ro=.30f+.16f*g2;}
  else if(h.k==2){float q=M>=M_CITY&&M<M_HERO?.35f:1;panel(17.f*q,26.f*q,.20f,.12f*q,.55f);panel(5.6f*q,7.4f*q,.09f,.05f*q,.40f);float g1=fbm(V(u*.045f,v*(ax==1?.045f:.010f),sd%97),4),g2=vn(V(u*.35f,v*.05f,sd%31));a=a*(.58f+.75f*g1)*(.84f+.32f*g2);s.sp=.055f;s.ro=.34f+.2f*g2;}
  else if(h.k==8){if(isShipM(M)||(M>=M_DEB&&M<M_DEB+6)){a=a*(.65f+.7f*vn(p*3.f));s.sp=.06;s.ro=.38;}else{float g=fbm(V(p.x*.2f,p.y*.2f,p.z*.04f)+V(sd%61,0,0),4);a=a*(.6f+.8f*g);s.sp=.07f;s.ro=.34f;}}
  else if(h.k>=5&&h.k<=7){bool foe=h.k==6;if(!foe){float l=(a.x+a.y+a.z)/3;a=mix(V(l),a,.8f)*.66f;}V O(.62,.17,.028);float x=fabsf(p.x);bool st=false;float ef=max(.010f,fp*.6f);
@@ -90,7 +92,7 @@ static Surf surf(const Hit&h,float fp){Surf s;s.e=V(0);s.sp=.03;s.ro=.6;V p=h.op
 #include "planet.h"
 static V sky(V o,V d,float px){if(!skyOn)return V(.004f,.007f,.014f);V c(.0016,.0024,.0052);float n=fbm(d*2.3f+V(5,2,1),5);c+=V(.0040,.0060,.0125)*sst(.42f,.75f,n);for(int L=0;L<2;L++){float S=L?430:210;V q=d*S;int x=floorf(q.x),y=floorf(q.y),z=floorf(q.z);float h=h01(x*131+y*7,z*17+y,L+5);if(h<.0042f){V p(x+.2f+.6f*h01(x,y,z),y+.2f+.6f*h01(y,z,x),z+.2f+.6f*h01(z,x,y));V e=nrm(p);float a=len(cross(d,e)),r=max(px*.8f,.00042f);float b=.12f+2.2f*powf(h01(x,z,y),9.f);c+=mix(V(.75,.86,1),V(1,.86,.7),h01(z,y,3))*(b*expf(-a*a/(r*r))*min(1.f,.00042f*.00042f/(r*r)*3.f));}}
  planetCol(d,px,c);float su=dot(d,SUN);c+=V(1,.92,.78)*(su>.99975f?60.f:0)+V(1,.8,.55)*(powf(max(su,0.f),900)*.9f+powf(max(su,0.f),60)*.05f);float el=dot(d,upAt(o));c+=V(.018,.034,.066)*(expf(-max(el+.02f,0.f)*11.f)*hazeSky);return c;}
-inline float fireRate(float s){return s<34?1.f:max(.30f,powf(34/s,.45f));} // big fires move slowly
+inline float fireRate(float s){return s<34?1.f:max(.46f,powf(34/s,.45f));} // big fires move slowly
 static vector<Vol>VO;struct Fire{V c;M3 m;float L;int n,g;vector<float>D,T,sh,gl;float fade,st;};static vector<Fire>FI;
 static void loadVols(){VO.resize(3);int sd[3]={11,23,37};for(int k=0;k<3;k++){char n[64];snprintf(n,64,"vol%d.bin",k);FILE*f=fopen(n,"rb");Vol&v=VO[k];v.n=112;v.frames=84;size_t S=size_t(v.n)*v.n*v.n*v.frames;v.d.resize(S);v.t.resize(S);if(f){bool ok=fread(v.d.data(),1,S,f)==S&&fread(v.t.data(),1,S,f)==S;fclose(f);if(ok)continue;}Gas g;v=g.run(112,sd[k],84,1.0f);f=fopen(n,"wb");if(f){fwrite(v.d.data(),1,S,f);fwrite(v.t.data(),1,S,f);fclose(f);}}}
 static V bbody(float T){T=clp(T,0,1.35f);float T2=T*T;return V(1,.70f*powf(T,1.6f),.40f*T2*T2)*(T2*T*powf(T,.3f));}

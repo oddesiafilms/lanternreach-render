@@ -105,6 +105,7 @@ inline float shipKey(V){return 1.f;}
 static V ambAt(V n,V up,V P,bool sk){float su=.5f+.5f*dot(n,up);(void)sk;V a=mix(V(.018,.026,.046),V(.024,.040,.074),su);float g=expf(-fabsf(P.z-ZCORE)/900.f);return a+V(.008f,.004f,.002f)*g;}
 static void airAt(V p,float&den,V&col){float r=hypotf(p.x,p.y);if(p.z>ZMZ+40||(r>RCH+40)){den=.000004f;col=V(.010f,.014f,.024f);return;}float nz=vn(p*.010f+V(0,0,gT*.3f))*.65f+vn(p*.031f)*.35f;den=(p.z<ZCH?.00078f:.00034f)*(.5f+1.0f*nz);float q=chQ(gT)*pulse(p.z,gT);col=V(.018f,.032f,.066f)+V(.085f,.017f,.006f)*q;V c=p-coreP(gT);float d2=dot(c,c);col+=V(.30f,.105f,.032f)*(1/(1+d2/(130.f*130.f)));}
 static float winK(const Hit&h){(void)h;return .8f;}
+inline float emK(V){return 1;}
 inline V sceneGrade(V c){return c;}
 // ================= cameras =================
 static CamT mkCam(int s){vector<Near>nr;for(int i=0;i<NS;i++)nr.push_back({&SM[i],i==HERO?(s==1?11.f:17.f):27.f,[i](float t){return hid(i,t);}});auto sh=[](int i,float t){return smp(SM[i].W,min(t,TB-.05f));};auto to=[](V a,V b){return nrm(b-a);};

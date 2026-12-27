@@ -1,20 +1,25 @@
 #pragma once
 #include "gunparts.h"
 // ================= the attack: over the roofs, up the avenue of guns, over the edge, down into the well and into the gun =================
+#ifndef OUTS
 enum{HERO,G1,E2,E3,LD,NS};
 static const ShipDef SDEF[NS]={{M_HERO,true,1.12f},{M_WING,true,1.12f},{M_EN,false,1.18f},{M_EN,false,1.18f},{M_LEAD,false,1.7f}};
 static const Shot SHT[]={{84,88.98f},{88.98f,92.98f},{92.98f,100.56f},{100.56f,103.76f},{103.76f,113.39f},{113.39f,119.32f},{119.32f,122.97f}};
 const int NSH=7;inline int shotAt(float t){int k=0;for(int i=0;i<NSH;i++)if(t>=SHT[i].a-1e-4f)k=i;return k;}inline int curS(float t){return gShot>=0?gShot:shotAt(t);}
+#endif
 const float PR=2619,PO=3078,PF=-1161,AVW=122,AVF=-30,AX=-290,PR3=2190;
 inline V upAt(V p){return nrm(p-PC);}inline V sideAt(V p){return chart(unchart(p)).m.x;}
 inline float TH(float r){return r<4000?175.f:r<5100?120.f:r<6600?62.f:0.f;} // the stepped fortress
 static V gAX,gGO;static M3 gGM; // the gun: direction, origin, frame (world)
-const float PORT=-1251;static V gPORT;
-static Rail RL;static Odo OD;static vector<Sim>SM;static vector<CamT>CT;static float SRIM,SPORT;
+const float PORT=-1251;static V gPORT;static Rail RL;
+#ifndef OUTS
+static Odo OD;static vector<Sim>SM;static vector<CamT>CT;static float SRIM,SPORT;
 const float TRIM=108.2f,TPORT=122.97f,TK=102.16f,TE2=102.62f;static float TE3=118.16f;
+#endif
 // ---- turrets
 struct Tur{V p;float dead=1e9;};static vector<Tur>TU;const float TSC=.17f;static int KT=0;static vector<V>PY;
 static V tuPiv(int i){Fr f=chart(TU[i].p);return f.o+f.m.y*(150*TSC);}
+#ifndef OUTS
 // ---- who flies where
 inline float ox(float t){float a=1-sst(105.2f,107.2f,t)+.55f*sst(109.5f,111,t);float w=t<94?mix(30.f,46.f,sst(90,95,t)):46.f;if(t>108)w=20;return a*(jk(t,.52f,w,1)+jk(t,1.15f,9,2));}
 inline float oy(float t){float a=1-sst(105.0f,106.6f,t)+.5f*sst(109.5f,111,t);return a*(jk(t,.47f,16,3)+jk(t,1.05f,5,4));}
@@ -31,11 +36,15 @@ static float tE2=TE2;
 inline bool gone(int i,float t){return (i==E2&&t>=tE2)||(i==E3&&t>=TE3);}
 inline bool hid(int i,float t){return gone(i,t)||(i==G1&&(t<94.5f||t>106.5f))||(i>=E2&&t<88.3f);}
 inline float thr(int i,float t){float k=smf(SM[i].TH,t);if(i==E3&&t>TE3-.6f)k*=1.7f;return k;}inline float gee(int i,float t){return smf(SM[i].G,t);}
+#endif
 // ---- charge of the gun: a pulse that runs from the breech to the mouth, quicker and hotter toward the end
-inline float chQ(float t){return mix(.55f,1.25f,sst(84,122,t));}
+static float gDead=1e9; // when the gun dies
+inline float chQ(float t){float k=mix(.55f,1.25f,sst(84,122,t));if(t>gDead)k*=max(.05f,expf(-(t-gDead)*1.1f))*(.55f+.45f*n1(t*19,4));return k;}
 inline float pulse(float s,float t){float per=mix(1.55f,.775f,sst(100,118,t));float x=(t-85.39f)/per-s/1900.f;x-=floorf(x);return (x<.08f?x/.08f:expf(-(x-.08f)*4.6f));}
 const V CH(1.f,.150f,.040f);
-static void sceneInit(){Fr f=chart(V(0,162,0));gGO=f.o;gAX=old::aimDir();V x=nrm(cross(f.m.y,gAX));gGM={x,cross(gAX,x),gAX};gPORT=gGO+gAX*PORT;BPd=gAX;BPr=.165f;SUN=nrm(V(-.80f,.24f,.42f));SUNC=V(1.55f,1.22f,.96f);span(82.4f,124.4f);LMAX=190;WSF=1700;hazeSky=1.15f;
+static void worldInit(){Fr f=chart(V(0,162,0));gGO=f.o;gAX=old::aimDir();V x=nrm(cross(f.m.y,gAX));gGM={x,cross(gAX,x),gAX};gPORT=gGO+gAX*PORT;BPd=gAX;BPr=.165f;SUN=nrm(V(-.80f,.24f,.42f));SUNC=V(1.55f,1.22f,.96f);LMAX=190;WSF=1700;hazeSky=1.15f;}
+#ifndef OUTS
+static void sceneInit(){worldInit();span(82.4f,124.4f);
  V pp=unchart(gPORT);auto ax=[&](float d){return unchart(gPORT+gAX*d);};
  vector<V>c={{-560,170,-11900},{-500,150,-11200},{-430,120,-10550},{-330,94,-9800},{-215,84,-9000},{-330,78,-8200},{-275,74,-7400},{AX,68,-6600},{AX,58,-5600},{AX,64,-4600},{AX,82,-3850},{AX,165,-3440},{AX,296,-3170},{AX,344,-2930},{AX,342,-2700},{AX,250,-2480},{AX,0,-2215},{AX,-330,-1930},{AX,-630,-1650}};
  const float cy[]={-795,-850,-878,-882,-868,-850,-820,-775};const V C(-712,0,-1430);for(int k=0;k<8;k++){float a=k*PI/4;c.push_back(V(C.x+422*cosf(a),cy[k],C.z+422*sinf(a)));}
@@ -52,6 +61,7 @@ static void sceneInit(){Fr f=chart(V(0,162,0));gGO=f.o;gAX=old::aimDir();V x=nrm
  DT.push_back({E2,tE2,.30f,V(0,16,0),1.f,false,{},{},{},1});{V a=unchart(poseOf(SM[E3],TE3).p);V in=chart(a).o-chart(V(PY[4].x,a.y,PY[4].z)).o;DT.push_back({E3,TE3,.36f,nrm(in)*70.f+V(0,16,0),1.15f,true,{},{},{},.8f});}
  TU.clear();for(float z:{-6350.f,-5700.f,-5080.f,-4470.f,-3860.f})for(int s=-1;s<=1;s+=2){float zz=z+(s>0?270:0);V p(AX+s*(AVW+22),0,zz);p.y=TH(hypotf(p.x,p.z))+6;TU.push_back({p});}
  KT=4;TU[KT].p=V(AX-AVW-6,TH(4900)+10,-4900);TU[KT].dead=TK;for(int k=0;k<7;k++){float a=PI+(k-3)*.17f+.185f;TU.push_back({V(sinf(a)*2850,262,cosf(a)*2850)});}}
+#endif
 // ================= what is there =================
 static void scaleM(Mesh&m,float s){for(auto&p:m.P)p=p*s;}
 static void portMesh(Mesh&m){old::GunB G{m,Rng(4242)};Rng&g=G.g;auto P=[&](float a,float r,float s){return V(cosf(a)*r,sinf(a)*r,s);};
@@ -68,18 +78,29 @@ static void pylonMesh(Mesh&m){Rng g(808);const float H=930;auto&lp=LP[M_X0+7];fo
   if(g.u()<.75f){float h=g.r(7,14),w=g.r(6,12);m.box({g.r(-2,2),y+15,g.r(-2,2)},{w,h,w*g.r(.7,1.2)},metal(g,.07,.14),g.u()<.5?1:2,true);}for(int i=0;i<9;i++){float q=g.r(.6,3);int f=g.i(4);V c=f<2?V(g.r(-14,14),y+g.r(2,28),f?15.5f:-15.5f):V(f==2?15.5f:-15.5f,y+g.r(2,28),g.r(-14,14));m.box(c,{q*g.r(.4f,1),q*g.r(.4f,1.6f),q*g.r(.4f,1)},metal(g,.08,.2),2,true);}
   if(int(y/31)%3==1){V c=int(y/31)%2?AM_:CW_;for(int s=-1;s<=1;s+=2){m.box({s*16.8f,y+15,0},{.3f,12,.6f},c*6.f,3,true);m.box({0,y+15,s*16.8f},{.6f,12,.3f},c*6.f,3,true);lp.push_back({{s*24.f,y+15,0},c*420.f,5});lp.push_back({{0,y+15,s*24.f},c*420.f,5});}}
   for(int s=0;s<4;s++)if(int(y/31)%2)m.box({(s&1?1:-1)*17.f,y,(s&2?1:-1)*17.f},{.7f,.7f,.7f},RD_*8.f,3,true);}}
+#ifdef OUTS
+static void outMeshes();
+#endif
 static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(int i=0;i<4;i++)rib(i);rails();for(int i=0;i<6;i++)floorTile(i);for(int i=0;i<5;i++)girder(i);for(int i=0;i<17;i++)cityTile(ME[M_CITY+i],i);heroMesh(ME[M_HERO]);wingMesh(ME[M_WING]);enemyMesh(ME[M_EN],false);enemyMesh(ME[M_LEAD],true);
  for(int i=0;i<6;i++){Mesh&m=ME[M_DEB+i];Rng q(i+90);if(i<4)m.loft({{-1,0,0,q.r(.1,.5),q.r(.1,.4),2.5},{-.2,q.r(-.2,.2),0,q.r(.4,1),q.r(.2,.6),2.2},{.6,q.r(-.3,.3),0,q.r(.3,.8),q.r(.1,.5),2.4},{1.1,0,0,.1,.1,2}},7,V(.035),8);else{V p[8];for(int k=0;k<8;k++){int x=(k&3)==1||(k&3)==2,y=(k&3)>=2;p[k]=V(k<4?-1.9f:2.3f,y?.10f:-.10f,(x?1:-1)*(k<4?1.25f:.28f)+(k<4?0.f:-.7f));}m.hexa(p,V(.024,.024,.028),6,true);for(int k=0;k<7;k++)m.box({-1.9f-q.r(0,.6f),q.r(-.15f,.15f),q.r(-1.1f,1.1f)},{q.r(.2f,.7f),q.r(.03f,.12f),q.r(.05f,.3f)},V(.05),8,true);}}
  {Mesh&m=ME[M_GUN];old::gunOuter(m);old::gunParts(m);old::focusArms(m);old::shorten(m);old::canBreech(m);scaleM(m,GS);portMesh(m);}
+
  old::focusRing(ME[M_FOC]);scaleM(ME[M_FOC],GS);old::gunPit(ME[M_PIT]);scaleM(ME[M_PIT],GS);
  {Mesh&m=ME[M_PIT];Rng g(31337);auto P=[&](float a,float r,float y){return V(sinf(a)*r,PF+y,cosf(a)*r);};for(int k=0;k<16;k++){float a=2*PI*(k+.3f)/16;V d=P(a,1,-PF),u(d.z,0,-d.x);for(float r=260;r<2120;r+=62){float h=g.r(46,64),w=g.r(17,24);V q[8];for(int e=0;e<8;e++){bool x=(e&3)==1||(e&3)==2,y=(e&3)>=2,z=e>=4;q[e]=V(0,PF,0)+d*(z?r+60:r)+u*(x?w:-w)+V(0,y?h:0,0);}m.hexa(q,metal(g,.07,.12),2,true);for(int s=-1;s<=1;s+=2)m.box(V(0,PF+66,0)+d*(r+30)+u*(s*w),{1.6f,1.2f,1.6f},(k&1?AM_:CW_)*6.f,3,true);}
    for(int s=-1;s<=1;s+=2)m.cyl(V(0,PF+68,0)+d*260.f+u*(s*14.f),V(0,PF+68,0)+d*2120.f+u*(s*14.f),1.5f,1.5f,8,(k%4==1?V(1,.42f,.13f)*2.0f:k%4==3?V(.55f,.72f,.88f)*1.1f:V(.02f,.02f,.02f)),3,false);}
   for(int w=0;w<5;w++){float r=520+w*380.f;const int N=220;for(int i=0;i<N;i++){float a=2*PI*i/N,b=2*PI*(i+1)/N;V q[8];for(int e=0;e<8;e++){bool x=(e&3)==1||(e&3)==2,y=(e&3)>=2,z=e>=4;q[e]=P(x?b:a,z?r+26:r-26,y?74:0);}m.hexa(q,metal(g,.06,.11),i%5?2:1,true);for(int s=-1;s<=1;s+=2){V l[8];for(int e=0;e<8;e++){bool x=(e&3)==1||(e&3)==2,y=(e&3)>=2,z=e>=4;l[e]=P(x?b-.0015f:a+.0015f,r+s*24.f+(z?1.4f:-1.4f),y?76.4f:74);}if(h01(i/4,w,s+5)<.72f)m.hexa(l,V(1,.36f,.10f)*(w&1?1.6f:.9f),3,true);}}}}
  old::turBaseMesh(ME[M_TB]);scaleM(ME[M_TB],TSC);old::turGunMesh(ME[M_TG]);scaleM(ME[M_TG],TSC);
- for(int i=0;i<4;i++)plateTile(ME[M_X0+i],i);for(int i=0;i<3;i++){tower(ME[M_X0+4+i],i==2?3:i);scaleM(ME[M_X0+4+i],i==0?.30f:i==1?.36f:.26f);}}
+ for(int i=0;i<4;i++)plateTile(ME[M_X0+i],i);for(int i=0;i<3;i++){tower(ME[M_X0+4+i],i==2?3:i);scaleM(ME[M_X0+4+i],i==0?.30f:i==1?.36f:.26f);}
+#ifdef OUTS
+ outMeshes();
+#endif
+}
 static Inst polar(int m,float a,float r,float y,bool out,uint32_t seed,float tone,float sz=1){float Y=out?atan2f(-cosf(a),sinf(a)):atan2f(cosf(a),-sinf(a));return place(m,V(sinf(a)*r,y,cosf(a)*r),Y,seed,tone,sz);}
 static void sceneStatic(){auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
- addInst(SS,IS,{M_GUN,gGM,gGO,1,1});addInst(SS,IS,{M_PIT,chart(V(0,0,0)).m,chart(V(0,0,0)).o,2,.8f});
+#ifndef OUTS
+ addInst(SS,IS,{M_GUN,gGM,gGO,1,1});
+#endif
+addInst(SS,IS,{M_PIT,chart(V(0,0,0)).m,chart(V(0,0,0)).o,2,.8f});
  // terraces: facades, rooftops, spires
  const float RF[3]={6600,5100,4000},HT[3]={62,120,175};
  for(int q=0;q<3;q++){int n=int(2*PI*RF[q]/60);for(int i=0;i<n;i++){float a=2*PI*(i+.5f)/n;V p(sinf(a)*RF[q],0,cosf(a)*RF[q]);if(inAv(p,34))continue;uint32_t s=hsh(i,q,3);addInst(SS,IS,polar(M_BAY+s%16,a,RF[q],HT[q],true,s,.8f+.4f*h01(i,q,4),1.01f*2*PI*RF[q]/n/62*1.03f));if(i%2==0)addInst(SS,IS,polar(M_RIB+s/16%4,a+PI/n,RF[q],HT[q],true,s,1));addInst(SS,IS,polar(M_RAIL,a,RF[q],HT[q]+(q==2?60:50),true,s,1,1.01f));}
@@ -99,6 +120,12 @@ static void sceneStatic(){auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)
  for(size_t k=0;k<PY.size();k++)addInst(SS,IS,place(M_X0+7,V(PY[k].x,PF,PY[k].z),k==4?.35f:k*.7f,k,1));
  // lamps along the gun and in the vents
  }
+static void worldDyn(float t){if(t<gDead){ float rt=.05f*(t-84);dyn(t,[&](float s){return Inst{M_FOC,mul(gGM,rotAxis({0,0,1},.05f*(s-84))),gGO+gAX*(old::FRS*GS),3,1};});(void)rt;}
+ const float dk=t>gDead?expf(-(t-gDead)*3.f):1;
+ // the charge lights up the steel around it
+ float Q=chQ(t)*dk;for(int r=0;r<9;r++){float s=-1250+r*340.f;float I=Q*(.35f+1.1f*pulse(s,t));V c=gGO+gAX*s;if(r==0){LT.push_back({c-gAX*60.f,CH*(2.4e4f*I),60});continue;}float R=s<720?1230:900;for(int k=0;k<4;k++){float a=PI/4+k*PI/2;LT.push_back({c+gGM.x*(cosf(a)*R)+gGM.y*(sinf(a)*R),CH*(4.6e4f*I),90});}}
+ for(int k=0;k<10;k++){float a=2*PI*(k+.5f)/10;LT.push_back({chart(V(sinf(a)*2150,-560,cosf(a)*2150)).o,V(1,.30f,.09f)*(1.0e4f),40});LT.push_back({chart(V(sinf(a)*1200,-960,cosf(a)*1200)).o,V(1,.22f,.06f)*(.9e4f),40});}}
+#ifndef OUTS
 static M3 tuAim(int i,float t){V o=tuPiv(i);float te=min(t,TU[i].dead)-.12f;V h=poseOf(SM[HERO],te).p;float d=len(h-o);V aim=nrm(h+poseOf(SM[HERO],te).vel*(d/950)-o);V up=upAt(o);float e=dot(aim,up);if(e<-.42f)aim=nrm(aim+up*(-.42f-e));V r=nrm(cross(up,aim));return{r,cross(aim,r),aim};}
 static void tuFire(int i,float a,float b,float rate,float err){static Rng g(5150);for(float t=a;t<b;t+=rate*g.r(.85f,1.15f))for(int q=0;q<2;q++){float tq=t+q*rate*.5f;if(tq>TU[i].dead)continue;M3 m=tuAim(i,tq);V o=tuPiv(i)+m.x*((q?34:-34)*TSC)+m.z*(332*TSC);const float sp=980;V h=pose(HERO,tq).p;float d=len(h-o);V tg=pose(HERO,tq+d/sp).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)))*(err*g.r(.6f,1.2f));V dir=nrm(tg-o);if(dot(dir,m.z)<.9f)dir=nrm(m.z*1.2f+dir);SH.push_back({-1-i,tq,dir*sp,o,false,1.5f,1.9f});}}
 static void burst(int,int,float,float,float,float);
@@ -114,11 +141,13 @@ static void sceneBooms(){V p=tuPiv(KT);V u=upAt(p);boom(TK,30,p-u*8.f,u*26.f+V(8
 static void sceneDyn(float t){for(int i=0;i<(int)TU.size();i++){if(t>TU[i].dead+.05f)continue;dyn(t,[&](float s){return Inst{M_TG,tuAim(i,s),tuPiv(i),(uint32_t)i,1};});}
  // pieces of the broken turret
  if(t>TK+.04f&&t<TK+4)for(int i=0;i<46;i++){Rng g(i*53+9);V d=nrm(V(g.r(-1,1),g.r(.1f,1.6f),g.r(-1,1)));float sp=g.r(25,110),sz=i<8?g.r(2.5f,5.f):g.r(.7f,2.4f);V ax=nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)));float w=g.r(1.5f,7);V o0=tuPiv(KT)+V(g.r(-10,10),g.r(-12,8),g.r(-10,10));dyn(t,[&](float s){float q=max(0.f,s-TK-.04f);V o=o0+d*(sp*(1-expf(-q*.5f))/.5f)-V(0,1,0)*(12.f*q*q);return Inst{M_DEB+i%6,scl(rotAxis(ax,w*q+i),sz),o,(uint32_t)i,1};});}
- float rt=.05f*(t-84);dyn(t,[&](float s){return Inst{M_FOC,mul(gGM,rotAxis({0,0,1},.05f*(s-84))),gGO+gAX*(old::FRS*GS),3,1};});(void)rt;
- // the charge lights up the steel around it
- float Q=chQ(t);for(int r=0;r<9;r++){float s=-1250+r*340.f;float I=Q*(.35f+1.1f*pulse(s,t));V c=gGO+gAX*s;if(r==0){LT.push_back({c-gAX*60.f,CH*(2.4e4f*I),60});continue;}float R=s<720?1230:900;for(int k=0;k<4;k++){float a=PI/4+k*PI/2;LT.push_back({c+gGM.x*(cosf(a)*R)+gGM.y*(sinf(a)*R),CH*(4.6e4f*I),90});}}
- for(int k=0;k<10;k++){float a=2*PI*(k+.5f)/10;LT.push_back({chart(V(sinf(a)*2150,-560,cosf(a)*2150)).o,V(1,.30f,.09f)*(1.0e4f),40});LT.push_back({chart(V(sinf(a)*1200,-960,cosf(a)*1200)).o,V(1,.22f,.06f)*(.9e4f),40});}}
-static bool sceneSurf(const Hit&h,Surf&s,float){int M=h.I->m;if(h.k==3&&(M==M_GUN||M==M_FOC||M==M_PIT)&&h.col.y>.9f){float z=h.op.z,hot=h.col.x;float q=M==M_PIT?.55f+.25f*pulse(0,gT):M==M_FOC?chQ(gT)*(.35f+1.2f*pulse(2000,gT)):chQ(gT)*(.30f+1.5f*pulse(z,gT));V c=mix(CH,V(1.f,.42f,.20f),clp(q*.42f))*(q*4.2f*hot);if(M==M_GUN&&hot>1.3f)c=V(6.5f,3.4f,2.2f)*q;s.a=V(.02);s.e=c;s.sp=.03;s.ro=.6;return true;}return false;}
+ worldDyn(t);}
+#endif
+static bool sceneSurf(const Hit&h,Surf&s,float){int M=h.I->m;
+#ifdef OUTS
+ if(outSurf(h,s))return true;if(M>=M_P0&&M<M_P0+32)M=M_GUN;
+#endif
+ if(h.k==3&&(M==M_GUN||M==M_FOC||M==M_PIT)&&h.col.y>.9f){float z=h.op.z,hot=h.col.x;float q=M==M_PIT?.55f+.25f*pulse(0,gT):M==M_FOC?chQ(gT)*(.35f+1.2f*pulse(2000,gT)):chQ(gT)*(.30f+1.5f*pulse(z,gT));V c=mix(CH,V(1.f,.42f,.20f),clp(q*.42f))*(q*4.2f*hot);if(M==M_GUN&&hot>1.3f)c=V(6.5f,3.4f,2.2f)*q;s.a=V(.02);s.e=c;s.sp=.03;s.ro=.6;return true;}return false;}
 static void sceneOverlay(float t,const Cam&K,V X,V Y,V Z,Spl S){(void)Y;(void)Z;
  for(auto&T:TU)(void)T;
  // glow in the air round the port and the mouth
@@ -133,7 +162,11 @@ static void airAt(V p,float&den,V&col){float a=alt(p);V q=p-gGO;float d2=dot(q,q
   V e=p-(gPORT-gAX*60.f);float d3=dot(e,e);col+=CH*(.30f*chQ(gT)*expf(-d3/(170.f*170.f)));}
  if(a<20&&fabsf(p.x-AX)<AVW&&p.z<-PO){den=max(den,.00030f);}}
 static float winK(const Hit&h){int m=h.I->m;if(m>=M_X0+4)return .45f;V u=unchart(h.I->o);if(m==M_GUN||m==M_PIT)return .45f;if(u.y<PF+60&&m>=M_CITY&&m<M_HERO)return .30f;if(u.x*u.x+u.z*u.z<PO*PO)return .50f;return m>=M_CITY&&m<M_HERO?.75f:1.f;}
+#ifndef OUTS
+inline float emK(V){return 1;}
+#endif
 inline V sceneGrade(V c){return c;}
+#ifndef OUTS
 // ================= cameras =================
 static CamT mkCam(int s){vector<Near>nr;for(int i=0;i<NS;i++)nr.push_back({&SM[i],i==HERO?(s==1||s==5?11.f:17.f):27.f,[i](float t){return hid(i,t);}});auto sh=[](int i,float t){return smp(SM[i].W,min(t,TB-.05f));};
  auto to=[](V a,V b){return nrm(b-a);};
@@ -155,3 +188,4 @@ static Cam camera(float t){static bool ok=false;if(!ok){
  if(!ok){CT.resize(NSH);for(int k=0;k<NSH;k++)CT[k]=mkCam(k);ok=true;}}
  static const Crv f0{{84,86,89},{58,56,50}},f1{{88.9f,91,93},{42,38,36}},f2{{92.9f,95,98,100.6f},{52,54,52,54}},f3{{100.5f,101.2f,101.8f,102.45f,102.8f,103.8f},{30,34,43,54,54,28}},f4{{103.7f,106,108.2f,109.4f,111,113.4f},{52,52,56,62,58,54}},f5{{113.3f,115,116.6f,117.6f,118.6f,119.4f},{46,42,44,54,54,48}},f6{{119.3f,121,122.4f,123},{52,48,54,62}};
  int s=curS(t);const Crv*F[]={&f0,&f1,&f2,&f3,&f4,&f5,&f6};return camOf(CT[s],t,(*F[s])(t),s==3?.6f:1.1f,s);}
+#endif
