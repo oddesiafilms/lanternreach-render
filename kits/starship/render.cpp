@@ -260,7 +260,7 @@ static Frag shade(V o,V d,float px,float tm,Rng&g){Hit h;Frag F;V c;float T=1e9;
   if(nl>0){V j=nrm(L+V(g.r(-1,1),g.r(-1,1),g.r(-1,1))*.006f);if(!occ(P,j,eps,3e4,tm)){dif+=SUNC*(nl*(1+.95f*gOrb));float x=clp(dot(R,L)),e=min(2/(s.ro*s.ro*s.ro*s.ro+1e-3f),500.f);spe+=SUNC*(powf(x,e)*(e+2)*.14f*s.sp*nl);}}
   if(gAO){float a=2*PI*g.u(),r=sqrtf(g.u());V t=nrm(cross(fabsf(h.n.y)<.9?V(0,1,0):V(1,0,0),h.n)),b=cross(h.n,t);V dd=nrm(t*(r*cosf(a))+b*(r*sinf(a))+h.n*sqrtf(max(0.f,1-r*r)));dif+=lite(P,dd,eps,tm,g);}else dif+=airAmb(h.n,up,al);
   dif+=airAmb(h.n,up,al)*.22f;dif+=lights(h,h.p,h.n,R,s.ro,s.sp,spe,false);dif+=s.ir;dif+=V(.036,.0375,.043)*gOrb;
-  if(isShip(h.I)){float tp=.5f+.5f*dot(h.n,up);float en=h.k==6?.35f:1.f;dif+=V(.040,.048,.062)*((.25f+.95f*tp)*(h.k==6?.8f:1.f)*(1+(.9f+1.6f*gX)*sst(-20,-160,al)));float rm=powf(1-cs,4.f);c=V(.075,.092,.125)*(rm*(.35f+.65f*tp)*en);}else c=V(0);
+  if(isShip(h.I)){float tp=.5f+.5f*dot(h.n,up);float en=h.k==6?.35f:1.f;dif+=V(.062,.074,.094)*((.35f+.85f*tp)*(h.k==6?.8f:1.f)*(1+(.9f+1.6f*gX)*sst(-20,-160,al)));float rm=powf(1-cs,4.f);c=V(.075,.092,.125)*(rm*(.35f+.65f*tp)*en);}else c=V(0);
   c+=s.a*dif+s.e+spe;
   if(gAO&&(isShip(h.I)||h.k==4)&&h.k>=4){float fr=s.sp+(1-s.sp)*powf(1-cs,5)*(1-s.ro*.8f);V rr=nrm(R+V(g.r(-1,1),g.r(-1,1),g.r(-1,1))*(s.ro*s.ro*.55f));if(dot(rr,h.n)>0)c+=lite(P,rr,eps,tm,g)*min(fr*1.6f,1.f);}
   if(gAO&&s.gl){float fr=.05f+.95f*powf(1-cs,5);c+=lite(P,R,eps,tm,g)*min(fr*1.8f,1.f);}
@@ -280,9 +280,10 @@ static void splat(Img&I,const Cam&K,V X,V Y,V Z,float foc,V a,V b,float r0,float
 static void overlay(Img&I,const Cam&K,V X,V Y,V Z,float foc,float t){V X_=X,Y_=Y,Z_=Z;
  auto S=[&](V a,V b,float r0,float r1,V c,float h=1){splat(I,K,X,Y,Z,foc,a,b,r0,r1,c,h);};
  for(auto&s:shots())if(t>s.t0&&t<s.t0+s.life){V p=s.org+s.dir*(t-s.t0),d=nrm(s.dir);float ds=len(p-K.p);bool hv=s.t0>129.f;float w=.12f+ds*(hv?.0019f:.00050f),L=1+ds*(hv?.012f:.003f);S(p-d*(7.f*L),p+d*(5.f*L),w,w,s.good?V(.30,.70,1.6)*(hv?3.6f:2.6f):V(1.6,.26,.12)*2.4f);S(p-d*(6.f*L),p+d*(4.f*L),w*.38f,w*.38f,s.good?V(2.6,3.2,4):V(4,2.6,2.2));}
- vector<float>TB(I.w*I.h,0.f),TR=TB;bool anyT=false;
+ vector<float>TB(I.w*I.h,0.f),TR=TB,TV=TB;bool anyT=false;
  for(int i=0;i<NS;i++){if(t>DIE[i]||t<(i<=G2?3.5f:23.0f))continue;Pose p=pose(i,t);float th=1;if(i==HERO)th=1-.98f*(sst(83.15,83.4,t)*(1-sst(85.7,86.1,t)))+.5f*sst(86,86.3,t)*(1-sst(88,90,t));float fl=1+.12f*sinf(t*90+i);V c=i<=G2?V(.32,.62,1.35):V(1.5,.22,.08);float k=i<=G2?1.12f:i==LD?1.6f:1.15f;
-  auto plume=[&](V o,float r,float L){L*=.62f;V a=p.p+(p.m*o)*k;V b=a-p.m.z*(L*th*fl*k);S(a,b,r*.62f*k,r*.12f*k,c*(.80f*th));S(a,mix(a,b,.45f),r*.34f*k,r*.08f*k,(i<=G2?V(1.1,1.35,1.7):V(1.5,.8,.6))*(.75f*th));S(a,a,r*1.6f*k,r*1.6f*k,c*(.12f*th));if(i<=G2){float fc=sst(-.05f,.55f,dot(nrm(K.p-a),-p.m.z));float ds=len(a-K.p),fl2=(.5f+ds*.010f);S(a,a,.35f+ds*.0042f,.35f+ds*.0042f,V(.30,.46,.80)*(.55f*th*fc));for(int q=-1;q<=1;q+=2)S(a,a+X_*(q*(1.6f+ds*.022f)),.26f*fl2,.05f*fl2,V(.42,.66,1.25)*(.13f*th*fc));}};
+  float tq=flyOn(t)?flyTh(i,t):1.f;auto plume=[&](V o,float r,float L){L*=.62f*(.35f+.75f*tq);r*=.80f+.20f*tq;V a=p.p+(p.m*o)*k;V b=a-p.m.z*(L*th*fl*k);S(a,b,r*.62f*k,r*.12f*k,c*(.80f*th));S(a,mix(a,b,.45f),r*.34f*k,r*.08f*k,(i<=G2?V(1.1,1.35,1.7):V(1.5,.8,.6))*(.75f*th));S(a,a,r*1.6f*k,r*1.6f*k,c*(.12f*th));if(i<=G2){float fc=sst(-.05f,.55f,dot(nrm(K.p-a),-p.m.z));float ds=len(a-K.p),fl2=(.5f+ds*.010f);S(a,a,.55f+ds*.0048f,.55f+ds*.0048f,V(.34,.52,.90)*(.85f*th*fc));for(int q=-1;q<=1;q+=2)S(a,a+X_*(q*(1.6f+ds*.022f)),.26f*fl2,.05f*fl2,V(.42,.66,1.25)*(.13f*th*fc));}};
+  if(flyOn(t)){float hw=i==HERO?5.6f:i<=G2?3.6f:3.4f,bz=i==HERO?-3.6f:-3.2f;const int N=26;float dt=.0125f;for(int q=-1;q<=1;q+=2){V pv;float ap=0;for(int k2=0;k2<=N;k2++){float s=t-k2*dt;if(s<FA+.02f)break;Pose o=pose(i,s);float g=flyG(i,s);V a=o.p+(o.m*V(q*hw,i==HERO?-.35f:0,bz))*1.12f;float f=1-k2/float(N);float w=sst(11,24,g)*f*f*(.55f+.45f*vn(V(s*31,q*3.f,i)));if(k2&&max(w,ap)>.004f)splat(I,K,X_,Y_,Z_,foc,pv,a,.07f+.040f*(k2-1),.07f+.040f*k2,V(ap,w,0),1,&TV);pv=a;ap=w;}}}
   // glowing trails: they show the path each ship has flown
   {float A=(flyOn(t)?0.f:.12f+.88f*sst(61.5,63.5,t)*(1-sst(79,81.5,t)))*sst(24,26,t)*(1-sst(132,136,t));if(i==HERO&&t>83&&t<87)A=0;const int N=40;float dt=.0195f;if(A>.01f){anyT=true;V pv[2];int m=i==HERO||i==G1||i==G2||i==LD?2:1;for(int k=0;k<=N;k++){Pose o=pose(i,t-k*dt);for(int q=0;q<m;q++){float X=m==1?0:(q?1:-1)*(i==HERO?2.15f:i==LD?.42f:1.25f);V a=o.p+(o.m*V(X,-.03,-7.f-(k?0:2)))*1.12f;if(k){auto fk=[&](float x){float f=1-x/N;return A*f*f*.95f;};splat(I,K,X_,Y_,Z_,foc,pv[q],a,.15f+.006f*(k-1),.15f+.006f*k,V(fk(k-1),fk(k),0),1,i<=G2?&TB:&TR);}pv[q]=a;}}}}
   if(flyOn(t)&&i>G2&&i!=LD){for(int q=-1;q<=1;q+=2)plume({q*.30f,0,-4.9f},.26f,6);continue;}
@@ -290,6 +291,7 @@ static void overlay(Img&I,const Cam&K,V X,V Y,V Z,float foc,float t){V X_=X,Y_=Y
   else if(i<=G2){for(int s=-1;s<=1;s++)plume({s*1.25f,0,-6},.4,6);if(i==G1&&t>76.8f){for(int q=0;q<22;q++){Pose o=pose(G1,t-q*.045f);S(o.p,o.p,.5f+q*.16f,.5f+q*.16f,V(.10,.075,.06)*(1-q/22.f));}}}
   else if(i==LD){plume({.42,0,-4.8},.3,6);plume({-.42,0,-4.8},.3,6);}else plume({0,0,-4.9},.42,7.5);}
  for(size_t i=0;i+1<EG.size();i+=2){V a=EG[i],d=EG[i+1];S(a,a+d*150.f,20,5,V(.30,.62,1.5)*1.3f);S(a,a+d*40.f,17,13,V(1.3,1.6,2.)*1.2f);S(a,a,60,60,V(.12,.26,.6)*.5f);}
+ for(size_t q=0;q<TV.size();q++)if(TV[q]>0)I.c[q]+=V(.40,.44,.50)*(TV[q]*.26f);
  if(anyT)for(size_t q=0;q<TB.size();q++)if(TB[q]>0||TR[q]>0)I.c[q]+=V(.22,.48,1.15)*TB[q]+V(1.25,.22,.07)*TR[q];
  // moving traffic: lines of small lights along the canyon walls and in the streets
  {V kc=unchart(K.p);auto car=[&](V c,V c2,bool away,float f){V a=chart(c).o,b=chart(c2).o;float d=len(a-K.p);float fd=f*(1-sst(1700,2600,d));if(fd<=0)return;S(a,b,.24f+d*.00018f,.24f+d*.00018f,(away?V(1.5,.20,.09):V(1.25,1.12,.92))*(.8f*fd));};
