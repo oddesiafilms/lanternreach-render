@@ -11,13 +11,29 @@ inline float hwd(float z){return 95+34*bmp(z,4350,420)-22*sst(5500,5900,z)*(1-ss
 inline V unchart(V w){double y=w.y+R0,r=sqrt(double(w.x)*w.x+y*y+double(w.z)*w.z);return V(asin(w.x/r)*R0,r-R0,atan2(double(w.z),y)*R0);}
 inline V W(V p){return chart(p).o;}
 struct Lamp{V p,c;float r;};struct Strip{V a,b,c;};
-enum{M_BAY=0,M_RIB=16,M_RAIL=20,M_FLR=21,M_BRG=27,M_LOW=32,M_GATE,M_CITY,M_HERO=M_CITY+17,M_EN,M_DEB,M_WING=M_DEB+6,M_LEAD,M_GUN,M_FOC,M_PIT,M_CR,M_CB=M_CR+7,M_CBR=M_CB+6,M_CORE,M_CAGE,M_ARM,M_TB,M_TG,M_BAT,M_X0,M_N=M_X0+8};
+enum{M_BAY=0,M_RIB=16,M_RAIL=20,M_FLR=21,M_BRG=27,M_LOW=32,M_GATE,M_CITY,M_HERO=M_CITY+17,M_EN,M_DEB,M_WING=M_DEB+6,M_LEAD,M_GUN,M_FOC,M_PIT,M_CR,M_CB=M_CR+7,M_CBR=M_CB+6,M_CORE,M_CAGE,M_ARM,M_TB,M_TG,M_BAT,M_X0,M_N=M_X0+64};
 static vector<Mesh>ME;static vector<Lamp>LP[M_N];static vector<Strip>SP[M_N];
 const V CW_(.66f,.84f,1.f),AM_(1.f,.56f,.20f),TE_(.22f,.86f,.95f),RD_(1.f,.10f,.05f);
 static V metal(Rng&g,float a,float b){float k=g.r(a,b)*.72f;float w=g.r(-.05,.05);return V(k*(.92f+w),k*.97f,k*(1.09f-w));}
 static V lampC(Rng&g){float u=g.u();return u<.52f?CW_:u<.84f?AM_:TE_;}
 // one 60 m section of wall. x grows out of the wall into the canyon, y runs from 0 down to the floor, z along it
 static void bay(int id){Mesh&m=ME[M_BAY+id];auto&lp=LP[M_BAY+id];auto&sp=SP[M_BAY+id];Rng g(id*97+11);const float L=31;m.box({-4,-DEP/2-5,0},{4,DEP/2+5,L},metal(g,.05,.07),1);
+ m.box({6,-3.5,0},{7,5.5,L},metal(g,.10,.15),2,true);for(int i=0;i<4;i++)m.box({13.2,-g.r(1,6),-24.f+i*16},{.6,g.r(1,2.5),g.r(3,7)},metal(g,.08,.18),2);
+ float y=-9;int last=-1;while(y>-DEP+6){static const float HS[6]={16,24,34,46,62,84};float h=min(HS[g.i(6)],y+DEP-2);float yc=y-h/2,u=g.u(),d;int ty=u<.40f?0:u<.72f?1:u<.84f?2:3;if(ty==last&&ty>1)ty=1;last=ty;
+  if(ty==0){d=g.r(3,19);V c=metal(g,.07,.13);m.box({d/2,yc,0},{d/2,h/2,L},c,1,true);int n=1+g.i(3);for(int i=0;i<n;i++){float w=g.r(5,14),e=g.r(1.5,6.5),hh=h*g.r(.3,.5);m.box({d+e/2,yc+g.r(-1,1)*(h/2-hh),g.r(-1,1)*(L-w)},{e/2,hh,w},metal(g,.07,.15),g.u()<.6?1:2,true);}
+   if(g.u()<.45f){float st=g.u()<.5?7.5f:12;for(float z=-L+st/2;z<L;z+=st)m.box({d+.7f,yc,z},{.8,h/2,.42},metal(g,.06,.12),2);}}
+  else if(ty==1){d=g.r(6,22);m.box({d/2,yc,0},{d/2,h/2,L},metal(g,.09,.17),2,true);int n=3+g.i(6);for(int i=0;i<n;i++){float w=g.r(2.5,13),hh=g.r(2,h*.42f),e=g.r(.4,2.4);m.box({d+e/2,yc+g.r(-1,1)*max(0.f,h/2-hh),g.r(-1,1)*(L-w)},{e/2,hh,w},metal(g,.08,.20),2,true);}
+   for(int i=0;i<10;i++){float w=g.r(.4,2.2);m.box({d+g.r(.3,1.6),yc+g.r(-.48,.48)*h,g.r(-28,28)},{g.r(.4,1.4),g.r(.3,2.2),w},metal(g,.08,.22),2,true);}
+   if(g.u()<.40f){V c=lampC(g);float w=g.r(5,13),z=g.r(-15,15),yy=yc+g.r(-.35,.35)*h;m.box({d+2.55f,yy,z},{.12,.55,w},c*5.5f,3,true);m.box({d+1.5f,yy,z},{1.1,1.3,w+.8f},V(.05),2,true);lp.push_back({{d+9,yy,z},c*320.f,5});sp.push_back({{d+2.8f,yy,z-w},{d+2.8f,yy,z+w},c});}
+   if(g.u()<.16f)m.box({d+.3f,yc,g.r(-15,15)},{.4,h*.5f,g.r(3,6)},V(.30,.105,.035),2,true);}
+  else if(ty==2){h=min(h,g.r(13,22));yc=y-h/2;d=g.r(10,18);V c=g.u()<.5?AM_:CW_;m.box({.6,yc,0},{.6,h/2,L},c,10);m.box({d/2,y-.7f,0},{d/2,.8,L},metal(g,.1,.16),2,true);m.box({d/2,y-h+.8f,0},{d/2,.8,L},metal(g,.1,.16),2,true);for(float z=-25;z<30;z+=10)m.box({d-1.2f,yc,z},{.8,h/2,.7},metal(g,.07,.12),2);m.box({d-.4f,y-h+2.4f,0},{.12,.10,L},metal(g,.2,.3),2);for(int i=0;i<9;i++){float w=g.r(.8,3),hh=g.r(.8,3.4);m.box({g.r(3,d-3),y-h+1.6f+hh,g.r(-27,27)},{w,hh,w*g.r(.6,1.6)},metal(g,.08,.2),2);}lp.push_back({{d+5,yc,-14},c*420.f,6});lp.push_back({{d+5,yc,14},c*420.f,6});sp.push_back({{d*.6f,yc,-28},{d*.6f,yc,28},c*.8f});}
+  else{d=g.r(8,15);m.box({1.5,yc,0},{1.5,h/2,L},metal(g,.05,.08),2);float yy=y-3;while(yy>y-h+3){float r=g.r(1.0,3.6);if(yy-r<y-h)break;yy-=r;m.cyl({d-r,yy,-L},{d-r,yy,L},r,r,14,g.u()<.16?V(.30,.11,.04):metal(g,.10,.20),8,false);for(int k=-1;k<=1;k++)m.cyl({d-r,yy,k*20.f-.8f},{d-r,yy,k*20.f+.8f},r*1.16f,r*1.16f,14,metal(g,.08,.14),8);yy-=r+g.r(.6,3);}for(int k=-1;k<=1;k++)m.box({d*.5f,yc,k*20.f+6},{d*.5f,h/2,.9},metal(g,.06,.10),2);}
+  y-=h;m.box({(d+3)/2,y-.6f,0},{(d+3)/2,.8,L},metal(g,.10,.18),2,true);
+  if(g.u()<.34f){V c=lampC(g);for(int k=0;k<5;k++)m.box({d+1.6f,y-1.5f,-24.f+k*12},{.5,.16,.9},c*6.f,3,true);lp.push_back({{d+5,y-7,-15},c*150.f,3});lp.push_back({{d+5,y-7,15},c*150.f,3});}
+  y-=1.4f;}
+}
+// the same wall, any height
+static void bayG(Mesh&m,vector<Lamp>&lp,vector<Strip>&sp,int id,const float DEP){Rng g(id*97+11);const float L=31;m.box({-4,-DEP/2-5,0},{4,DEP/2+5,L},metal(g,.05,.07),1);
  m.box({6,-3.5,0},{7,5.5,L},metal(g,.10,.15),2,true);for(int i=0;i<4;i++)m.box({13.2,-g.r(1,6),-24.f+i*16},{.6,g.r(1,2.5),g.r(3,7)},metal(g,.08,.18),2);
  float y=-9;int last=-1;while(y>-DEP+6){static const float HS[6]={16,24,34,46,62,84};float h=min(HS[g.i(6)],y+DEP-2);float yc=y-h/2,u=g.u(),d;int ty=u<.40f?0:u<.72f?1:u<.84f?2:3;if(ty==last&&ty>1)ty=1;last=ty;
   if(ty==0){d=g.r(3,19);V c=metal(g,.07,.13);m.box({d/2,yc,0},{d/2,h/2,L},c,1,true);int n=1+g.i(3);for(int i=0;i<n;i++){float w=g.r(5,14),e=g.r(1.5,6.5),hh=h*g.r(.3,.5);m.box({d+e/2,yc+g.r(-1,1)*(h/2-hh),g.r(-1,1)*(L-w)},{e/2,hh,w},metal(g,.07,.15),g.u()<.6?1:2,true);}

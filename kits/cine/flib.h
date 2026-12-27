@@ -1,18 +1,21 @@
 #pragma once
 #include "world.h"
 // ================= flight: every ship is a small simulation that has to roll, then pull, to turn. The scene file says where it wants to go. =================
+static bool FLAT=false; // inside the gun there is no curved ground
+inline Fr fmap(V p){if(FLAT)return{p,{V(1,0,0),V(0,1,0),V(0,0,1)}};return chart(p);}inline V ufmap(V p){return FLAT?p:unchart(p);}
 const float FHZ=120;static float TA=0,TB=1;static int FN=1;static void span(float a,float b){TA=a;TB=b;FN=int((b-a)*FHZ);}
 static int gShot=-1;
 inline float n1(float x,int s){int i=floorf(x);float f=x-i;f=f*f*(3-2*f);return mix(h01(i,s,71),h01(i+1,s,71),f)*2-1;}
 struct Sim{vector<V>W,F,U,A;vector<float>TH,G;};
 inline V gau(const vector<V>&a,int n,float sg){int R=int(sg*FHZ*3);V s;float w=0;for(int k=-R;k<=R;k+=2){int m=min(max(n+k,0),(int)a.size()-1);float g=expf(-k*k/(2*sg*sg*FHZ*FHZ));s+=a[m]*g;w+=g;}return s/w;}
+static float(*BIAS)(float)=nullptr; // how strongly a ship wants to keep its top up
 static Sim simulate(int id,const function<V(float)>&route,float gmax,float am=130){Sim S;const int n0=FN;vector<V>raw(n0+90),c(n0+90);for(int n=0;n<n0+90;n++)raw[n]=route(TA+n/FHZ);for(int n=0;n<n0+90;n++)c[n]=gau(raw,n,.10f);
  S.W.resize(n0);S.F.resize(n0);S.U.resize(n0);S.A.resize(n0);S.TH.assign(n0,1);S.G.assign(n0,0);auto Gd=[&](float n){int q=min(max(int(n),0),n0+88);return mix(c[q],c[q+1],clp(n-q));};
  V p=c[0],v=(c[4]-c[0])*(FHZ/4),u(0,1,0);float w=0,ld=0,th=1;const float L=.32f;const int SUB=3;float dt=1/(FHZ*SUB);
  for(int n=0;n<n0;n++){for(int q=0;q<SUB;q++){float m=n+q/(float)SUB;V f=nrm(v);V tg=Gd(m+L*FHZ),t2=Gd(m+L*FHZ+4);V vt=(t2-tg)*(FHZ/4);V need=(tg-p-v*L)*(2/(L*L))*.85f+(vt-v)*(1/L)*.45f;V ap=need-f*dot(need,f);float al=len(ap);if(al>gmax)ap=ap*(gmax/al);
-   float along=clp(dot(tg-p-v*L,f)*3.2f+dot(vt-v,f)*1.5f,-am,am);V LV=ap+V(0,14,0);V du=nrm(LV+V(0,26,0));du=nrm(du-f*dot(du,f));u=nrm(u-f*dot(u,f));float err=atan2f(dot(cross(u,du),f),dot(u,du));float wc=clp(err*10.5f,-6.4f,6.4f);w+=clp(wc-w,-50*dt,50*dt);u=rotAxis(f,w*dt)*u;V r=cross(u,f);
+   float along=clp(dot(tg-p-v*L,f)*3.2f+dot(vt-v,f)*1.5f,-am,am);V LV=ap+V(0,14,0);V du=nrm(LV+V(0,BIAS?BIAS(TA+m/FHZ):26.f,0));du=nrm(du-f*dot(du,f));u=nrm(u-f*dot(u,f));float err=atan2f(dot(cross(u,du),f),dot(u,du));float wc=clp(err*10.5f,-6.4f,6.4f);w+=clp(wc-w,-50*dt,50*dt);u=rotAxis(f,w*dt)*u;V r=cross(u,f);
    float nc=clp(dot(LV,u),-60,gmax);ld+=(nc-ld)*min(1.f,dt/.05f);float sd=clp(dot(LV,r)*.32f,-50,50);v+=(u*ld+r*sd-V(0,14,0)+f*along)*dt;p+=v*dt;th+=(clp(1+along/70,.45f,1.9f)-th)*min(1.f,dt/.10f);}
-  V f=nrm(v);V fn=nrm(f+u*(ld/270*.15f));V un=nrm(u-fn*dot(u,fn));Fr fr=chart(p);S.W[n]=fr.o;S.A[n]=p;S.G[n]=ld/9.8f;float t=n/FHZ,bf=sst(90,250,fabsf(ld));int s=id;V r=cross(un,fn);fn=nrm(fn+r*(.0035f*bf*n1(t*13,s*7+1)+.0025f*n1(t*2.1f,s*7+2))+un*(.0040f*bf*n1(t*15,s*7+3)+.0025f*n1(t*2.3f,s*7+4)));un=nrm(un+r*(.016f*bf*n1(t*11,s*7+5)+.010f*n1(t*2.7f,s*7+6)));S.F[n]=fr.m*fn;S.U[n]=fr.m*un;S.TH[n]=th;}
+  V f=nrm(v);V fn=nrm(f+u*(ld/270*.15f));V un=nrm(u-fn*dot(u,fn));Fr fr=fmap(p);S.W[n]=fr.o;S.A[n]=p;S.G[n]=ld/9.8f;float t=n/FHZ,bf=sst(90,250,fabsf(ld));int s=id;V r=cross(un,fn);fn=nrm(fn+r*(.0035f*bf*n1(t*13,s*7+1)+.0025f*n1(t*2.1f,s*7+2))+un*(.0040f*bf*n1(t*15,s*7+3)+.0025f*n1(t*2.3f,s*7+4)));un=nrm(un+r*(.016f*bf*n1(t*11,s*7+5)+.010f*n1(t*2.7f,s*7+6)));S.F[n]=fr.m*fn;S.U[n]=fr.m*un;S.TH[n]=th;}
  return S;}
 inline V smp(const vector<V>&a,float t){float f=clp((t-TA)*FHZ,1,a.size()-3);int n=f;float u=f-n;V p=a[n-1],b=a[n],c=a[n+1],d=a[n+2];return b+(c-p)*(.5f*u)+(p*2-b*5+c*4-d)*(.5f*u*u)+(b*3-p-c*3+d)*(.5f*u*u*u);}
 inline float smf(const vector<float>&a,float t){float f=clp((t-TA)*FHZ,0,a.size()-2);int n=f;return mix(a[n],a[n+1],f-n);}
@@ -24,9 +27,9 @@ struct Near{const Sim*s;float d;function<bool(float)>gone;};
 struct Oper{float om,ze,mx,roll;}; // the operator: how fast he follows, how much he overshoots, his top turning speed, how much the camera banks
 // a camera that is itself a craft: it has a path, keeps clear of the ships, and an operator who is always a little late
 static CamT craft(const function<V(float)>&path,const function<V(float,V)>&aim,const vector<Near>&nr,Oper O,float tStart,float sg=.17f,const function<V(V)>&stay=nullptr){CamT T;T.P.resize(FN);T.D.resize(FN);T.U.resize(FN);T.S.assign(FN,0);vector<V>raw(FN),want(FN),up(FN);
- for(int n=0;n<FN;n++){V c=path(TA+n/FHZ);raw[n]=stay?stay(c):c;}for(int n=0;n<FN;n++)T.P[n]=chart(sg>0?gau(raw,n,sg):raw[n]).o;
+ for(int n=0;n<FN;n++){V c=path(TA+n/FHZ);raw[n]=stay?stay(c):c;}for(int n=0;n<FN;n++)T.P[n]=fmap(sg>0?gau(raw,n,sg):raw[n]).o;
  if(sg>0)for(int it=0;it<3;it++){vector<V>pu(FN);for(int n=0;n<FN;n++)for(auto&k:nr){if(k.gone&&k.gone(TA+n/FHZ))continue;V d=T.P[n]-k.s->W[n];float l=len(d);if(l<k.d)pu[n]+=d*((k.d-l)/max(l,.5f));}for(int n=0;n<FN;n++)T.P[n]+=gau(pu,n,.14f)*1.25f;}
- for(int n=0;n<FN;n++){float t=TA+n/FHZ;int m=min(n+int(.09f*FHZ),FN-1);want[n]=nrm(aim(t,T.P[m]));int A=max(n-20,0),B=min(n+20,FN-1),C=(A+B)/2;float h=(B-A)*.5f/FHZ;V ac=(T.P[B]-T.P[C]*2+T.P[A])/(h*h);V u=nrm(T.P[n]-PC);ac=ac-want[n]*dot(ac,want[n]);ac=ac-u*dot(ac,u);float l=len(ac);if(l>95)ac=ac*(95/l);up[n]=nrm(u*62.f+ac*O.roll);float b0=0;for(auto&k:nr){float d=len(smp(k.s->W,t)-T.P[n]);b0+=1/(1+powf(d/26,2.f));}T.S[n]=min(b0,1.5f);}
+ for(int n=0;n<FN;n++){float t=TA+n/FHZ;int m=min(n+int(.09f*FHZ),FN-1);want[n]=nrm(aim(t,T.P[m]));int A=max(n-20,0),B=min(n+20,FN-1),C=(A+B)/2;float h=(B-A)*.5f/FHZ;V ac=(T.P[B]-T.P[C]*2+T.P[A])/(h*h);V u=FLAT?V(0,1,0):nrm(T.P[n]-PC);ac=ac-want[n]*dot(ac,want[n]);ac=ac-u*dot(ac,u);float l=len(ac);if(l>95)ac=ac*(95/l);up[n]=nrm(u*62.f+ac*O.roll);float b0=0;for(auto&k:nr){float d=len(smp(k.s->W,t)-T.P[n]);b0+=1/(1+powf(d/26,2.f));}T.S[n]=min(b0,1.5f);}
  int n0=min(FN-1,max(0,int((tStart-.5f-TA)*FHZ)));V d=want[n0],w;for(int n=0;n<n0;n++)T.D[n]=want[n];for(int n=n0;n<FN;n++){float dt=1/FHZ;V a=(want[n]-d)*(O.om*O.om)-w*(2*O.ze*O.om);w+=a*dt;float l=len(w);if(l>O.mx)w=w*(O.mx/l);d=nrm(d+w*dt);T.D[n]=d;}
  for(int n=0;n<FN;n++)T.U[n]=nrm(gau(up,n,.20f));vector<float>s2(FN);float e=0;for(int n=0;n<FN;n++){e=max(T.S[n],e*expf(-1/(FHZ*.38f)));s2[n]=e;}T.S.swap(s2);return T;}
 inline Cam camOf(const CamT&T,float t,float fov,float hand,int s){Cam c;c.p=smp(T.P,t);V d=nrm(smp(T.D,t)),u=smp(T.U,t);V r=nrm(cross(u,d)),q=cross(d,r);float k=hand,b=clp(smf(T.S,t)-.16f,0,1.3f);
