@@ -70,10 +70,13 @@ inline V shipC(int i,float t){V p=rawC(i,t);if(i==HERO)return p;const float HZ=4
   float f=clp(t*HZ+10,1,N-3);int n=f;float u=f-n;const V&a=T[i][n-1],&b=T[i][n],&c=T[i][n+1],&d=T[i][n+2];V o=b+(c-a)*(.5f*u)+(a*2-b*5+c*4-d)*(.5f*u*u)+(b*3-a-c*3+d)*(.5f*u*u*u);return wallC(p+o,t);}
 const V WPN(fx(WZ),0,WZ);const float CH=3500; // weapon centre on the ground, height of the core
 struct Pose{V p;M3 m;V vel;};
+static bool gOv=false;static Pose gOvH;
 #include "fly.h"
+V aimDir();V canP(float,float,float);
+#include "open.h"
 // at the start the three fighters overtake the camera, one after the other
 inline V entry(int i,float s){if(i>G2||s>10)return V(0,0,0);float k=1-sst(4.2f+.55f*i,7.6f+.6f*i,s);if(k<=0)return V(0,0,0);Cam c=camRaw(s);V z=nrm(c.look-c.p),x=nrm(cross(c.up,z)),y=cross(z,x);return z*(-150*k)+(i==HERO?y*(-46*k)+x*(20*k):i==G1?x*(74*k)+y*(10*k):x*(-70*k)+y*(26*k));}
-inline Pose pose(int i,float t){if(flyOn(t)){Pose q;flyPose(i,t,q.p,q.m,q.vel);return q;}auto W=[&](float s){return chart(shipC(i,s)).o+entry(i,s);};float h=.04f;Pose q;q.p=W(t);V v=(W(t+h)-W(t-h))/(2*h);q.vel=v;V up=chart(shipC(i,t)).m.y;float H=.22f;V ac=(W(t+H)-q.p*2+W(t-H))/(H*H);
+inline Pose pose(int i,float t){if(gOv){if(i==HERO)return gOvH;}if(t<FA)return openPose(i,t);if(flyOn(t)){Pose q;flyPose(i,t,q.p,q.m,q.vel);return q;}auto W=[&](float s){return chart(shipC(i,s)).o+entry(i,s);};float h=.04f;Pose q;q.p=W(t);V v=(W(t+h)-W(t-h))/(2*h);q.vel=v;V up=chart(shipC(i,t)).m.y;float H=.22f;V ac=(W(t+H)-q.p*2+W(t-H))/(H*H);
   V f=nrm(v);if(t>=83.2f&&t<=86&&i==HERO)f=nrm(mix(nrm(W(83.1f)-W(83.0f)),nrm(W(86.6f)-W(86.4f)),sst(83.2,86,t)));
   if(i==HERO&&t>126&&t<131.0f){V tgt=chart(WPN+V(-1200,CH-20,0)).o;float w=sst(128.2,129.1,t)*(1-sst(129.9,130.8,t));f=nrm(mix(f,nrm(tgt-q.p),w));}
   V r=nrm(cross(up,f));V u=cross(f,r);float lat=dot(ac,r),ver=dot(ac,u)+70;float rl=atan2f(lat,max(ver,45.f))*1.0f;rl=clp(rl,-1.35,1.35);
@@ -108,9 +111,10 @@ inline Cam camRaw(float t){Cam c=chase(t);
   float wh=sst(130.6,131.6,t)*(1-sst(137.2,140.6,t));
   if(wh>0){Cam h=chase(130.7f);float dt=t-130.7f;V core=chart(WPN+V(-300,CH+60,0)).o;V dir=nrm(core-h.p);h.p=h.p+dir*(420*(1-expf(-dt*.8f)))+h.up*(9*dt);V hp=chart(hsm(t)).o;h.look=mix(core,hp,.10f+.35f*sst(135,139,t));
     c.p=mix(c.p,h.p,wh);float D1=len(c.look-c.p);(void)D1;V a=nrm(c.look-c.p),b=nrm(h.look-h.p);V m=nrm(mix(a,b,wh));c.look=c.p+m*1000;c.up=nrm(mix(c.up,h.up,wh));c.fov=mix(c.fov,h.fov+6*sst(131,134,t),wh);}
-  if(t>135.f){static const Crv X{{135,137,138.2,139.2,140.2,141.2,142.2,143.2,144.8,146.4,148.2,151},{190,190,62,27,24,28,30,23,11,12.5,8,5}},Y{{136,140,144.6,146.4,148.2,151},{7,4.5,3.4,3.2,9,13}},Z{{135,136.2,137.2,138.2,139.2,140.2,141.2,142.2,143.2,144.6,146.4,148.2,151},{-2300,-2200,-900,-235,-98,-58,-32,2,21,26,1,-42,-74}};Fr f=chart(hsm(t));V a=chart(hsm(t-.15f)).o,b=chart(hsm(t+.15f)).o,T=nrm(b-a),r=nrm(cross(f.m.y,T)),u=cross(T,r);V hp=f.o;V p=hp+r*X(t)+u*Y(t)+T*Z(t);float w=sst(135.0f,138.3f,t);Cam h=c;c.p=mix(h.p,p,w);V dh=nrm(hp-c.p);float wl=sst(135.0,136.8,t);V dl=nrm(mix(nrm(h.look-h.p),dh,wl));float e=sst(146.6,149.4,t);V bp=chart(WPN).m.z*cosf(.26f)+chart(WPN).m.y*sinf(.26f)+chart(WPN).m.x*.17f;dl=nrm(mix(dl,nrm(dh*.52f+nrm(bp)*.48f),e));c.look=c.p+dl*1000;c.up=nrm(mix(h.up,f.m.y,w));c.fov=mix(h.fov,52,w);{float zm=sst(136.2f,138.4f,t)*(1-sst(139.0f,142.0f,t));c.fov=mix(c.fov,30,zm);}}
+  if(t>135.f){static const Crv X{{135,137,138.2,139.2,140.2,141.2,142.2,143.2,144.8,146.4,148.2,151},{190,190,62,27,24,28,30,23,11,12.5,8,5}},Y{{136,140,144.6,146.4,148.2,151},{7,4.5,3.4,3.2,9,13}},Z{{135,136.2,137.2,138.2,139.2,140.2,141.2,142.2,143.2,144.6,146.4,148.2,151},{-2300,-2200,-900,-235,-98,-58,-32,2,21,26,1,-42,-74}};Fr f=chart(hsm(t));V a=chart(hsm(t-.15f)).o,b=chart(hsm(t+.15f)).o,T=nrm(b-a),r=nrm(cross(f.m.y,T)),u=cross(T,r);V hp=f.o;V p=hp+r*X(t)+u*Y(t)+T*Z(t);float w=sst(135.0f,138.3f,t);Cam h=c;c.p=mix(h.p,p,w);V dh=nrm(hp-c.p);float wl=sst(135.0,136.8,t);V dl=nrm(mix(nrm(h.look-h.p),dh,wl));float e=sst(146.6,149.4,t);V bp=chart(WPN).m.z*cosf(.60f)+chart(WPN).m.y*sinf(.60f)+chart(WPN).m.x*.17f;dl=nrm(mix(dl,nrm(dh*.52f+nrm(bp)*.48f),e));c.look=c.p+dl*1000;c.up=nrm(mix(h.up,f.m.y,w));c.fov=mix(h.fov,52,w);{float zm=sst(136.2f,138.4f,t)*(1-sst(139.0f,142.0f,t));c.fov=mix(c.fov,30,zm);}}
   return c;}
-inline Cam camera(float t){Cam c=flyOn(t)?flyCam(t):camRaw(t);
+static Cam gOvC;
+inline Cam camera(float t){if(gOv)return gOvC;Cam c=t<FA?openCam(t):flyOn(t)?flyCam(t):camRaw(t);
   // shake from close blasts
   for(auto&b:booms())if(t>b.t0&&t<b.t0+1.6f){float d=len(b.at-c.p),k=clp(b.size*3.2f/d)*expf(-(t-b.t0)*3.2f)*.012f;V f=nrm(c.look-c.p),r=nrm(cross(c.up,f));float L=len(c.look-c.p);c.look+=(r*sinf(t*71+b.seed)+c.up*sinf(t*83+b.seed*2))*(k*L);}
   return c;}
@@ -123,4 +127,5 @@ inline vector<Shot>&shots(){static vector<Shot>s;if(s.empty()){Rng g(77);
   burst(HERO,E2,66.2,69.65,.34,3.2,true);burst(E3,HERO,63,76,.75,8,false);burst(LD,G2,64,74.1,.7,5,false);burst(G1,E3,73.6,76.5,.4,4,true);burst(G2,E4,63.5,72,.9,9,true);burst(E4,G1,63.5,78,.85,9,false);burst(E5,G2,64,73,.9,9,false);burst(E5,G1,74.5,78,.8,9,false);
   burst(E4,HERO,80.6,83.6,.42,7,false);burst(E5,HERO,80.8,83.5,.5,7,false);burst(HERO,E4,86.0,88.0,.24,2.2,true);burst(HERO,E5,90.2,98.2,.75,8,true);burst(HERO,E5,98.3,99.0,.2,1.5,true);burst(LD,HERO,109,128,.62,10,false);
   V tgt=chart(WPN+V(-1210,CH-22,0)).o;for(int k=0;k<3;k++)for(int q=0;q<2;q++){float t=129.15f+k*.13f;Pose p=pose(HERO,t);V o=p.p+p.m.x*((q?1:-1)*1.05f)+p.m.z*6;V d=tgt-o;s.push_back({HERO,t,d/(130.45f+k*.05f-t),o,true,130.45f+k*.05f-t});}
-  sort(s.begin(),s.end(),[](const Shot&a,const Shot&b){return a.t0<b.t0;});}return s;}
+  burst(E1,HERO,24.5f,26.6f,.55f,8,false);burst(E2,G1,24.7f,26.8f,.7f,8,false);burst(E3,G2,24.9f,27.f,.8f,8,false);
+ sort(s.begin(),s.end(),[](const Shot&a,const Shot&b){return a.t0<b.t0;});}return s;}

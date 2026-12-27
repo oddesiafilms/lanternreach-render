@@ -53,9 +53,9 @@ struct CamT{vector<V>P,D,U;vector<float>S;};
 inline const CamT&camT(){static CamT T;static bool ok=false;if(!ok){
 #pragma omp critical(flycam)
   if(!ok){ // seconds ahead of (+) or behind (-) the hero
-    static const Crv tau{{22,27,28.95f,29.7f,30.5f,31.6f,33.0f,34.4f,35.5f,36.6f,37.7f,39,42},{1.55f,.72f,.0f,-.25f,-.40f,-.39f,-.31f,-.235f,-.225f,-.30f,-.215f,-.20f,-.20f}},xo{{22,27,28.95f,29.8f,30.8f,32,33.2f,34.4f,35.8f,37,38.4f,40},{38,38,40,30,10,-14,12,-10,16,-12,14,-6}},yo{{22,27,28.95f,29.8f,30.8f,31.7f,32.6f,34,36,38,40},{0,0,-1,3,10,17,17,1,-7,-8,-6}};
+    static const Crv tau{{23.5f,25.f,26.f,27.f,27.7f,28.95f,29.7f,30.5f,31.6f,33.0f,34.4f,35.5f,36.6f,37.7f,39,42},{.11f,.125f,.160f,.260f,.300f,.0f,-.25f,-.40f,-.39f,-.31f,-.235f,-.225f,-.30f,-.215f,-.20f,-.20f}},xo{{22,27,28.95f,29.8f,30.8f,32,33.2f,34.4f,35.8f,37,38.4f,40},{38,38,40,30,10,-14,12,-10,16,-12,14,-6}},yo{{22,27,28.95f,29.8f,30.8f,31.7f,32.6f,34,36,38,40},{0,0,-1,3,10,17,17,1,-7,-8,-6}};
     T.P.resize(FN);T.D.resize(FN);T.U.resize(FN);T.S.assign(FN,0);vector<V>raw(FN),want(FN),up(FN);
-    for(int n=0;n<FN;n++){float t=FT0+n/FHZ;V c=lane(ZT(t+tau(t)),xo(t),yo(t));raw[n]=wallC(c,99);}
+    for(int n=0;n<FN;n++){float t=FT0+n/FHZ,lg=0;if(t<28.6f){int m=min(n+12,FN-1);lg=(ZT(t+(m-n)/FHZ)-trk(HERO).C[m].z)*(1-sst(27.0f,28.6f,t));}V c=lane(ZT(t+tau(t))-lg,xo(t),yo(t));raw[n]=wallC(c,99);}
     for(int n=0;n<FN;n++)T.P[n]=chart(gau(raw,n,.20f)).o;
     for(int it=0;it<3;it++){vector<V>pu(FN);for(int n=0;n<FN;n++)for(int s=0;s<=E5;s++){V d=T.P[n]-trk(s).W[n];float l=len(d),D=s==HERO?24.f:17.f;if(l<D)pu[n]+=d*((D-l)/max(l,.5f));}for(int n=0;n<FN;n++)T.P[n]+=gau(pu,n,.16f)*1.25f;}
     for(int n=0;n<FN;n++){float t=FT0+n/FHZ;auto sh=[&](int s,float a){return smp(trk(s).W,min(t+a,FT0+(FN-4)/FHZ));};int m=min(n+int(.10f*FHZ),FN-1);float g=.20f*sst(31.5f,32.5f,t);V a=sh(HERO,.10f);{V cr=chart(lane(ZT(t+.10f),0,3)).o;a=mix(a,cr,.52f*sst(29.6f,30.8f,t));}V b=sh(E1,.10f)*.5f+sh(E2,.10f)*.5f;want[n]=nrm(mix(a,b,g)-T.P[m]);
