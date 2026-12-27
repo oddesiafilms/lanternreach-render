@@ -1,15 +1,15 @@
 #pragma once
 // ================= the planet cannon: seven giant rings on six rails, sunk into the starship and aimed at the blue planet =================
-const int NRING=7;const float RS0=900,RSD=3400,RIN=1380,ROUT=1960,COREr=360;const float MUZ=RS0+RSD*(NRING-1);
+const int NRING=7;const float RS0=900,RSD=1650,RIN=1380,ROUT=1960,COREr=360;const float MUZ=RS0+RSD*(NRING-1);
 const float AEL=.60f;inline V aimDir(){Fr f=chart(WPN);return nrm(f.m.z*cosf(AEL)+f.m.y*sinf(AEL)+f.m.x*.17f);}
 struct CanF{V o;M3 m;};
 inline CanF canF(){static CanF c;static bool ok=false;if(!ok){Fr f=chart(WPN);V A=aimDir(),X=nrm(cross(f.m.y,A));c.m={X,cross(A,X),A};c.o=f.o+f.m.y*600.f;ok=true;}return c;}
 inline V canP(float x,float y,float s){CanF c=canF();return c.o+c.m*V(x,y,s);}
 static float gCHG=-1; // how many rings are lit, 0..7
-inline float rings(float t){return gCHG>=0?gCHG:mix(.6f,7.f,sst(-14,128,t));}
+inline float rings(float t){static const Crv Q{{-14,41,79,82.85f,82.95f,83.65f,83.75f,84.45f,84.55f,95,117.75f,121.25f,121.3f,121.40f,122.87f,122.97f},{.6f,1.3f,2,2,3,3,4,4,5,5,5,5,5,6,6,7}};return gCHG>=0?gCHG:Q(t);}
 const float PPER=1.30f; // seconds between two surges of power
-inline float surge(float t,float lag){float s=(t+14)/PPER-lag;s-=floorf(s);return (s<.06f?s/.06f:expf(-(s-.06f)*5.5f));}
-inline float surgeAmp(float t){float s=t+14;return mix(.30f,1.f,sst(.5f,8,s))*mix(1.f,.45f,sst(13,18,s));}
+inline float surge(float t,float lag){float s=t>78.5f?(t+5.3f-84.59f)/.80f-lag:(t+14)/PPER-lag;s-=floorf(s);return (s<.06f?s/.06f:expf(-(s-.06f)*5.5f));}
+inline float surgeAmp(float t){float s=t+14;return mix(.30f,1.f,sst(.5f,8,s))*mix(mix(1.f,.45f,sst(13,18,s)),.95f,sst(78.5f,79.5f,t));}
 inline float ringQ(int i,float t){float a=clp(rings(t)-i);return clp(max(a*.75f,surge(t,i*.095f)*surgeAmp(t))+a*.25f*surge(t,i*.095f));}
 inline float ringTurn(int i,float t){float s=max(0.f,t+14-.6f);float a=s<6?.040f*s*s:.040f*36+.48f*(s-6);return (i&1?-1:1)*a*(i==NRING-1?.6f:1.f);}
 // one ring, axis along z, real size in metres

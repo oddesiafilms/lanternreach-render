@@ -75,9 +75,10 @@ static bool gOv=false;static Pose gOvH;
 V aimDir();V canP(float,float,float);
 #include "route.h"
 #include "open.h"
+#include "act.h"
 // at the start the three fighters overtake the camera, one after the other
 inline V entry(int i,float s){if(i>G2||s>10)return V(0,0,0);float k=1-sst(4.2f+.55f*i,7.6f+.6f*i,s);if(k<=0)return V(0,0,0);Cam c=camRaw(s);V z=nrm(c.look-c.p),x=nrm(cross(c.up,z)),y=cross(z,x);return z*(-150*k)+(i==HERO?y*(-46*k)+x*(20*k):i==G1?x*(74*k)+y*(10*k):x*(-70*k)+y*(26*k));}
-inline Pose pose(int i,float t){if(gOv){if(i==HERO)return gOvH;}if(t<FA)return openPose(i,t);if(flyOn(t)){Pose q;flyPose(i,t,q.p,q.m,q.vel);return q;}auto W=[&](float s){return chart(shipC(i,s)).o+entry(i,s);};float h=.04f;Pose q;q.p=W(t);V v=(W(t+h)-W(t-h))/(2*h);q.vel=v;V up=chart(shipC(i,t)).m.y;float H=.22f;V ac=(W(t+H)-q.p*2+W(t-H))/(H*H);
+inline Pose pose(int i,float t){if(gOv){if(i==HERO)return gOvH;}if(t<FA)return openPose(i,t);if(actOn(t))return actPose(i,t);if(flyOn(t)){Pose q;flyPose(i,t,q.p,q.m,q.vel);return q;}auto W=[&](float s){return chart(shipC(i,s)).o+entry(i,s);};float h=.04f;Pose q;q.p=W(t);V v=(W(t+h)-W(t-h))/(2*h);q.vel=v;V up=chart(shipC(i,t)).m.y;float H=.22f;V ac=(W(t+H)-q.p*2+W(t-H))/(H*H);
   V f=nrm(v);if(t>=83.2f&&t<=86&&i==HERO)f=nrm(mix(nrm(W(83.1f)-W(83.0f)),nrm(W(86.6f)-W(86.4f)),sst(83.2,86,t)));
   if(i==HERO&&t>126&&t<131.0f){V tgt=chart(WPN+V(-1200,CH-20,0)).o;float w=sst(128.2,129.1,t)*(1-sst(129.9,130.8,t));f=nrm(mix(f,nrm(tgt-q.p),w));}
   V r=nrm(cross(up,f));V u=cross(f,r);float lat=dot(ac,r),ver=dot(ac,u)+70;float rl=atan2f(lat,max(ver,45.f))*1.0f;rl=clp(rl,-1.35,1.35);
@@ -85,9 +86,17 @@ inline Pose pose(int i,float t){if(gOv){if(i==HERO)return gOvH;}if(t<FA)return o
   if(i==LD&&t>132.6f)rl+=0;q.m={r*cosf(rl)-u*sinf(rl),u*cosf(rl)+r*sinf(rl),f};return q;}
 // ================= explosions =================
 struct Boom{float t0,size;int ship;V at;V vel;uint32_t seed;};
-inline vector<Boom>&booms(){static vector<Boom>b;if(b.empty()){int s[]={G2,E1,E2,E3,E4,E5,LD};float z[]={24,30,21,24,28,38,30};for(int k=0;k<7;k++){Pose p=pose(s[k],DIE[s[k]]-.02f);b.push_back({DIE[s[k]],z[k],s[k],p.p,p.vel*.32f,(uint32_t)k*31+7});}
-  auto W=[&](V o,float t,float sz,int k){b.push_back({t,sz,-1,chart(WPN+o).o,V(0,0,0),(uint32_t)k*17+3});};
-W({-180,CH,0},131.15,900,1);W({-3560,CH-90,0},131.7,640,2);W({-1450,CH-300,90},131.6,480,3);W({480,CH-800,-190},132.2,520,4);W({830,CH+240,90},132.8,430,5);W({-3680,CH-1100,150},133.3,560,6);W({0,1150,0},133.8,620,7);W({1440,CH-480,0},134.5,430,8);W({-2400,800,-480},135.4,640,9);}return b;}
+inline vector<Boom>&booms(){static vector<Boom>b;if(b.empty()){int sv=gAct;gAct=-1;for(auto&k:KILL){float t=k.F-5.3f-.004f;Pose p=actPose(k.ship,t);b.push_back({k.F-5.3f,k.size,k.ship,p.p,p.vel*(k.ship==G2?.55f:.38f),(uint32_t)b.size()*31+7});}
+  auto W=[&](float F,float sz,V p,V v=V(0,0,0),int sh=-1){b.push_back({F-5.3f,sz,sh,p,v,(uint32_t)b.size()*17+3});};
+  {Pose p=actPose(G2,68.72f-5.3f);W(68.72f,7,p.p,p.vel*.8f,G2);}
+  {Fr f=turBase(TURX);W(TURD,95,f.o+f.m.y*150.f);W(TURD+.30f,60,f.o+f.m.y*90.f+f.m.x*110.f);W(TURD+.62f,72,f.o+f.m.y*120.f-f.m.x*90.f+f.m.z*70.f);}
+  {Rng g(909);for(float F=100.35f;F<110.0f;F+=.38f*g.r(.7f,1.4f)){if(F>106.9f&&F<107.3f)continue;Pose p=actPose(HERO,F-5.3f);V o=p.p+p.vel*g.r(.20f,.55f)+p.m.x*(g.r(55,170)*(g.u()<.5f?-1:1))+p.m.y*g.r(-45,95);W(F,g.r(9,15),o,V(0,0,0),E5);}}
+  W(FHIT,330,gCO+gCM*V(-870,10,MUZQ()-60));W(FHIT+.10f,240,gCO+gCM*V(-760,-60,MUZQ()-90));W(FHIT+.42f,260,gCO+gCM*V(-1090,40,MUZQ()-50));W(FHIT+.95f,210,gCO+gCM*V(-960,-30,MUZQ()-80));
+  W(FCON,620,coreP(FCON));W(FCON+.22f,520,gCO+gCM*V(300,-1300,MUZQ()-900));W(FCON+.45f,560,gCO+gCM*V(-600,-1200,MUZQ()-1900));W(FCON+.70f,640,gCO+gCM*V(900,-800,MUZQ()-3000));
+  W(134.35f,1500,gCO+gCM*V(0,-200,MUZQ()-400),gCM.z*1100.f);W(134.95f,1300,gCO+gCM*V(1500,-1900,9200));W(135.35f,1250,gCO+gCM*V(-900,-2600,7600));W(135.78f,1500,gCO+gCM*V(1900,-2300,5600));W(136.18f,1600,gCO+gCM*V(-2600,-1500,4200));W(136.60f,1900,gCO+gCM*V(1500,-2700,2400));W(137.05f,2400,gCO+gCM*V(0,-1200,-600));
+  {Fr f=chart(WPN);W(137.5f,5200,f.o+f.m.y*600.f);W(138.6f,5600,f.o+f.m.y*200.f+f.m.x*5200.f);W(139.39f,7600,f.o+f.m.y*1500.f-f.m.z*4200.f);W(140.98f,8200,f.o+f.m.y*800.f+f.m.z*6000.f-f.m.x*5200.f);W(142.57f,9000,f.o+f.m.y*1200.f);
+   W(143.36f,26000,PC+nrm(f.o-PC)*(R0*.80f));V K=nrm(cam0()-PC),X=nrm(cross(V(0,1,0),K)),Y=cross(K,X);auto cr=[&](float F,float sz,float x,float y){W(F,sz,PC+(X*x+Y*y+K*sqrtf(max(0.f,1-x*x-y*y)))*(R0*.97f));};cr(143.8f,13000,-.10f,.05f);cr(144.2f,11000,-.48f,-.12f);cr(144.6f,12000,.05f,-.50f);cr(145.0f,15000,-.2f,.55f);cr(145.4f,11000,-.75f,.25f);cr(145.9f,13000,.45f,-.55f);cr(146.55f,16000,-.35f,-.35f);}
+  gAct=sv;}return b;}
 // ================= camera =================
 
 #define CT {0,8,24,27.5,31,34,38,43,46.5,51,56.6,62.4,81,83.1,86,88.6,95,98.4,101,103.6,106,110,113.6,117.6,121.6,126,131,140,144.5,148.6,151}
@@ -115,21 +124,33 @@ inline Cam camRaw(float t){Cam c=chase(t);
   if(t>135.f){static const Crv X{{135,137,138.2,139.2,140.2,141.2,142.2,143.2,144.8,146.4,148.2,151},{190,190,62,27,24,28,30,23,11,12.5,8,5}},Y{{136,140,144.6,146.4,148.2,151},{7,4.5,3.4,3.2,9,13}},Z{{135,136.2,137.2,138.2,139.2,140.2,141.2,142.2,143.2,144.6,146.4,148.2,151},{-2300,-2200,-900,-235,-98,-58,-32,2,21,26,1,-42,-74}};Fr f=chart(hsm(t));V a=chart(hsm(t-.15f)).o,b=chart(hsm(t+.15f)).o,T=nrm(b-a),r=nrm(cross(f.m.y,T)),u=cross(T,r);V hp=f.o;V p=hp+r*X(t)+u*Y(t)+T*Z(t);float w=sst(135.0f,138.3f,t);Cam h=c;c.p=mix(h.p,p,w);V dh=nrm(hp-c.p);float wl=sst(135.0,136.8,t);V dl=nrm(mix(nrm(h.look-h.p),dh,wl));float e=sst(146.6,149.4,t);V bp=chart(WPN).m.z*cosf(.60f)+chart(WPN).m.y*sinf(.60f)+chart(WPN).m.x*.17f;dl=nrm(mix(dl,nrm(dh*.52f+nrm(bp)*.48f),e));c.look=c.p+dl*1000;c.up=nrm(mix(h.up,f.m.y,w));c.fov=mix(h.fov,52,w);{float zm=sst(136.2f,138.4f,t)*(1-sst(139.0f,142.0f,t));c.fov=mix(c.fov,30,zm);}}
   return c;}
 static Cam gOvC;
-inline Cam camera(float t){if(gOv)return gOvC;Cam c=t<FA?openCam(t):flyOn(t)?flyCam(t):camRaw(t);
+inline Cam camera(float t){if(gOv)return gOvC;Cam c=t<FA?openCam(t):flyOn(t)?flyCam(t):actCam(t);
   // shake from close blasts
   for(auto&b:booms())if(t>b.t0&&t<b.t0+1.6f){float d=len(b.at-c.p),k=clp(b.size*3.2f/d)*expf(-(t-b.t0)*3.2f)*.012f;V f=nrm(c.look-c.p),r=nrm(cross(c.up,f));float L=len(c.look-c.p);c.look+=(r*sinf(t*71+b.seed)+c.up*sinf(t*83+b.seed*2))*(k*L);}
   return c;}
 // ================= lasers =================
-struct Shot{int from;float t0;V dir;V org;bool good;float life;};
+struct Shot{int from;float t0;V dir;V org;bool good;float life;float w=1;};
 inline vector<Shot>&shots(){static vector<Shot>s;if(s.empty()){Rng g(77);
   auto burst=[&](int from,int to,float a,float b,float rate,float err,bool good){for(float t=a;t<b;t+=rate*g.r(.7,1.4)){for(int q=0;q<2;q++){Pose p=pose(from,t+q*.07f);float d=len(pose(to,t).p-p.p),sp=950;V tg=pose(to,t+q*.07f+d/sp).p;V m=nrm(tg-p.p);V e=nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)))*err*g.r(.5,1);V dir=nrm(m*d+e);
       if(dot(dir,p.m.z)<.90f)dir=nrm(p.m.z*1.2f+dir);V o=p.p+p.m.x*((q?1:-1)*(good?1.05f:.42f))+p.m.z*(good?6.0f:3.6f)+p.m.y*(good?-.1f:-.55f);s.push_back({from,t+q*.07f,dir*(sp+len(p.vel)*.6f),o,good,good?1.1f:1.0f});}}};
-  int en[]={E1,E2,E3,E4,E5,LD};for(int i=0;i<6;i++){int e=en[i];burst(e,i%3==0?HERO:i%3==1?G1:G2,26.6f+i*.35f,60.8f,1.5f,9,false);}
-  burst(HERO,E2,66.2,69.65,.34,3.2,true);burst(E3,HERO,63,76,.75,8,false);burst(LD,G2,64,74.1,.7,5,false);burst(G1,E3,73.6,76.5,.4,4,true);burst(G2,E4,63.5,72,.9,9,true);burst(E4,G1,63.5,78,.85,9,false);burst(E5,G2,64,73,.9,9,false);burst(E5,G1,74.5,78,.8,9,false);
-  burst(E4,HERO,80.6,83.6,.42,7,false);burst(E5,HERO,80.8,83.5,.5,7,false);burst(HERO,E4,86.0,88.0,.24,2.2,true);burst(HERO,E5,90.2,98.2,.75,8,true);burst(HERO,E5,98.3,99.0,.2,1.5,true);burst(LD,HERO,109,128,.62,10,false);
-  V tgt=chart(WPN+V(-1210,CH-22,0)).o;for(int k=0;k<3;k++)for(int q=0;q<2;q++){float t=129.15f+k*.13f;Pose p=pose(HERO,t);V o=p.p+p.m.x*((q?1:-1)*1.05f)+p.m.z*6;V d=tgt-o;s.push_back({HERO,t,d/(130.45f+k*.05f-t),o,true,130.45f+k*.05f-t});}
+  int en[]={E1,E2,E3,E4,E5,LD};for(int i=0;i<6;i++){int e=en[i];burst(e,i%3==0?HERO:i%3==1?G1:G2,26.6f+i*.35f,40.9f,1.5f,9,false);}
   {auto aim=[&](int from,int to,float a,float b,float rate,float err){for(float t=a;t<b;t+=rate*g.r(.6f,1.5f))for(int q=0;q<2;q++){float t1=t+q*.075f;Pose p=pose(from,t1);V o=p.p+p.m.x*((q?1:-1)*.42f)+p.m.z*3.6f-p.m.y*.55f;float d=len(pose(to,t1).p-o),T=max(.10f,d/1050.f);V tg=pose(to,t1+T).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-.4f,.4f)))*(err*g.r(.6f,1.3f));s.push_back({from,t1,(tg-o)/T,o,false,min(1.6f,T*4.5f)});}};
   aim(E1,HERO,4.55f-TS,6.95f-TS,.34f,9);aim(E2,G1,4.85f-TS,6.95f-TS,.40f,9);aim(E3,HERO,5.2f-TS,6.95f-TS,.46f,11);
   aim(E1,HERO,15.6f-TS,38.4f-TS,.52f,7);aim(E2,G1,15.9f-TS,38.2f-TS,.62f,7);aim(E3,G2,16.2f-TS,38.3f-TS,.75f,8);}
+ {int sv=gAct;gAct=-1;auto fire=[&](int from,int to,float a,float b,float rate,float err,bool good){for(float F=a;F<b;F+=rate*g.r(.6f,1.5f))for(int q=0;q<2;q++){float t1=F-5.3f+q*.075f;int k=shdAt(F);if(shdAt(F+.1f)!=k||actHide(from,t1))continue;Pose p=actPose(from,t1);V o=p.p+p.m.x*((q?1:-1)*(good?1.05f:.42f))+p.m.z*(good?6.f:3.6f)-p.m.y*(good?.1f:.55f);float d=len(actPose(to,t1).p-o),T=max(.08f,d/1050.f);V tg=actPose(to,min(t1+T,SHD[k].b-5.31f)).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-.4f,.4f)))*(err*g.r(.6f,1.3f));V v=(tg-o)/T;if(dot(nrm(v),p.m.z)<.55f)continue;s.push_back({from,t1,v,o,good,min(min(1.6f,T*4.5f),SHD[k].b-5.3f-t1),1.f});}};
+  auto kill=[&](int from,int ship,bool good){for(auto&k:KILL)if(k.ship==ship)for(int n=0;n<3;n++)for(int q=0;q<2;q++){float th=k.F-5.3f-.02f+n*.05f*(n?1:0);float t1=th-.11f-.09f*(2-n);Pose p=actPose(from,t1);V o=p.p+p.m.x*((q?1:-1)*(good?1.05f:.42f))+p.m.z*(good?6.f:3.6f);Pose e=actPose(ship,min(th,k.F-5.305f));s.push_back({from,t1,(e.p-o)/(th-t1),o,good,th-t1,1.f});}};
+  fire(E1,HERO,46.4f,55.9f,.42f,7,false);fire(E2,HERO,46.9f,56.8f,.55f,8,false);fire(E3,G1,47.2f,53.f,.8f,9,false);fire(G1,E1,55.3f,55.85f,.2f,3,true);kill(G1,E1,true);
+  fire(E2,HERO,57.f,62.4f,.42f,7,false);fire(E3,HERO,57.3f,62.4f,.55f,9,false);fire(G1,E3,57.6f,62.4f,.5f,8,true);fire(E4,G1,58.f,62.4f,.7f,9,false);fire(G2,E3,58.2f,62.4f,.8f,9,true);fire(E5,G2,58.4f,62.4f,.7f,9,false);
+  fire(HERO,E2,62.8f,65.6f,.30f,5,true);kill(HERO,E2,true);fire(E4,HERO,63.f,67.4f,.6f,10,false);
+  fire(E3,G2,67.6f,68.5f,.22f,4,false);fire(E3,G2,68.9f,70.5f,.30f,5,false);kill(E3,G2,false);fire(G1,E3,70.95f,71.8f,.16f,4,true);kill(G1,E3,true);
+  fire(E4,HERO,72.6f,78.3f,.30f,5.5f,false);fire(E5,HERO,72.8f,78.2f,.36f,6.5f,false);fire(HERO,E4,80.2f,80.9f,.16f,3,true);kill(HERO,E4,true);fire(HERO,E5,81.85f,83.15f,.24f,4.5f,true);kill(HERO,E5,true);
+  fire(LD,HERO,105.0f,110.1f,.42f,8,false);fire(G1,HERO,1,0,1,1,true);fire(LD,HERO,110.4f,120.4f,.34f,7,false);fire(LD,HERO,120.7f,122.9f,.30f,7,false);fire(LD,HERO,123.05f,129.7f,.36f,7,false);
+  // the wingman's run on the turret
+  {Fr f=turBase(TURX);for(int n=0;n<9;n++)for(int q=0;q<2;q++){float t1=107.55f-5.3f+n*.105f;Pose p=actPose(G1,t1);V o=p.p+p.m.x*(q?1.05f:-1.05f)+p.m.z*5.f;V tg=f.o+f.m.y*(110.f+g.r(-30,30))+f.m.x*g.r(-50,50);float T=len(tg-o)/1700.f;if(n==8)T=max(.05f,TURD-5.3f-t1);s.push_back({G1,t1,(tg-o)/T,o,true,T,1.6f});}}
+  // turrets
+  for(int k=0;k<NTUR;k++)for(float F=98.99f+.10f*k+.0f;F<111.f;F+=.62f*g.r(.75f,1.35f))for(int b=0;b<2;b++){float t1=F-5.3f+b*.11f;int sh=shdAt(t1+5.3f);if(SHD[sh].seq!=QE||(k==TURX&&F>TURD-.1f))continue;V o=turTip(k,b,t1);int tg=(k%3==1)?G1:HERO;float d=len(actPose(tg,t1).p-o),T=d/1900.f;V aim=actPose(tg,min(t1+T,110.18f-5.3f)).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)))*g.r(26,75);V dir=nrm(aim-o);if(dot(dir,turM(k,t1).z)<.80f)continue;s.push_back({100+k,t1,dir*1900.f,o,false,min(1.7f,SHD[sh].b-5.3f-t1),4.2f});}
+  // three pairs at the arm that holds the core
+  for(int n=0;n<4;n++)for(int q=0;q<2;q++){float t1=128.92f-5.3f+n*.09f,th=FHIT-5.3f+n*.03f;Pose p=actPose(HERO,t1);V o=p.p+p.m.x*((q?1:-1)*1.05f)+p.m.z*6.f;s.push_back({HERO,t1,(gCO+gCM*V(-870+g.r(-25,25),g.r(-25,25),MUZQ())-o)/(th-t1),o,true,th-t1,1.6f});}
+  gAct=sv;}
  burst(E1,HERO,24.5f,26.6f,.55f,8,false);burst(E2,G1,24.7f,26.8f,.7f,8,false);burst(E3,G2,24.9f,27.f,.8f,8,false);
  sort(s.begin(),s.end(),[](const Shot&a,const Shot&b){return a.t0<b.t0;});}return s;}
