@@ -6,7 +6,7 @@ struct CanF{V o;M3 m;};
 inline CanF canF(){static CanF c;static bool ok=false;if(!ok){Fr f=chart(WPN);V A=aimDir(),X=nrm(cross(f.m.y,A));c.m={X,cross(A,X),A};c.o=f.o+f.m.y*2300.f;ok=true;}return c;}
 inline V canP(float x,float y,float s){CanF c=canF();return c.o+c.m*V(x,y,s);}
 static float gCHG=-1; // how many rings are lit, 0..7
-inline float rings(float t){return gCHG>=0?gCHG:mix(.6f,7.f,sst(0,128,t));}
+inline float rings(float t){return gCHG>=0?gCHG:mix(.6f,7.f,sst(-14,128,t));}
 inline float ringQ(int i,float t){return clp(rings(t)-i);}
 // one ring, axis along z, real size in metres
 inline void canRing(Mesh&m,int sd){Rng g(sd*31+7);const int N=48;auto D=[&](float a){return V(cosf(a),sinf(a),0);};

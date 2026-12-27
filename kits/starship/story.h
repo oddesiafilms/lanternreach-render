@@ -73,6 +73,7 @@ struct Pose{V p;M3 m;V vel;};
 static bool gOv=false;static Pose gOvH;
 #include "fly.h"
 V aimDir();V canP(float,float,float);
+#include "route.h"
 #include "open.h"
 // at the start the three fighters overtake the camera, one after the other
 inline V entry(int i,float s){if(i>G2||s>10)return V(0,0,0);float k=1-sst(4.2f+.55f*i,7.6f+.6f*i,s);if(k<=0)return V(0,0,0);Cam c=camRaw(s);V z=nrm(c.look-c.p),x=nrm(cross(c.up,z)),y=cross(z,x);return z*(-150*k)+(i==HERO?y*(-46*k)+x*(20*k):i==G1?x*(74*k)+y*(10*k):x*(-70*k)+y*(26*k));}
