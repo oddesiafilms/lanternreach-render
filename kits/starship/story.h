@@ -128,5 +128,8 @@ inline vector<Shot>&shots(){static vector<Shot>s;if(s.empty()){Rng g(77);
   burst(HERO,E2,66.2,69.65,.34,3.2,true);burst(E3,HERO,63,76,.75,8,false);burst(LD,G2,64,74.1,.7,5,false);burst(G1,E3,73.6,76.5,.4,4,true);burst(G2,E4,63.5,72,.9,9,true);burst(E4,G1,63.5,78,.85,9,false);burst(E5,G2,64,73,.9,9,false);burst(E5,G1,74.5,78,.8,9,false);
   burst(E4,HERO,80.6,83.6,.42,7,false);burst(E5,HERO,80.8,83.5,.5,7,false);burst(HERO,E4,86.0,88.0,.24,2.2,true);burst(HERO,E5,90.2,98.2,.75,8,true);burst(HERO,E5,98.3,99.0,.2,1.5,true);burst(LD,HERO,109,128,.62,10,false);
   V tgt=chart(WPN+V(-1210,CH-22,0)).o;for(int k=0;k<3;k++)for(int q=0;q<2;q++){float t=129.15f+k*.13f;Pose p=pose(HERO,t);V o=p.p+p.m.x*((q?1:-1)*1.05f)+p.m.z*6;V d=tgt-o;s.push_back({HERO,t,d/(130.45f+k*.05f-t),o,true,130.45f+k*.05f-t});}
-  burst(E1,HERO,24.5f,26.6f,.55f,8,false);burst(E2,G1,24.7f,26.8f,.7f,8,false);burst(E3,G2,24.9f,27.f,.8f,8,false);
+  {auto aim=[&](int from,int to,float a,float b,float rate,float err){for(float t=a;t<b;t+=rate*g.r(.6f,1.5f))for(int q=0;q<2;q++){float t1=t+q*.075f;Pose p=pose(from,t1);V o=p.p+p.m.x*((q?1:-1)*.42f)+p.m.z*3.6f-p.m.y*.55f;float d=len(pose(to,t1).p-o),T=max(.10f,d/1050.f);V tg=pose(to,t1+T).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-.4f,.4f)))*(err*g.r(.6f,1.3f));s.push_back({from,t1,(tg-o)/T,o,false,min(1.6f,T*4.5f)});}};
+  aim(E1,HERO,4.55f-TS,6.95f-TS,.34f,9);aim(E2,G1,4.85f-TS,6.95f-TS,.40f,9);aim(E3,HERO,5.2f-TS,6.95f-TS,.46f,11);
+  aim(E1,HERO,15.6f-TS,38.4f-TS,.52f,7);aim(E2,G1,15.9f-TS,38.2f-TS,.62f,7);aim(E3,G2,16.2f-TS,38.3f-TS,.75f,8);}
+ burst(E1,HERO,24.5f,26.6f,.55f,8,false);burst(E2,G1,24.7f,26.8f,.7f,8,false);burst(E3,G2,24.9f,27.f,.8f,8,false);
  sort(s.begin(),s.end(),[](const Shot&a,const Shot&b){return a.t0<b.t0;});}return s;}

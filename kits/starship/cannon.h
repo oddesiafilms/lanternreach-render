@@ -7,7 +7,11 @@ inline CanF canF(){static CanF c;static bool ok=false;if(!ok){Fr f=chart(WPN);V 
 inline V canP(float x,float y,float s){CanF c=canF();return c.o+c.m*V(x,y,s);}
 static float gCHG=-1; // how many rings are lit, 0..7
 inline float rings(float t){return gCHG>=0?gCHG:mix(.6f,7.f,sst(-14,128,t));}
-inline float ringQ(int i,float t){return clp(rings(t)-i);}
+const float PPER=1.30f; // seconds between two surges of power
+inline float surge(float t,float lag){float s=(t+14)/PPER-lag;s-=floorf(s);return (s<.06f?s/.06f:expf(-(s-.06f)*5.5f));}
+inline float surgeAmp(float t){float s=t+14;return mix(.30f,1.f,sst(.5f,8,s))*mix(1.f,.45f,sst(13,18,s));}
+inline float ringQ(int i,float t){float a=clp(rings(t)-i);return clp(max(a*.75f,surge(t,i*.095f)*surgeAmp(t))+a*.25f*surge(t,i*.095f));}
+inline float ringTurn(int i,float t){float s=max(0.f,t+14-.6f);float a=s<6?.040f*s*s:.040f*36+.48f*(s-6);return (i&1?-1:1)*a*(i==NRING-1?.6f:1.f);}
 // one ring, axis along z, real size in metres
 inline void canRing(Mesh&m,int sd){Rng g(sd*31+7);const int N=48;auto D=[&](float a){return V(cosf(a),sinf(a),0);};
  auto seg=[&](float a0,float a1,float r0,float r1,float z0,float z1,V c,int k){V p[8];V d0=D(a0),d1=D(a1);p[0]=d0*r0+V(0,0,z0);p[1]=d0*r1+V(0,0,z0);p[2]=d1*r1+V(0,0,z0);p[3]=d1*r0+V(0,0,z0);for(int i=0;i<4;i++)p[i+4]=p[i]+V(0,0,z1-z0);m.hexa(p,c,k,true);};
