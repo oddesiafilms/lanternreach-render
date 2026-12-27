@@ -20,10 +20,10 @@ const float KILL=20.80f;
 inline V keep(V p){float h=hwd(p.z)-46,x=p.x-fx(p.z);if(p.y<30&&fabsf(x)>h*.7f&&fabsf(x)<h+60){float k=(fabsf(x)-h*.7f)/(h*.3f);p.x=fx(p.z)+copysignf(h*(.7f+.3f*tanhf(k)),x);}return p;}
 inline V route0(int i,float t);inline V route(int i,float t){V p=route0(i,t);return t>3.2f?keep(p):p;}
 inline V route0(int i,float t){auto jk=[&](float f,float A,int s){return A*n1(t*f+s*13.7f,s);};float in=sst(2.6f,4.0f,t);
- static const Crv L1{{-3,1,2.2f,3.6f,5,7.6f,11.5f,13,15,17,19.4f,20.5f,28},{.42f,.36f,.27f,.150f,.095f,.105f,.130f,.15f,.15f,.135f,.125f,.125f,.125f}},L2{{-3,2.2f,4,5.8f,7.6f,12,15,17,21,22.4f,23.3f,24.6f,28},{.62f,.52f,.42f,.30f,.24f,.24f,.33f,.40f,.44f,.36f,.175f,.100f,.095f}},L3{{-3,3,6,12,28},{.95f,.82f,.62f,.46f,.62f}};
+ static const Crv L1{{-3,1,2.2f,3.6f,5,7.6f,11.5f,13,15,17,19.4f,20.5f,28},{.42f,.36f,.27f,.150f,.095f,.105f,.130f,.15f,.15f,.135f,.125f,.125f,.125f}},L2{{-3,2.2f,4,5.8f,7.6f,12,15,17,21,22.4f,23.3f,24.6f,28},{.62f,.52f,.42f,.30f,.24f,.24f,.33f,.40f,.44f,.36f,.165f,.075f,.070f}},L3{{-3,3,6,12,28},{.95f,.82f,.62f,.46f,.62f}};
  if(i==HERO)return lane(t,1,in*jk(1.1f,4,3),in*jk(1.0f,3,4));
- if(i==E1){float q=sst(20.02f,20.7f,t);return lane(t-L1(t),1,in*(6+jk(.95f,13,41)*(1-q)),in*(5+jk(.9f,9,42)*(1-q))-15*q+11*sst(2.8f,3.6f,t)*(1-sst(5.0f,6.4f,t)));}
- if(i==E2)return lane(t-L2(t),1,-17+36*sst(21.6f,22.8f,t)+in*jk(.8f,17,43),13+in*jk(.85f,11,44)+8*sst(18,20,t));
+ if(i==E1){float q=sst(20.02f,20.7f,t);return lane(t-L1(t),1,in*(6+jk(.95f,13,41)*(1-q)+8*sst(5.0f,6.0f,t)*(1-sst(7.6f,8.6f,t))),in*(5+jk(.9f,9,42)*(1-q))-15*q+11*sst(2.8f,3.6f,t)*(1-sst(5.0f,6.4f,t)));}
+ if(i==E2){float e=sst(21.8f,23.0f,t);return lane(t-L2(t),1-.4f*e,-17+30*e+in*jk(.8f,17,43)*(1-.7f*e),13+in*jk(.85f,11,44)*(1-.6f*e)+8*sst(18,20,t)-14*e);}
  return lane(t-L3(t),1,16+in*jk(.75f,15,45),19+in*jk(.8f,10,46));}
 struct Sim{vector<V>W,F,U,A;vector<float>TH,G;};
 inline V gau(const vector<V>&a,int n,float sg){int R=int(sg*FHZ*3);V s;float w=0;for(int k=-R;k<=R;k+=2){int m=min(max(n+k,0),(int)a.size()-1);float g=expf(-k*k/(2*sg*sg*FHZ*FHZ));s+=a[m]*g;w+=g;}return s/w;}
@@ -53,7 +53,7 @@ const float TC=13.73f;inline V perch(){float z=sim(HERO).A[int((TC-TA)*FHZ)].z+4
 static CamT mkCam(int s){CamT T;T.P.resize(FN);T.D.resize(FN);T.U.resize(FN);T.S.assign(FN,0);vector<V>raw(FN),want(FN),up(FN);
  static const Crv la{{-2.6f,0,1.45f,2.3f,3.3f,5,7.8f},{-1.9f,-.88f,0,.105f,.128f,.165f,.180f}},ax{{-3,0,2,3.2f,8},{1,1,1,.45f,.12f}},xa{{-3,0,1.5f,2.5f,4,6,8},{10,10,9,8,-8,9,-4}},ya{{-3,0,1.5f,2.6f,3.6f,5,8},{-7,-7,-8,12,7,5,6}};
  static const Crv lb{{6,7.6f,9.2f,10.6f,11.4f,12.1f,13},{-.170f,-.165f,-.150f,-.130f,-.080f,.012f,.15f}},xb{{6,8,9.6f,11,12.2f},{-14,-12,10,-13,-9}},yb{{6,8,10,12.2f},{9,6,10,6.5f}};
- static const Crv ld{{14,15.4f,17.2f,18.3f,19.3f,20.1f,20.75f,21.5f,22.1f,23.2f,24.3f,25.3f,27},{-.085f,-.090f,-.078f,-.050f,.070f,.235f,.300f,.455f,.440f,.260f,.175f,.165f,.17f}},xd{{14,17,18.3f,19.3f,20.1f,21.2f,22.6f,24,26},{25,25,27,24,8,5,-8,9,10}},yd{{14,16,17.4f,18.3f,19.6f,20.5f,21.2f,22.0f,23.4f,24.4f,25.3f,27},{6,4,3,7,11,15,22,20,10,13,17,18}};
+ static const Crv ld{{14,15.4f,17.2f,18.3f,19.3f,20.1f,20.75f,21.5f,22.1f,23.2f,24.3f,25.3f,27},{-.085f,-.090f,-.078f,-.045f,.095f,.235f,.300f,.455f,.440f,.260f,.175f,.165f,.17f}},xd{{14,17,18.3f,19.3f,20.1f,21.2f,22.6f,24,26},{25,25,27,24,8,5,-8,9,10}},yd{{14,16,17.4f,18.3f,19.6f,20.5f,21.2f,22.0f,23.4f,24.4f,25.3f,27},{6,4,3,7,11,15,22,20,9,5,0,-2}};
  auto cn=[&](float t){if(s==0){V c=lane(t-la(t),ax(t),xa(t),ya(t));float w=1-sst(.7f,2.1f,t);if(w>0){V r=lane(t-la(t),0,132,0);c=mix(c,V(r.x,66-9*sst(0,1.7f,t),r.z),w);}return c;}if(s==1)return lane(t-lb(t),mix(.5f,1.f,sst(10.6f,11.8f,t)),xb(t),yb(t));if(s==3)return lane(t-ld(t),mix(.6f,.5f,sst(19,20,t)),xd(t),yd(t));return perch();};
  for(int n=0;n<FN;n++)raw[n]=stay(cn(TA+n/FHZ));for(int n=0;n<FN;n++)T.P[n]=W(s==2?raw[n]:gau(raw,n,.17f));
  if(s!=2)for(int it=0;it<3;it++){vector<V>pu(FN);for(int n=0;n<FN;n++)for(int k=0;k<NS;k++){if(gone(k,TA+n/FHZ))continue;V d=T.P[n]-sim(k).W[n];float l=len(d),D=k==HERO?(s==1?10.f:19.f):16.f;if(l<D)pu[n]+=d*((D-l)/max(l,.5f));}for(int n=0;n<FN;n++)T.P[n]+=gau(pu,n,.14f)*1.25f;}
@@ -61,11 +61,11 @@ static CamT mkCam(int s){CamT T;T.P.resize(FN);T.D.resize(FN);T.U.resize(FN);T.S
   if(s==0){V dn=nrm(a-cp);V far=W(V(fx(OZ(t)+900)-25,-30,OZ(t)+900));float w=sst(1.25f,1.95f,t);dir=nrm(mix(nrm(far-cp),dn,w));if(t>2){V road=W(lane(t+.55f,.3f,0,0));dir=nrm(mix(dir,nrm(road-cp),.34f*sst(2.0f,3.2f,t)));}}
   else if(s==1){V b=sh(E1,.09f);dir=nrm(mix(nrm(a-cp),nrm(b-cp),.22f*(1-sst(10.8f,11.5f,t))));}
   else if(s==2){float w=sst(TC+.02f,TC+.35f,t);(void)w;V b=sh(E1,.09f);dir=nrm(mix(nrm(a-cp),nrm(b-cp),.25f*(1-sst(TC-.5f,TC-.2f,t))+.12f*sst(TC+.6f,TC+1.1f,t)));}
-  else{V b=sh(E1,.09f);float w=.40f*(1-sst(18.5f,19.6f,t))+.20f*sst(19.4f,20,t)*(1-sst(20.7f,21,t));dir=nrm(mix(nrm(a-cp),nrm(b-cp),w));V road=W(lane(t+.5f,.3f,0,0));dir=nrm(mix(dir,nrm(road-cp),.24f*sst(19.4f,20.2f,t)*(1-sst(22,23,t))));if(t>KILL&&t<22.2f){V wk=wreck(t-KILL+.06f);float ww=.62f*sst(KILL,KILL+.12f,t)*(1-sst(21.45f,21.95f,t));if(dot(wk-cp,dir)>12)dir=nrm(mix(dir,nrm(wk-cp),ww));}float el=sst(23.2f,24.6f,t);if(el>0){V hz=W(V(fx(OZ(t)+2500)+110,330,OZ(t)+2500));dir=nrm(mix(dir,nrm(hz-cp),.60f*el));}}
+  else{V b=sh(E1,.09f);float w=.40f*(1-sst(17.9f,18.5f,t))+.20f*sst(19.4f,20,t)*(1-sst(20.7f,21,t));dir=nrm(mix(nrm(a-cp),nrm(b-cp),w));V road=W(lane(t+.5f,.3f,0,0));dir=nrm(mix(dir,nrm(road-cp),.24f*sst(19.4f,20.2f,t)*(1-sst(22,23,t))));if(t>KILL&&t<22.2f){V wk=wreck(t-KILL+.06f);float ww=.62f*sst(KILL,KILL+.12f,t)*(1-sst(21.45f,21.95f,t));if(dot(wk-cp,dir)>12)dir=nrm(mix(dir,nrm(wk-cp),ww));}float el=sst(23.2f,24.6f,t);if(el>0){V hz=W(V(fx(OZ(t)+2500)+90,470,OZ(t)+2500));dir=nrm(mix(dir,nrm(hz-cp),.46f*el));}}
   want[n]=dir;int A=max(n-20,0),B=min(n+20,FN-1),C=(A+B)/2;float h=(B-A)*.5f/FHZ;V ac=(T.P[B]-T.P[C]*2+T.P[A])/(h*h);V u=nrm(T.P[n]-PC);ac=ac-want[n]*dot(ac,want[n]);ac=ac-u*dot(ac,u);float l=len(ac);if(l>95)ac=ac*(95/l);up[n]=nrm(u*62.f+ac*(s==2?0.f:s==1?.16f:.28f));
   float b0=0;for(int k=0;k<NS;k++){float d=len(smp(sim(k).W,t)-T.P[n]);b0+=1/(1+powf(d/26,2.f));}T.S[n]=min(b0,1.5f);}
  // the operator swings to follow the ship: he has mass, so he is late and then catches up
- const float om=s==0?5.6f:s==1?8.5f:s==2?11.f:7.2f,ze=.82f,mxw=s==2?4.4f:3.4f;int n0=max(0,int((SHT[s].a-.5f-TA)*FHZ));V d=want[n0],w;for(int n=0;n<n0;n++)T.D[n]=want[n];for(int n=n0;n<FN;n++){float dt=1/FHZ;V a=(want[n]-d)*(om*om)-w*(2*ze*om);w+=a*dt;float l=len(w);if(l>mxw)w=w*(mxw/l);d=nrm(d+w*dt);T.D[n]=d;}
+ const float om=s==0?5.6f:s==1?8.5f:s==2?11.f:9.2f,ze=.82f,mxw=s==2?4.4f:s==3?4.6f:3.4f;int n0=max(0,int((SHT[s].a-.5f-TA)*FHZ));V d=want[n0],w;for(int n=0;n<n0;n++)T.D[n]=want[n];for(int n=n0;n<FN;n++){float dt=1/FHZ;V a=(want[n]-d)*(om*om)-w*(2*ze*om);w+=a*dt;float l=len(w);if(l>mxw)w=w*(mxw/l);d=nrm(d+w*dt);T.D[n]=d;}
  for(int n=0;n<FN;n++)T.U[n]=nrm(gau(up,n,.20f));vector<float>s2(FN);float e=0;for(int n=0;n<FN;n++){e=max(T.S[n],e*expf(-1/(FHZ*.38f)));s2[n]=e;}T.S.swap(s2);return T;}
 inline const CamT&camT(int s){static CamT T[4];static bool ok=false;if(!ok){
 #pragma omp critical(cams)
