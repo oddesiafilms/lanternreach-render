@@ -1,7 +1,8 @@
 #pragma once
 // ================= flight model 2: a small flight simulator. Each ship has to roll, then pull, to turn. =================
 const float FA=26.0f,FB=41.0f,FT0=23.5f,FHZ=120;const int FN=int(19*120);
-inline bool flyOn(float t){return t>=FA&&t<FB;}
+static int gMode=-1; // while a picture is drawn: 1 in the second half, 0 before it, so the shutter never mixes the two
+inline bool flyOn(float t){return t>=FA&&(gMode<0?t<FB:gMode==0);}
 inline float n1(float x,int s){int i=floorf(x);float f=x-i;f=f*f*(3-2*f);return mix(h01(i,s,71),h01(i+1,s,71),f)*2-1;}
 inline V gau(const vector<V>&a,int n,float sg){int R=int(sg*FHZ*3);V s;float w=0;for(int k=-R;k<=R;k+=2){int m=min(max(n+k,0),(int)a.size()-1);float g=expf(-k*k/(2*sg*sg*FHZ*FHZ));s+=a[m]*g;w+=g;}return s/w;}
 inline V smp(const vector<V>&a,float t){float f=clp((t-FT0)*FHZ,1,a.size()-3);int n=f;float u=f-n;V p=a[n-1],b=a[n],c=a[n+1],d=a[n+2];return b+(c-p)*(.5f*u)+(p*2-b*5+c*4-d)*(.5f*u*u)+(b*3-p-c*3+d)*(.5f*u*u*u);}

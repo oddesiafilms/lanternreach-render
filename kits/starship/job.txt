@@ -1,1 +1,1 @@
-{"tag":"starship-act1","w":640,"h":360,"spp":4,"piece":32,"spans":[[1100,3624]]}
+{"tag":"starship-final2","w":1920,"h":1080,"spp":9,"piece":16,"spans":[[1104,3624],[0,1104]]}
