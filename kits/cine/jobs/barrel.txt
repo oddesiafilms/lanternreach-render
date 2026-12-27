@@ -1,1 +1,1 @@
-{"scene":"barrel","tag":"barrel-p1","w":960,"h":540,"spp":4,"piece":12,"spans":[[2951,3192]]}
+{"scene":"barrel","tag":"barrel-p1","w":960,"h":540,"spp":4,"piece":13,"spans":[[2951,3192]]}

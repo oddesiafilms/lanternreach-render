@@ -28,9 +28,9 @@ inline float pulse(float s,float t){float per=t<129.f?.774f:.387f;float x=(t-122
 const V CH(1.f,.165f,.045f);
 static void sceneInit(){FLAT=true;HG={126.80f,129.37f,130.53f};SUN=nrm(V(-.7f,.35f,-.6f));SUNC=V(0,0,0);airSun=0;BPd=V(0,0,1);BPr=.165f;span(119.6f,134.6f);LMAX=170;WSF=900;hazeSky=0;
  vector<V>c;static const Crv an{{-400,0,350,700,1050,1400,1750,2050,2300},{0,.2f,1.1f,2.5f,3.3f,5.0f,6.5f,7.4f,8.2f}},ra{{-400,0,200,700,1200,1700,2100,2300},{0,8,44,58,52,60,40,22}};for(float z=-500;z<=1780;z+=114){float a=an(z),r=ra(z);c.push_back(V(cosf(a)*r,sinf(a)*r,z));}
- c.push_back({46,13,1930});c.push_back({30,8,2110});c.push_back({4,-2,2300});c.push_back({-32,-16,2480});c.push_back({-79,-38,2680});c.push_back({-131,-64,2870});c.push_back({-162,-82,3010});c.push_back({-162,-80,3170});c.push_back({-142,-60,3340});c.push_back({-112,-26,3560});c.push_back({-84,8,3900});RL.make(c);
+ c.push_back({51,38,1930});c.push_back({40,42,2110});c.push_back({12,30,2300});c.push_back({-28,6,2480});c.push_back({-77,-28,2680});c.push_back({-131,-64,2870});c.push_back({-162,-82,3010});c.push_back({-162,-80,3170});c.push_back({-142,-60,3340});c.push_back({-112,-26,3560});c.push_back({-84,8,3900});RL.make(c);
  auto near=[&](V p){float b=1e9,s0=0;for(float s=0;s<RL.S;s+=2){float d=len(RL.at(s)-p);if(d<b){b=d;s0=s;}}return s0;};float s0=near(c[4]);(void)s0;float s1=0;{for(float s=0;s<RL.S;s+=1)if(RL.at(s).z>=0){s1=s;break;}}OD.make(119,136,Crv{{119,129,131,134},{SPD,SPD,SPD,SPD+18}},s1,T0B);
- BIAS=[](float t){return mix(26.f,150.f,sst(125.3f,126.4f,t));};SM.resize(NS);for(int i=0;i<NS;i++)SM[i]=simulate(i,[=](float t){return route(i,t);},i==HERO?300:280);
+ BIAS=[](float t){return mix(26.f,190.f,sst(125.3f,126.4f,t));};SM.resize(NS);for(int i=0;i<NS;i++)SM[i]=simulate(i,[=](float t){return route(i,t);},i==HERO?300:280);
  for(int k=0;k<NR;k++){float z=ringZ(k);RTP[k]=T0B+z/SPD;for(int n=1;n<FN;n++)if(SM[HERO].W[n-1].z<z&&SM[HERO].W[n].z>=z){RTP[k]=TA+n/FHZ;break;}V h=smp(SM[HERO].W,RTP[k]);RPH[k]=bladed(k)?atan2f(h.y,h.x)+PI/3:h01(k,5)*6.28f;}
  for(float t=131.6f;t<133.4f;t+=.004f){V p=smp(SM[LD].W,t)-coreP(t);if(p.z>-34){TLD=t;break;}}fprintf(stderr,"leader meets the arm at %.2f, hero passes the core at x %.0f y %.0f\n",TLD,RL.at(OD(132.06f)).x,RL.at(OD(132.06f)).y);
  DT.push_back({LD,TLD,.20f,V(-20,-26,0),1.5f,true,{},{},{},.7f});}
