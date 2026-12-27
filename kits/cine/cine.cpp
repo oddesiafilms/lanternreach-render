@@ -51,7 +51,7 @@ static void buildDyn(float t){if(SD)rtcReleaseScene(SD);SD=rtcNewScene(dev);rtcS
  for(auto&b:BM){float q=t-b.t0;if(q<0||q>9)continue;float qr=q*(b.size<34?1.f:max(.46f,powf(34/b.size,.45f)));float e=(q<.03f?q/.03f:1)*(expf(-qr*4.2f)*1.6f+expf(-qr*1.2f)*.25f);V c=b.at+b.vel*((1-expf(-q*1.1f))/1.1f);LT.push_back({c+upAt(c)*(b.size*.2f),V(1,.52,.20)*(b.size*b.size*15.f*e),b.size*.6f});}
  for(auto&h:HP){float q=t-h.t;if(q>0&&q<.5f)LT.push_back({h.p+h.n*2.5f,V(1.25,.50,.20)*(1300.f*h.big*h.big*expf(-q*11)),2.5f*h.big});}
  for(auto&s:SH)if(t>s.t0&&t<s.t0+s.life){V p=s.org+s.dir*(t-s.t0);if(len(p-gCam)<700)LT.push_back({p,(s.good?V(.12f,.45f,1.f):V(1,.12,.05))*(s.big>3?9000.f:13.f*s.big*s.big),s.big>3?6.f:3.f,s.from});}
- sceneDyn(t);rtcCommitScene(SD);}
+ sceneDyn(t);rtcCommitScene(SD);if(getenv("NOLT"))LT.clear();}
 
 static bool trace(V o,V d,float tn,float tf,float tm,Hit&h){RTCRayHit r;auto go=[&](RTCScene s,vector<Inst>&L){r.ray.org_x=o.x;r.ray.org_y=o.y;r.ray.org_z=o.z;r.ray.dir_x=d.x;r.ray.dir_y=d.y;r.ray.dir_z=d.z;r.ray.tnear=tn;r.ray.tfar=tf;r.ray.time=tm;r.ray.mask=-1;r.ray.flags=0;r.hit.geomID=r.hit.instID[0]=RTC_INVALID_GEOMETRY_ID;rtcIntersect1(s,&r);if(r.hit.geomID==RTC_INVALID_GEOMETRY_ID)return false;tf=r.ray.tfar;h.t=tf;h.I=&L[r.hit.instID[0]];const Mesh&m=ME[h.I->m];const uint32_t*q=&m.Q[r.hit.primID*4];float u=r.hit.u,v=r.hit.v;h.op=m.P[q[0]]*((1-u)*(1-v))+m.P[q[1]]*(u*(1-v))+m.P[q[2]]*(u*v)+m.P[q[3]]*((1-u)*v);h.on=nrm(V(r.hit.Ng_x,r.hit.Ng_y,r.hit.Ng_z));h.os=nrm(m.N[q[0]]*((1-u)*(1-v))+m.N[q[1]]*(u*(1-v))+m.N[q[2]]*(u*v)+m.N[q[3]]*((1-u)*v));if(dot(h.os,h.on)<0)h.os=-h.os;h.col=m.C[r.hit.primID];h.k=m.K[r.hit.primID];return true;};
  bool a=go(SS,IS),b=go(SD,ID);if(!a&&!b)return false;h.p=o+d*h.t;const M3&R=h.I->r;auto xf=[&](V q){return nrm(R.x*(q.x/dot(R.x,R.x))+R.y*(q.y/dot(R.y,R.y))+R.z*(q.z/dot(R.z,R.z)));};h.n=xf(h.os);h.g=xf(h.on);if(dot(h.g,d)>0){h.g=-h.g;h.n=-h.n;}float nd=dot(h.n,d);if(nd>-.02f)h.n=nrm(h.n-d*(nd+.02f));return true;}
@@ -92,11 +92,11 @@ static Surf surf(const Hit&h,float fp){Surf s;s.e=V(0);s.sp=.03;s.ro=.6;V p=h.op
 #include "planet.h"
 static V sky(V o,V d,float px){if(!skyOn)return V(.004f,.007f,.014f);V c(.0016,.0024,.0052);float n=fbm(d*2.3f+V(5,2,1),5);c+=V(.0040,.0060,.0125)*sst(.42f,.75f,n);for(int L=0;L<2;L++){float S=L?430:210;V q=d*S;int x=floorf(q.x),y=floorf(q.y),z=floorf(q.z);float h=h01(x*131+y*7,z*17+y,L+5);if(h<.0042f){V p(x+.2f+.6f*h01(x,y,z),y+.2f+.6f*h01(y,z,x),z+.2f+.6f*h01(z,x,y));V e=nrm(p);float a=len(cross(d,e)),r=max(px*.8f,.00042f);float b=.12f+2.2f*powf(h01(x,z,y),9.f);c+=mix(V(.75,.86,1),V(1,.86,.7),h01(z,y,3))*(b*expf(-a*a/(r*r))*min(1.f,.00042f*.00042f/(r*r)*3.f));}}
  planetCol(d,px,c);float su=dot(d,SUN);c+=V(1,.92,.78)*(su>.99975f?60.f:0)+V(1,.8,.55)*(powf(max(su,0.f),900)*.9f+powf(max(su,0.f),60)*.05f);float el=dot(d,upAt(o));c+=V(.018,.034,.066)*(expf(-max(el+.02f,0.f)*11.f)*hazeSky);return c;}
-inline float fireRate(float s){return s<34?1.f:max(.46f,powf(34/s,.45f));} // big fires move slowly
+inline float fireRate(float s){return s>9000?.27f:s<34?1.f:max(.46f,powf(34/s,.45f));} // big fires move slowly
 static vector<Vol>VO;struct Fire{V c;M3 m;float L;int n,g;vector<float>D,T,sh,gl;float fade,st;};static vector<Fire>FI;
 static void loadVols(){VO.resize(3);int sd[3]={11,23,37};for(int k=0;k<3;k++){char n[64];snprintf(n,64,"vol%d.bin",k);FILE*f=fopen(n,"rb");Vol&v=VO[k];v.n=112;v.frames=84;size_t S=size_t(v.n)*v.n*v.n*v.frames;v.d.resize(S);v.t.resize(S);if(f){bool ok=fread(v.d.data(),1,S,f)==S&&fread(v.t.data(),1,S,f)==S;fclose(f);if(ok)continue;}Gas g;v=g.run(112,sd[k],84,1.0f);f=fopen(n,"wb");if(f){fwrite(v.d.data(),1,S,f);fwrite(v.t.data(),1,S,f);fclose(f);}}}
 static V bbody(float T){T=clp(T,0,1.35f);float T2=T*T;return V(1,.70f*powf(T,1.6f),.40f*T2*T2)*(T2*T*powf(T,.3f));}
-static void buildFire(float t){FI.clear();if(VO.empty())return;for(auto&b:BM){float q=t-b.t0;if(q<=0||q>12)continue;FI.emplace_back();Fire&F=FI.back();F.st=b.str;float ff=q*24*fireRate(b.size);const Vol&v=VO[(b.seed/7)%3];int n=F.n=v.n;float fl=min(ff,v.frames-1.001f);int f0=fl;float w=fl-f0;F.fade=expf(-max(0.f,ff-56)/34.f);if(F.fade<.03f){FI.pop_back();continue;}F.L=b.size*(4.5f+.012f*ff);F.c=b.at+b.vel*((1-expf(-q*1.3f))/1.3f)+upAt(b.at)*(b.size*.03f*q);V z=nrm(b.vel);float an=h01(b.seed,3)*6.28f;V x=nrm(cross(fabsf(z.y)<.95f?V(0,1,0):V(1,0,0),z));x=rotAxis(z,an)*x;F.m={x,cross(z,x),z};
+static void buildFire(float t){FI.clear();if(VO.empty()||getenv("NOFIRE"))return;for(auto&b:BM){float q=t-b.t0;if(q<=0||q>12)continue;FI.emplace_back();Fire&F=FI.back();F.st=b.str;float ff=q*24*fireRate(b.size);const Vol&v=VO[(b.seed/7)%3];int n=F.n=v.n;float fl=min(ff,v.frames-1.001f);int f0=fl;float w=fl-f0;F.fade=expf(-max(0.f,ff-56)/34.f);if(F.fade<.03f){FI.pop_back();continue;}F.L=b.size*(4.5f+.012f*ff);F.c=b.at+b.vel*((1-expf(-q*1.3f))/1.3f)+upAt(b.at)*(b.size*.03f*q);V z=nrm(b.vel);float an=h01(b.seed,3)*6.28f;V x=nrm(cross(fabsf(z.y)<.95f?V(0,1,0):V(1,0,0),z));x=rotAxis(z,an)*x;F.m={x,cross(z,x),z};
    size_t S=size_t(n)*n*n;F.D.resize(S);F.T.resize(S);const uint8_t*d0=&v.d[S*f0],*d1=d0+S,*t0=&v.t[S*f0],*t1=t0+S;
 #pragma omp parallel for
    for(size_t e=0;e<S;e++){F.D[e]=mix(d0[e],d1[e],w)/200.f;F.T[e]=mix(t0[e],t1[e],w)/190.f;}
@@ -114,7 +114,8 @@ static void fireball(const Fire&F,V o,V d,float T,V&c,Rng&g){V r=o-F.c;float h=F
 
 struct Frag{V c;float z;V al,no;};
 static bool isShip(const Inst*I){return isShipM(I->m);}
-static V lights(const Hit&h,V P,V n,V R,float ro,float sp,V&spe){V dif;auto spec=[&](V l){float x=clp(dot(R,l));float e=min(2/(ro*ro*ro*ro+1e-3f),500.f);return powf(x,e)*(e+2)*.14f*sp;};auto one=[&](const Light&l){if(l.own>=0&&isShip(h.I)&&(int)h.I->seed==l.own)return;V q=l.p-P;float d2=dot(q,q);float I=max(l.c.x,max(l.c.y,l.c.z))/(d2+l.r*l.r);if(I<LCUT)return;V ld=q/sqrtf(d2);float nn=clp(dot(n,ld)*.90f+.10f);if(nn<=0)return;V e=l.c*((1-LCUT/I)/(d2+l.r*l.r));dif+=e*nn;if(sp>0)spe+=e*(spec(ld)*nn);};
+static V lights(const Hit&h,V P,V n,V R,float ro,float sp,V&spe){V dif;auto spec=[&](V l){float x=clp(dot(R,l));float e=min(2/(ro*ro*ro*ro+1e-3f),500.f);return powf(x,e)*(e+2)*.14f*sp;};auto one=[&](const Light&l){if(l.own>=0&&isShip(h.I)&&(int)h.I->seed==l.own)return;if(l.r>12000&&h.k!=20&&h.k!=21&&!isShip(h.I))return; // a light inside the planet only reaches the torn sides
+ V q=l.p-P;float d2=dot(q,q);float I=max(l.c.x,max(l.c.y,l.c.z))/(d2+l.r*l.r);if(I<LCUT)return;V ld=q/sqrtf(d2);float nn=l.r>1000?clp(dot(n,ld)):clp(dot(n,ld)*.90f+.10f);if(nn<=0)return;V e=l.c*((1-LCUT/I)/(d2+l.r*l.r));dif+=e*nn;if(sp>0)spe+=e*(spec(ld)*nn);};
  for(auto&l:LT)one(l);uint32_t H=cellH(floorf(P.x/LG),floorf(P.y/LG),floorf(P.z/LG));for(uint32_t k=LH0[H];k<LH0[H+1];k++)one(SL[LHI[k]]);return dif;}
 static V lite(V P,V d,float eps,float tm,Rng&g){Hit h;V up=upAt(P);if(!trace(P,d,eps,3e4,tm,h)){return ambAt(d,up,P,true)*1.2f+(skyOn?V(.05,.04,.03)*powf(clp(dot(d,SUN)),6):V());}Surf s=surf(h,3.2f);V n=h.n;V Q=h.p+h.g*max(.03f,h.t*3e-5f);V df=ambAt(n,up,h.p,false)*.65f;float nl=dot(n,SUN);if(nl>0&&!occ(Q,SUN,.03f,3e4,tm))df+=SUNC*nl;V z;df+=lights(h,h.p,n,d,1,0,z);V r=s.a*df+s.e*(h.k==3?.45f:1.f);float m=max(r.x,max(r.y,r.z));return m>3?r*(3/m):r;}
 static Frag shade(V o,V d,float px,float tm,Rng&g){Hit h;Frag F;V c;float T=1e9;bool ok=trace(o,d,.4f,9e5,tm,h);
@@ -129,8 +130,12 @@ static Frag shade(V o,V d,float px,float tm,Rng&g){Hit h;Frag F;V c;float T=1e9;
   if(h.k==3)F.al=V(.22f);else F.al=V(clp(s.a.x+.30f*clp(s.e.x)),clp(s.a.y+.30f*clp(s.e.y)),clp(s.a.z+.30f*clp(s.e.z)));F.no=h.n;}
  else{c=sky(o,d,px);F.al=V(1);F.no=V(0);}
  // air: every scene says how thick it is and what colour
- {float D=min(T,airFar);float od=0;V in;const int N=airN;float pv=0,Wt=0,pick=-1;float mu=dot(d,SUN),ph=.64f/powf(max(.02f,1.36f-1.2f*mu),1.5f)*.25f;for(int i=0;i<N;i++){float x1=D*powf((i+1)/float(N),2.3f),m=(pv+x1)/2,dx=x1-pv,p0=pv;pv=x1;float den;V col;airAt(o+d*m,den,col);float tr=expf(-od),de=den*dx;in+=col*(tr*(1-expf(-de)))*1.25f;float w=tr*(1-expf(-de));Wt+=w;if(g.u()*Wt<w)pick=mix(p0,x1,g.u());od+=de;}
-  if(pick>0&&Wt>1e-4f&&airSun>0){V Q=o+d*pick;if(!occ(Q,SUN,.1f,3e4,tm))in+=V(.95f,.95f,1.0f)*(Wt*(.030f+.26f*ph)*airSun);}c=c*expf(-od)+in;}
+ {float D=min(T,airFar),A0=0;
+#ifdef AIRRANGE
+  if(airRange(o,d,T,A0,D))
+#endif
+  {float od=0;V in;const int N=airN;float pv=A0,Wt=0,pick=-1;float mu=dot(d,SUN),ph=.64f/powf(max(.02f,1.36f-1.2f*mu),1.5f)*.25f;for(int i=0;i<N;i++){float x1=A0+(D-A0)*powf((i+1)/float(N),A0>0?1.f:2.3f),m=(pv+x1)/2,dx=x1-pv,p0=pv;pv=x1;float den;V col;airAt(o+d*m,den,col);float tr=expf(-od),de=den*dx;in+=col*(tr*(1-expf(-de)))*1.25f;float w=tr*(1-expf(-de));Wt+=w;if(g.u()*Wt<w)pick=mix(p0,x1,g.u());od+=de;}
+  if(pick>0&&Wt>1e-4f&&airSun>0){V Q=o+d*pick;if(!occ(Q,SUN,.1f,3e4,tm))in+=V(.95f,.95f,1.0f)*(Wt*(.030f+.26f*ph)*airSun);}c=c*expf(-od)+in;}}
  for(auto&q:FI)fireball(q,o,d,T,c,g);F.c=c;F.z=T;return F;}
 
 struct Img{int w,h;vector<V>c,gl;vector<float>z,zf,cv;vector<V>al,no;};
@@ -210,7 +215,7 @@ int main(int ac,char**av){string out=av[1];int f0=atoi(av[2]),f1=atoi(av[3]),st=
   {int R=max(1,W/900);vector<float>b(W*H);
 #pragma omp parallel for
    for(int y=0;y<H;y++)for(int x=0;x<W;x++){float s=0,w=0;for(int j=-R;j<=R;j++)for(int i=-R;i<=R;i++){int u=x+i,v=y+j;if(u<0||v<0||u>=W||v>=H)continue;s+=I.cv[v*W+u];w++;}b[y*W+x]=s/w;}I.cv.swap(b);}
-  I.gl.assign(W*H,V());overlay(I,K,X,Y,Z,foc,t,cvel);blur(I.gl,W,H,max(1,W/640));for(size_t q=0;q<I.c.size();q++)I.c[q]+=I.gl[q];
+  I.gl.assign(W*H,V());if(!getenv("NOOVER"))overlay(I,K,X,Y,Z,foc,t,cvel);blur(I.gl,W,H,max(1,W/640));for(size_t q=0;q<I.c.size();q++)I.c[q]+=I.gl[q];
   {int bw=W/2,bh=H/2;vector<V>b(bw*bh);for(int y=0;y<bh;y++)for(int x=0;x<bw;x++){V s=(I.c[2*y*W+2*x]+I.c[2*y*W+2*x+1]+I.c[(2*y+1)*W+2*x]+I.c[(2*y+1)*W+2*x+1])/4;float m=max(s.x,max(s.y,s.z));b[y*bw+x]=s*(clp((m-.55f)/1.2f));}float sc=W/1920.f;auto b1=b,b2=b,b3=b;blur(b1,bw,bh,max(1,int(3*sc+.5f)));blur(b2,bw,bh,max(1,int(13*sc)));blur(b3,bw,bh,max(2,int(48*sc)));
 #pragma omp parallel for
    for(int y=0;y<H;y++)for(int x=0;x<W;x++){float u=min(max((x-.5f)/2,0.f),bw-1.01f),v=min(max((y-.5f)/2,0.f),bh-1.01f);int i=u,j=v;float a=u-i,c=v-j;auto S=[&](vector<V>&q){return mix(mix(q[j*bw+i],q[j*bw+i+1],a),mix(q[(j+1)*bw+i],q[(j+1)*bw+i+1],a),c);};I.c[y*W+x]+=S(b1)*.22f+S(b2)*.16f+S(b3)*.13f;}}

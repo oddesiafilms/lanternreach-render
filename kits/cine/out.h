@@ -58,9 +58,9 @@ static void sceneDyn(float t){SUNC=V(1.9f,1.50f,1.18f)*(curS(t)?.20f:1.f);worldD
 // the city goes dark, outward from the gun
 inline float emK(V p){float q=gT-TBIG;if(q<=0)return 1;float r=len(p-gGO);float x=(q*4200.f-r)/500.f;if(x<=0)return 1;float f=h01(int(p.x/140),int(p.z/140),5);return x>1+f?.03f:(h01(int(gT*24),int(p.x/140),int(p.z/140))<.5f?.9f:.1f);}
 static CamT mkOut(int s){auto to=[](V a,V b){return nrm(b-a);};
- if(s==0){auto sh=[](float t){return smp(S1_[HERO].W,min(t,TB-.05f));};static const Crv la{{132,133,133.8f,134.6f,135.6f},{-.130f,-.130f,-.150f,-.165f,-.150f}},dx{{132,133,134.2f,135.6f},{9,8,-9,-14}},dy{{132,133,134.2f,135.6f},{-4,-5,-6,-2}};
+ if(s==0){auto sh=[](float t){return smp(S1_[HERO].W,min(t,TEND-.05f));};static const Crv la{{132,133,133.8f,134.6f,135.6f},{-.130f,-.130f,-.150f,-.165f,-.150f}},dx{{132,133,134.2f,135.6f},{9,8,-9,-14}},dy{{132,133,134.2f,135.6f},{-4,-5,-6,-2}};
   return craft([=](float t){float s2=O1(t-la(t));return R1.off(s2,dx(t),dy(t));},[=](float t,V c){V h=to(c,sh(t+.09f)),k=to(c,gunW(0,0,1500));return lim(h,nrm(mix(h,k,.50f)),8.f);},{{&S1_[HERO],12.f,[](float){return false;}}},{7.4f,.84f,3.6f,.18f},132.98f);}
- auto sh=[](int i,float t){return smp(S2_[i].W,min(t,TB-.05f));};V P=GCAM;V u0=nrm(V(GCAM.x,0,GCAM.z));
+ auto sh=[](int i,float t){return smp(S2_[i].W,min(t,TEND-.05f));};V P=GCAM;V u0=nrm(V(GCAM.x,0,GCAM.z));
  return craft([=](float t){return P+u0*(16.f*(t-135.37f));},[=](float t,V c){V g=to(c,gunW(0,330,1050)),h=to(c,sh(HERO,t+.05f));return nrm(mix(g,h,.30f*(1-sst(136.6f,137.0f,t))));},{{&S2_[HERO],13.f,[](float){return false;}},{&S2_[G1],15.f,[](float){return false;}}},{4.f,.95f,1.6f,0},135.37f,0);}
 static Cam camera(float t){static bool ok=false;if(!ok){
 #pragma omp critical(camo)

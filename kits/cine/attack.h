@@ -168,7 +168,7 @@ inline float emK(V){return 1;}
 inline V sceneGrade(V c){return c;}
 #ifndef OUTS
 // ================= cameras =================
-static CamT mkCam(int s){vector<Near>nr;for(int i=0;i<NS;i++)nr.push_back({&SM[i],i==HERO?(s==1||s==5?11.f:17.f):27.f,[i](float t){return hid(i,t);}});auto sh=[](int i,float t){return smp(SM[i].W,min(t,TB-.05f));};
+static CamT mkCam(int s){vector<Near>nr;for(int i=0;i<NS;i++)nr.push_back({&SM[i],i==HERO?(s==1||s==5?11.f:17.f):27.f,[i](float t){return hid(i,t);}});auto sh=[](int i,float t){return smp(SM[i].W,min(t,TEND-.05f));};
  auto to=[](V a,V b){return nrm(b-a);};
  if(s==0){static const Crv la{{82,84,85.6f,87,89.2f},{.045f,.045f,.085f,.165f,.235f}},dx{{82,84,85.8f,89},{17,15.5f,11,-4}},dy{{82,84,86,89},{1.5f,2.6f,6.2f,13}};
   return craft([=](float t){return rail(t,la(t),dx(t),dy(t),mix(1.f,.55f,sst(85,88,t)));},[=](float t,V c){V h=to(c,sh(HERO,t+.09f)),g=to(c,chart(V(60,1150,0)).o);return lim(h,nrm(mix(h,g,.40f+.12f*sst(84,86.5f,t))),11);},nr,{5.2f,.85f,2.6f,.22f},84);}
