@@ -229,7 +229,7 @@ static V sky(V o,V d,float px){V c(.0024,.0033,.0070);V wq=d*2.3f+V(5,2,1);V wp(
  planetCol(d,px,c);
  float su=dot(d,SUN);c+=V(1,.92,.78)*(su>.99975f?60.f:0)+V(1,.8,.55)*(powf(max(su,0.f),900)*.9f+powf(max(su,0.f),60)*.05f);
  // thin air: a glowing edge from space, a soft band at the horizon from the ground
- V oc=o-PC;float b=dot(oc,d),ca=sqrtf(max(0.f,dot(oc,oc)-b*b))-R0,k=1;if(b>0){ca=len(oc)-R0;if(ca<-300&&len(o-WPC)<16000)ca=0;float sn=b/len(oc);k=.030f/(sn+.030f);k*=1-.55f*sst(0,.5,sn);}if(ca>-300&&gBrk<=0){V n=nrm(oc-d*min(b,0.f));float g=expf(-max(ca,0.f)/1100)+.30f*expf(-max(ca,0.f)/3800);float hi=sst(2500,20000,alt(o));c+=mix(V(.060,.076,.106)*(.50f+.30f*clp(dot(d,SUN)))+V(.16,.10,.05)*powf(clp(dot(d,SUN)*.5f+.5f),8),V(.13,.165,.22)*(.02f+.42f*powf(clp(dot(n,SUN)*.8f+.42f),1.6f)),hi)*(g*k);}
+ V oc=o-PC;float b=dot(oc,d),ca=sqrtf(max(0.f,dot(oc,oc)-b*b))-R0,k=1;if(b>0){ca=len(oc)-R0;if(ca<-300&&len(o-WPC)<16000){ca=0;k=.02f;}float sn=b/len(oc);k*=.030f/(sn+.030f);k*=1-.55f*sst(0,.5,sn);}if(ca>-300&&gBrk<=0){V n=nrm(oc-d*min(b,0.f));float g=expf(-max(ca,0.f)/1100)+.30f*expf(-max(ca,0.f)/3800);float hi=sst(2500,20000,alt(o));c+=mix(V(.060,.076,.106)*(.50f+.30f*clp(dot(d,SUN)))+V(.16,.10,.05)*powf(clp(dot(d,SUN)*.5f+.5f),8),V(.13,.165,.22)*(.02f+.42f*powf(clp(dot(n,SUN)*.8f+.42f),1.6f)),hi)*(g*k);}
  return c;}
 static V fire(float T){T=clp(T,0,1.6);return V(clp(T*2.4f),clp((T-.20f)*1.15f)*.74f,clp((T-.66f)*1.05f)*.55f)*(T*T*T*11);}
 static vector<Vol>VO;

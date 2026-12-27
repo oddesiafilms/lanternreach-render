@@ -155,7 +155,7 @@ static const Tur TUR[]={{14950,-300,1.f},{14060,330,1.05f},{13450,-400,1.1f},{11
 const int NTUR=12;static float gTH[NTUR];const float TURD=108.58f;const int TURX=3; // this one is taken out by the wingman
 inline Fr turBase(int k){const Tur&T=TUR[k];Fr f=chart(rad(T.r,T.side,gTH[k]));return f;}
 inline V turAim(int k,float t){float F=FT(t);Fr f=turBase(k);V piv=f.o+f.m.y*(150*TUR[k].s);float lg=.30f+.10f*h01(k,5,5);int q=F<98.95f?QD0:QE;const Sim&S=simOf(q==QD0?(F<94.6f?QD0:QD1):QE,k%3==1?G1:HERO);V tg=smq(S.W,S.a,F-lg);V d=nrm(tg-piv);
-  float wake=q==QD0?sst(91.6f+.25f*(k%4),93.9f+.3f*(k%3),F):1;V rest=nrm(f.m.x*cosf(k*2.1f)+f.m.z*sinf(k*2.1f)+f.m.y*.10f);d=nrm(mix(rest,d,wake));if(wake>0&&wake<1&&dot(rest,d)<-.9f)d=nrm(d+f.m.x*.2f);float el=dot(d,f.m.y);if(el<.02f)d=nrm(d+f.m.y*(.02f-el));return d;}
+  float wake=q==QD0?sst(91.2f+.12f*(k%4),94.35f+.1f*(k%3),F):1;d=rotAxis(f.m.y,(k%2?1.f:-1.f)*1.75f*(1-wake))*d;d=nrm(d-f.m.y*(.10f*(1-wake)));float el=dot(d,f.m.y);if(el<.02f)d=nrm(d+f.m.y*(.02f-el));return d;}
 inline M3 turM(int k,float t){Fr f=turBase(k);V d=turAim(k,t);V r=nrm(cross(f.m.y,d));return{r,cross(d,r),d};}
 inline V turTip(int k,int b,float t){Fr f=turBase(k);M3 m=turM(k,t);float s=TUR[k].s;return f.o+f.m.y*(150*s)+m*V((b?1:-1)*34*s,0,330*s);}
 // ---- open space
@@ -163,7 +163,7 @@ V aimDir();
 inline Bas outBas(){static Bas b;static bool ok=false;if(!ok){Bas q=farBas();b=q;ok=true;}return b;}
 inline V homeP(){return cam0()+nrm(cam0()-PC)*2500.f;}
 inline Pose freePose(int q,int i,float F){Pose o;if(q==QI){Bas B=farBas();float s=145.45f+(i==G1?.42f:0)-F;V p=cam0()+B.x*((i==G1?13.f:-6.5f)+5*sinf(F*1.1f+i))+B.y*((i==G1?5.f:-3.4f)+3*sinf(F*.9f+i*2))+B.z*(340.f*s);V f=nrm(B.z*-1.f+B.x*(.02f*cosf(F*1.1f+i))),u=nrm(B.y+B.x*(.25f*sinf(F*1.3f+i*2)));V r=nrm(cross(u,f));o.p=p;o.m={r,cross(f,r),f};o.vel=f*340.f;return o;}
-  V A=aimDir(),X=nrm(cross(V(0,1,0),A)),U=cross(A,X);float s=F-147.4f;V p=homeP()+A*(15.f*s+4.5f*s*s)+(i==G1?X*(17.f+1.4f*sinf(F*.9f))+U*(2.6f+.9f*sinf(F*.8f+1))-A*13.f:X*(-6.f+.8f*sinf(F*.7f))+U*(-1.2f+.7f*sinf(F*.75f)));float rl=(i==G1?-.10f:.07f)+.05f*sinf(F*.8f+i)+(i==HERO?.9f*sst(149.0f,150.6f,F)*0:0);V f=nrm(A+X*.02f*cosf(F+i)),u0=U*cosf(rl)+X*sinf(rl);V r=nrm(cross(u0,f));o.p=p;o.m={r,cross(f,r),f};o.vel=A*300.f;return o;}
+  V A=aimDir(),X=nrm(cross(V(0,1,0),A)),U=cross(A,X);float s=F-147.4f;V p=homeP()+A*(5.f+13.f*s+4.0f*s*s)+(i==G1?X*(10.2f+1.2f*sinf(F*.9f))+U*(3.0f+.8f*sinf(F*.8f+1))+A*9.f:X*(-4.6f+.8f*sinf(F*.7f))+U*(-1.2f+.7f*sinf(F*.75f)));float rl=(i==G1?-.10f:.07f)+.05f*sinf(F*.8f+i)+(i==HERO?.9f*sst(149.0f,150.6f,F)*0:0);V f=nrm(A+X*.02f*cosf(F+i)),u0=U*cosf(rl)+X*sinf(rl);V r=nrm(cross(u0,f));o.p=p;o.m={r,cross(f,r),f};o.vel=A*300.f;return o;}
 // ---- cameras
 inline V aP(int i,float F){return actPose(i,F-5.3f).p;}
 inline V aS(int i,float F,float w){V s;for(int k=-4;k<=4;k++)s+=aP(i,F+w*k/4.f);return s/9.f;}
@@ -181,8 +181,8 @@ inline Cam actCam(float t){float F=FT(t);int k=curS(F);const Shd&S=SHD[k];float 
  case 5:{AF q=aF(HERO,F-.035f,.17f);p=inF(q,mix(-7.5f,8.f,sst(.1f,.9f,u)),6.2f,-25);look(P(E2)*.52f+P(HERO)*.48f);c.fov=54;break;}
  case 6:{fixd=F>65.88f;float Fq=66.62f,xq=max(0.f,F-Fq);AF q=aF(HERO,Fq,.3f);q.o+=q.T*(265*xq*xq/(xq+.16f));AF e=aF(E2,F,.3f);V pf=inF(q,-9.5f,-6.5f,0);V pt=inF(e,9,5,46);float w=sst(65.55f,66.15f,F);p=mix(pt,pf,w);V a=mix(P(E2)*.6f+P(HERO)*.4f,P(HERO),sst(65.8f,66.05f,F));look(a);c.fov=mix(50.f,56.f,w);pass(HERO);shk+=1.1f*expf(-max(F-65.88f,0.f)*3.5f)*(F>65.88f);break;}
  case 7:{AF q=aF(G2,F-.03f,.28f);float w=sst(68.9f,70.4f,F);p=inF(q,mix(-19.f,-24.f,u),mix(5.f,9.f,u),mix(24.f,2.f,w));look(P(G2)*mix(.86f,.97f,w)+P(E3)*mix(.14f,.03f,w)-q.T*2.f);c.fov=52;shk=.8f*expf(-max(F-68.72f,0.f)*4)*(F>68.72f);break;}
- case 8:{AF q=aF(E3,F,.24f);float w=sst(71.95f,72.5f,F);p=inF(q,mix(-12.f,-8.f,u),mix(5.f,7.f,u),mix(30.f,38.f,u));V g=P(G1);look(mix(P(E3)*.55f+g*.45f,g,w));c.fov=56;shk=1.2f*expf(-max(F-71.95f,0.f)*3.5f)*(F>71.95f);pass(G1);break;}
- case 9:{AF q=aF(HERO,F,.26f);p=inF(q,mix(14.f,-10.f,u),mix(8.f,4.f,u),mix(30.f,26.f,u));look(P(HERO)*.74f+P(E4)*.15f+P(E5)*.11f);c.fov=55;break;}
+ case 8:{AF q=aF(E3,F,.24f);float w=sst(71.95f,72.5f,F);p=inF(q,mix(-12.f,-8.f,u),mix(5.f,7.f,u),mix(30.f,38.f,u));V g=P(G1);d=nrm(mix(nrm(P(E3)-p)*.62f+nrm(g-p)*.38f,nrm(g-p),w));c.fov=56;shk=1.2f*expf(-max(F-71.95f,0.f)*3.5f)*(F>71.95f);pass(G1);break;}
+ case 9:{AF q=aF(HERO,F,.26f);p=inF(q,mix(14.f,-10.f,u),mix(8.f,4.f,u),mix(30.f,26.f,u));d=nrm(nrm(P(HERO)-p)*.66f+nrm((P(E4)+P(E5))*.5f-p)*.34f);c.fov=55;break;}
  case 10:{AF q=aF(E5,F-.05f,.17f);p=inF(q,-7.f,6.8f,-21);look(P(HERO)*.55f+P(E4)*.25f+P(E5)*.2f+q.T*10.f);c.fov=mix(56.f,46.f,u);break;}
  case 11:{ // the camera stays with him: he stands on the brakes, the two behind him cannot, and rush past on both sides
    AF q=aF(HERO,F,.30f);p=inF(q,mix(7.5f,-3.5f,sst(.0f,1.f,u)),mix(2.2f,4.0f,u),mix(24.f,21.f,u));look(mix(P(HERO)*.85f+(P(E4)+P(E5))*.075f,P(HERO),sst(78.45f,78.7f,F)));c.fov=mix(52.f,60.f,sst(78.05f,78.6f,F));pass(E4);pass(E5);shk*=1.5f;break;}
@@ -190,7 +190,7 @@ inline Cam actCam(float t){float F=FT(t);int k=curS(F);const Shd&S=SHD[k];float 
  case 13:{AF q=aF(F<83.36f?E5:HERO,F,.26f);float w=sst(83.36f,83.7f,F);AF e=aF(HERO,F,.26f);V a=inF(aF(E5,min(F,83.36f),.26f),mix(-10.f,9.f,u),mix(6.f,3.f,u),32)+q.T*(max(0.f,F-83.36f)*300);p=a;look(mix(P(E5)*.55f+P(HERO)*.45f,P(HERO),w));(void)e;c.fov=54;shk=1.5f*expf(-max(F-83.36f,0.f)*2.4f)*(F>83.36f);pass(HERO);break;}
  case 14:{p=chart(rad(23200-420*s,-3300+620*s,5900-330*s)).o;V g=gCO+gCM*V(0,0,3500);d=nrm(g-p);d=nrm(d+nrm(p-PC)*.02f);c.fov=mix(50.f,45.f,u);hh=.35f;break;}
  case 15:{p=gCO+gCM*V(mix(-6500.f,-5600.f,u),mix(6900.f,6300.f,u),mix(-6800.f,-4700.f,u));d=nrm(gCO+gCM*V(-300,900,9000)-p);d=nrm(mix(d,gCM.z,.42f));c.fov=58;hh=.3f;break;}
- case 16:{Fr f=turBase(1);V a=chart(rad(TUR[1].r-430,TUR[1].side+330-30*u,gTH[1]+95+16*u)).o;p=a;V piv=f.o+f.m.y*165.f;d=nrm(piv-p);d=nrm(d+nrm(p-PC)*.02f);c.fov=mix(52.f,46.f,u);hh=.5f;break;}
+ case 16:{Fr f=turBase(1);V a=chart(rad(TUR[1].r+455-25*u,TUR[1].side-215+20*u,gTH[1]+88+10*u)).o;p=a;V piv=f.o+f.m.y*165.f;d=nrm(piv-p);d=nrm(d+nrm(p-PC)*.02f);c.fov=mix(52.f,46.f,u);hh=.5f;break;}
  case 17:{AF q=aF(HERO,F-.02f,.35f);p=inF(q,mix(-23.f,-16.f,u),mix(2.2f,4.6f,u),mix(25.f,16.f,u));look(P(HERO)*.66f+P(G1)*.34f-q.U*1.2f);c.fov=mix(52.f,48.f,u);hh=.7f;break;}
  case 18:{Fr f=turBase(0);p=chart(rad(TUR[0].r-300,TUR[0].side-190,gTH[0]+255)).o;V a=P(HERO)*.7f+P(G1)*.3f;V piv=f.o+f.m.y*200.f;float w=sst(100.2f,101.8f,F);d=nrm(mix(nrm(piv-p)*.45f+nrm(a-p)*.55f,nrm(a-p),w));c.fov=mix(56.f,50.f,u);shk=.35f;break;}
  case 19:{AF q=aF(HERO,F-.05f,.24f);float w=sst(.35f,.8f,u);p=inF(q,mix(-14.f,12.f,sst(.1f,.8f,u)),mix(8.f,6.f,u),mix(-30.f,-26.f,u));V a=q.o+q.T*70.f;look(P(HERO)*.5f+a*.5f);(void)w;c.fov=60;shk=.12f;break;}
