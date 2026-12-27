@@ -1,0 +1,38 @@
+#pragma once
+// ================= the outside of the great gun: stepped armour sleeves, four claws round the muzzle, and the fortress that carries it =================
+struct GunB{Mesh&m;Rng g;float b=.17f;V col(float k){float a=b*k*g.r(.80f,1.20f),c=g.r(-.05f,.05f);return V(a*(1+c*.5f),a,a*(1.03f-c));}
+ // a curved armour sleeve; a in radians, s along the barrel
+ void sleeve(float a0,float a1,float s0,float s1,float ra,float rb,float th){auto P=[&](float a,float s,float o){float r=mix(ra,rb,(s-s0)/(s1-s0))+o;return V(cosf(a)*r,sinf(a)*r,s);};int nA=max(3,int((a1-a0)*ra/620)),nS=max(3,int((s1-s0)/760));
+  auto cell=[&](float u0,float u1,float v0,float v1,float lo,float hi,float in,V c,int k){V p[8];float da=in/ra;for(int i=0;i<8;i++){bool x=(i&3)==1||(i&3)==2,y=(i&3)>=2,z=i>=4;float n=y?1:0;p[i]=P(x?u1-n*da:u0+n*da,z?v1-n*in:v0+n*in,y?hi:lo);}m.hexa(p,c,k,true);};
+  for(int i=0;i<nA;i++)for(int j=0;j<nS;j++)cell(mix(a0,a1,i/(float)nA),mix(a0,a1,(i+1)/(float)nA),mix(s0,s1,j/(float)nS),mix(s0,s1,(j+1)/(float)nS),0,th,0,col(.55f),2);
+  // plates of mixed size on top
+  for(int i=0;i<nA;i++)for(int j=0;j<nS;){int w=1+(g.u()<.45f)+(g.u()<.2f);w=min(w,nS-j);float e=.018f;float h=th+30+floorf(g.u()*4)*26;if(g.u()>.05f){cell(mix(a0,a1,(i+e)/nA),mix(a0,a1,(i+1-e)/nA),mix(s0,s1,(j+e)/nS),mix(s0,s1,(j+w-e)/nS),th-4,h,18,col(1.f),2);
+     for(int q=0;q<9*w;q++){float x=8+75*powf(g.u(),2.7f),u=mix(a0,a1,(i+g.r(.12f,.88f))/nA),v=mix(s0,s1,(j+g.r(.08f*w,.92f*w))/nS),da=x*g.r(.35f,1)/ra,dv=x*g.r(.4f,1.5f);cell(u-da,u+da,v-dv,v+dv,h-3,h+x*g.r(.15f,.8f),0,col(g.r(.65f,1.3f)),g.u()<.4f?1:2);}}j+=w;}
+  // heavy lips at both ends, and ribs down the long edges
+  for(int e=0;e<2;e++){float v=e?s1-190:s0;for(int i=0;i<nA*2;i++)cell(mix(a0,a1,i/(nA*2.f))-.0005f,mix(a0,a1,(i+1)/(nA*2.f)),v,v+190,-60,th+190,40,col(.8f),2);}
+  for(int e=0;e<2;e++){float u=e?a1:a0,da=70/ra;for(int j=0;j<nS*2;j++){float v0=mix(s0,s1,j/(nS*2.f)),v1=mix(s0,s1,(j+.86f)/(nS*2.f));cell(u-da,u+da,v0,v1,-90,th+80,14,col(.7f),1);}V p0=P(u+(e?.012f:-.012f),(s0+s1)/2,th*.35f);(void)p0;for(int j=0;j<nS;j++){float v0=mix(s0,s1,(j+.15f)/nS),v1=mix(s0,s1,(j+.85f)/nS),w=u+(e?1:-1)*(da+.004f);V q0=P(w,v0,th*.45f),q1=P(w,v1,th*.45f);m.cyl(q0,q1,16,16,6,V(1,1,1),3);}}}
+ // one claw: a tapered blade that swells past the muzzle and closes in at the tip
+ void claw(float a,float s0,float s1){const int N=16;V d(cosf(a),sinf(a),0),u(-sinf(a),cosf(a),0);static const Crv R{{0,.12f,.45f,.66f,.84f,1},{2300,2560,2560,2960,2700,1850}},W{{0,.12f,.45f,.70f,.90f,1},{430,680,640,560,330,90}},H{{0,.12f,.45f,.70f,.90f,1},{260,520,560,640,420,120}};auto P=[&](float t,float x,float y){return d*(R(t)+y*H(t))+u*(x*W(t))+V(0,0,mix(s0,s1,t));};
+  for(int i=0;i<N;i++){float t0=i/(float)N,t1=(i+.94f)/N;for(int h=-1;h<=1;h+=2){V p[8]={P(t0,h*.06f,-1),P(t0,h*1.f,-.55f),P(t0,h*.92f,.35f),P(t0,h*.06f,1),P(t1,h*.06f,-1),P(t1,h*1.f,-.55f),P(t1,h*.92f,.35f),P(t1,h*.06f,1)};m.hexa(p,col(1.f),2,true);}
+   {V p[8]={P(t0,-.5f,-.8f),P(t0,.5f,-.8f),P(t0,.5f,.7f),P(t0,-.5f,.7f),P((i+1)/(float)N,-.5f,-.8f),P((i+1)/(float)N,.5f,-.8f),P((i+1)/(float)N,.5f,.7f),P((i+1)/(float)N,-.5f,.7f)};m.hexa(p,V(.06f),2,true);}
+   // light along the inner edge
+   {V p[8]={P(t0,-.10f,-1.10f),P(t0,.10f,-1.10f),P(t0,.10f,-.95f),P(t0,-.10f,-.95f),P(t1,-.10f,-1.10f),P(t1,.10f,-1.10f),P(t1,.10f,-.95f),P(t1,-.10f,-.95f)};if(i>1)m.hexa(p,V(1,1,1),3,true);}
+   for(int q=0;q<34;q++){float t=mix(t0,t1,g.u()),x=(g.u()<.5f?-1:1)*g.r(.2f,.95f),y=mix(1.f,.35f,fabsf(x));float e=10+80*powf(g.u(),2.5f)*(W(t)/680+.1f);V c=P(t,x,y);m.box(c,{e*g.r(.3f,1),e*g.r(.3f,1),e*g.r(.5f,1.8f)},col(g.r(.65f,1.25f)),g.u()<.4f?1:2,true);}}
+  }};
+static void gunOuter(Mesh&m){GunB G{m,Rng(611)};const float q=PI/4;for(int i=0;i<8;i++)G.sleeve(i*q+.050f,(i+1)*q-.050f,-2600,5300,3750,3250,300);for(int i=0;i<4;i++)G.sleeve(i*2*q+.20f,(i+1)*2*q-.20f,5750,12600,2780,2520,230);for(int i=0;i<4;i++)G.claw(q+i*2*q,12300,MUZ+6200);
+ // collars where the sleeves step down
+ for(float s:{5520.f,12500.f}){float r=s<6000?3050:2420;for(int i=0;i<64;i++){float a=2*PI*i/64,b=2*PI*(i+.9f)/64;V p[8];for(int k=0;k<8;k++){bool x=(k&3)==1||(k&3)==2,y=(k&3)>=2,z=k>=4;float an=x?b:a,rr=r+(y?230.f:-160.f);p[k]=V(cosf(an)*rr,sinf(an)*rr,s+(z?170.f:-170.f));}m.hexa(p,G.col(.7f),1,true);}}}
+// the fortress, in ground coordinates round WPN: x right, y up, z forward
+static void gunFort(Mesh&m){GunB G{m,Rng(733)};Rng&g=G.g;auto tier=[&](V c,V h,float top,int k){m.frusY(c,h,c+V(0,top,0),V(h.x*.86f,0,h.z*.90f),G.col(1.f),k);};auto dress=[&](V c,V h,float top,int n){for(int i=0;i<n;i++){float e=14+130*powf(g.u(),2.6f);int f=g.i(5);float t=g.r(.03f,.95f),sx=h.x*mix(1.f,.86f,t),sz=h.z*mix(1.f,.90f,t);V q=f==0?V(sx,t*top,g.r(-.92f,.92f)*sz):f==1?V(-sx,t*top,g.r(-.92f,.92f)*sz):f==2?V(g.r(-.92f,.92f)*sx,t*top,sz):f==3?V(g.r(-.92f,.92f)*sx,t*top,-sz):V(g.r(-.8f,.8f)*h.x,top,g.r(-.85f,.85f)*h.z);m.box(c+q,{e*g.r(.3f,1),e*g.r(.3f,1.6f),e*g.r(.4f,1.4f)},G.col(g.r(.6f,1.25f)),g.u()<.55f?1:2,true);}
+   for(int i=0;i<int(h.z/420);i++)for(int s=-1;s<=1;s+=2){float z=mix(-h.z,h.z,(i+.5f)/int(h.z/420))*.9f;m.box(c+V(s*h.x*.93f,top*.42f,z),{70,top*.40f,95},G.col(.8f),1,true);}
+   for(int s=-1;s<=1;s+=2)if(g.u()<.8f)m.box(c+V(s*(h.x*.94f+8),top*g.r(.55f,.8f),0),{8,9,h.z*g.r(.4f,.8f)},V(1,.58f,.24f)*g.r(.5f,1.f),3,true);};
+ for(int s=-1;s<=1;s+=2){ // cheeks that hold the pivot
+  const float H[5]={1500,1450,1300,1050,800};float y=-500;for(int k=0;k<5;k++){V c(s*(6100.f-k*330),y,1700.f+k*230),h(2000.f-k*270,0,5200.f-k*760);tier(c,h,H[k],k&1?1:2);dress(c,h,H[k],230-k*30);m.box(c+V(0,H[k],0),{h.x*.90f,38,h.z*.93f},G.col(.6f),2,true);y+=H[k];}
+  // pivot drum
+  V p=V(s*3500.f,2300+.565f*3000,.825f*3000);m.cyl(p,p+V(s*1900.f,0,0),1500,1380,64,G.col(1.f),2);m.cyl(p+V(s*1900.f,0,0),p+V(s*2100.f,0,0),1150,1050,64,G.col(.7f),2);for(int i=0;i<12;i++){float a=i*PI/6;m.cyl(p+V(s*1880.f,cosf(a)*1240,sinf(a)*1240),p+V(s*2020.f,cosf(a)*1240,sinf(a)*1240),110,110,16,G.col(.8f),8);}
+  // great struts under the barrel
+  for(int k=0;k<2;k++){float ss=k?11200:7600;V top(s*(k?1500.f:1700.f),2300+.565f*ss-(k?1900.f:2200.f),.825f*ss+300),bot(s*(k?3400.f:4100.f),-400-(k?760.f:420.f),.825f*ss+(k?3300.f:2300.f));m.frusY(bot,V(900,0,1000),top,V(330,0,420),G.col(.95f),2);for(int i=0;i<90;i++){float t=g.u(),e=14+80*powf(g.u(),2.4f);V c=mix(bot,top,t),h=mix(V(900,0,1000),V(330,0,420),t);int f=g.i(4);c=c+(f<2?V((f?1:-1)*h.x,0,g.r(-.9f,.9f)*h.z):V(g.r(-.9f,.9f)*h.x,0,(f==2?1:-1)*h.z));m.box(c,{e*g.r(.3f,1),e*g.r(.4f,1.5f),e*g.r(.3f,1)},G.col(g.r(.6f,1.2f)),g.u()<.5f?1:2,true);}m.cyl(bot+V(0,900,0),top+V(0,-500,300),130,130,20,G.col(.7f),8);}}
+ // stepped apron that spreads the load into the hull
+ for(int k=0;k<4;k++){float R=11200-k*1650,h=520+k*430;int N=26-k*3;for(int i=0;i<N;i++){float a=2*PI*(i+.5f)/N;V d(cosf(a),0,sinf(a));if(d.z>.80f)continue;float w=2*PI*R/N*.46f,hh=h*g.r(.85f,1.15f);V c=d*R+V(0,-700,300),u(-d.z,0,d.x);c.y-=(c.x*c.x+c.z*c.z)/(2*R0);V p[8];for(int q=0;q<8;q++){bool x=(q&3)==1||(q&3)==2,y=(q&3)>=2,z=q>=4;float t=y?.90f:1.f;p[q]=c+u*((x?1:-1)*w*t)+d*((z?1:-1)*820.f*t)+V(0,y?hh+700:0,0);}m.hexa(p,G.col(.95f),2,true);for(int q=0;q<26;q++){float e=14+110*powf(g.u(),2.5f);m.box(c+u*(g.r(-.8f,.8f)*w)+d*g.r(-680,680)+V(0,hh+700,0),{e*g.r(.4f,1),e*g.r(.2f,.9f),e*g.r(.4f,1)},G.col(g.r(.65f,1.25f)),g.u()<.5f?1:2);}}}
+ // power lines feeding the breech from the city
+ for(int i=0;i<22;i++){float a=PI*(.60f+.80f*(i+.5f)/22)+PI/2;V d(cosf(a),0,sinf(a));float L=g.r(9000,13500),r=g.r(60,130);V p0=d*3300.f+V(0,g.r(700,1500),-1400),p1=d*L+V(0,-60-L*L/(2*R0),-1400);m.cyl(p0,p1,r,r,16,G.col(.8f),8);V l=V(0,r+6,0);m.cyl(p0+l,p1+l,14,14,6,V(1,1,1),3);}}
