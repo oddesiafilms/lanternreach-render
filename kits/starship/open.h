@@ -29,13 +29,13 @@ inline Cam openCam(float t){OF q=oframe(t);float w=t+TS,s=aheadH(t);Cam c;float 
   // wide: the whole ship on the left, its target on the right, the gun between them
   V d0=nrm(pc*.57f+bp*.50f),r0=nrm(bp-d0*dot(bp,d0));V u0=nrm(cross(d0,r0));
   // dive: along the path, with the gun and the planet in the upper half
-  V gun=nrm(canP(0,0,14000)-p),ah=nrm(oframe(t+1.6f).o-p);V hd=nrm(q.o+q.T*20.f-p),a2=nrm(oframe(t+.75f).o-p);V d1=nrm(mix(ah,gun,.50f)*1.f+bp*.10f);
-  static const Crv gw{{0,12,15.5f,18,20,25,29.5f,31.5f,33.5f,44},{.46f,.46f,.44f,.30f,.17f,.15f,.18f,.40f,.30f,.30f}},pw{{0,13,18,20,29,31,44},{0,0,.30f,.42f,.42f,.12f,0}};
+  V gun=nrm(canP(0,0,14000)-p),ah=nrm(oframe(t+1.6f).o-p);V hd=nrm(q.o+q.T*20.f-p),a2=nrm(oframe(t+.75f).o-p);V d1=nrm(mix(ah,gun,.52f)*1.f+bp*.24f);
+  static const Crv gw{{0,12,15.5f,18,20,25,29.5f,31.5f,33.5f,44},{.60f,.60f,.50f,.30f,.17f,.15f,.18f,.40f,.30f,.30f}},pw{{0,13,18,20,29,31,44},{0,0,.30f,.42f,.42f,.12f,0}};
   V d2=nrm(mix(nrm(mix(hd,a2,pw(w))),gun,gw(w)));d1=nrm(mix(d1,d2,sst(10.5f,14.f,w)));V u1=nrm(p-PC);u1=nrm(u1-d1*dot(u1,d1));{V r1=cross(u1,d1);float b=q.bank*.38f;u1=nrm(u1*cosf(b)+r1*sinf(b));}
   float k=sst(5.2f,10.8f,w);V d=nrm(mix(d0,d1,k)),u=nrm(mix(u0,u1,sst(5.8f,11.5f,w)));
   // side: swing round the leader to look back at what is behind him
   float k2=sst(32.8f,35.0f,w);if(k2>0){Pose h=openPose(HERO,t);V dh=nrm(h.p-p);d=nrm(mix(d,dh,k2));u=nrm(mix(u,nrm(p-PC),k2));}
-  static const Crv fv{{0,5.5f,11,17,19.5f,29,32,35.2f,44},{71,71,61,60,64,64,58,52,52}};c.fov=fv(w);float k3=sst(37.6f,38.9f,w);
+  static const Crv fv{{0,5.5f,9,13,17,19.5f,29,32,35.2f,44},{71,71,70,66,62,64,64,58,52,52}};c.fov=fv(w);float k3=sst(37.6f,38.9f,w);
   if(k3>0){Cam f=flyCam(max(t,FT0+.05f));c.p=mix(c.p,f.p,k3);d=nrm(mix(d,nrm(f.look-f.p),k3));u=nrm(mix(u,f.up,k3));c.fov=mix(c.fov,f.fov,k3);}
   {V r=nrm(cross(u,d)),y=cross(d,r);float a=(1-k3)*mix(.35f,1.f,sst(5,8,w))*(1+.7f*sst(18,21,w)*(1-sst(30,32,w)));d=nrm(d+(r*(.0040f*n1(t*1.1f,41)+.0016f*n1(t*4.1f,42)+.0008f*n1(t*11.f,46))+y*(.0036f*n1(t*1.0f,43)+.0016f*n1(t*4.6f,44)+.0008f*n1(t*12.f,47)))*a);u=nrm(y+r*(.010f*n1(t*.9f,45)*a));}
   c.look=c.p+d*100;c.up=u;return c;}
