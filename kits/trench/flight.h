@@ -48,6 +48,7 @@ inline Pose pose(int i,float t){const Sim&S=sim(i);Pose o;o.p=smp(S.W,t);o.vel=(
   V F=nrm(fw*cosf(pi)+up*sinf(pi)),U=nrm(cross(F,rt));V U2=U*cosf(bk)-rt*sinf(bk);float w=sst(19.94f,20.10f,t);F=nrm(mix(o.m.z,F,w));U2=mix(o.m.y,U2,w);V R=nrm(cross(U2,F));o.m={R,cross(F,R),F};}
  return o;}
 inline float thr(int i,float t){return smf(sim(i).TH,t);}inline bool gone(int i,float t){return i==E1&&t>=KILL;}
+inline bool hid(int i,float t){return gone(i,t)||(i==E3&&t>19.7f);} // he has fallen back by then
 // ================= cameras =================
 struct Cam{V p,look,up;float fov;};
 static V wreck(float q){static Pose p=pose(E1,KILL-.01f);Fr f=chart(sim(E1).A[int((KILL-TA)*FHZ)]);V v=p.vel*.84f+f.m.y*34.f+f.m.x*5.f;float s=(1-expf(-q*.42f))/.42f;return p.p+v*s-f.m.y*(30.f*q*q);}
