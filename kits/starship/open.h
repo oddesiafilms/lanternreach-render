@@ -15,7 +15,7 @@ inline OF oframe(float t){float h=.05f;V a=heroB(t-h),b=heroB(t),c=heroB(t+h);OF
 // ---- part 1, seconds 0 to 12: the big ship alone in the frame; the camera falls toward it; small ships cross and go ahead
 inline V camFar(float s){static const Crv y{{0,4,6.5f,8,9.4f,10.6f,11.7f,12.9f,14.1f,15.4f,17},{412000,391000,342000,268000,146000,66000,27500,10300,4300,2350,1350}},z{{0,7.5f,9.4f,10.6f,11.7f,12.9f,14.1f,15.4f,17},{-52400,-52300,-51200,-47200,-39500,-29500,-21800,-16800,-13500}},x{{0,7.5f,9.4f,10.6f,11.7f,12.9f,14.1f,15.4f,17},{-2600,-2700,-3500,-5000,-6300,-6500,-5600,-4100,-3250}};V a;float w=0;for(int k=-6;k<=6;k++){float q=1-k*k/49.f,u=s+k*.075f;a+=V(x(u),logf(y(u)),z(u))*q;w+=q;}a=a/w;return chart(V(a.x,expf(a.y),a.z)).o;}
 struct Bas{V x,y,z;};
-inline V cam0(){static V p;static bool ok=false;if(!ok){p=camFar(0);ok=true;}return p;}
+inline V cam0(){static V p;static bool ok=false;if(!ok){p=chart(V(27000,412000,-3000)).o;ok=true;}return p;}
 // the gun points to the right of the frame, a little up
 inline Bas farBas(){static Bas b;static bool ok=false;if(!ok){V p=cam0(),z=nrm(PC-p),g=nrm(canP(0,0,18000)-PC);V x=nrm(g-z*dot(g,z)),y=cross(z,x);float a=-.20f;b={x*cosf(a)+y*sinf(a),y*cosf(a)-x*sinf(a),z};ok=true;}return b;}
 struct Run{float tp,x,y,v,ph;};

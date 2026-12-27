@@ -5,6 +5,10 @@ static vector<Slab>SLB;static vector<int>SGR[48*96];
 const float SCX=3950,SCZ=2*PI*R0/96;const V STERN(0,-60000,-60000);const float ENGR=22500;
 inline float czz(float x){return max(.06f,cosf(x/R0));}
 inline int sgi(float x,float z){int i=floorf(x/SCX+24),j=floorf(z/SCZ+48);i=min(max(i,0),47);j=((j%96)+96)%96;return i*96+j;}
+const float PITX=WPN.x,PITZ=WPN.z,RINGO=17500;
+// big open cuts in the armour, where the framework underneath shows; x across, z along
+struct Cut{float x0,x1,z0,z1;int id;};
+static const vector<Cut>&cuts(){static const vector<Cut>c={{9500,13500,-41000,-14500,1},{13500,18800,-25000,-17500,2},{46000,50500,-34000,7000,3},{50500,58000,-7000,3000,4},{24000,37500,-37500,-33500,5},{27500,32500,29000,52000,6},{-27500,-23500,-43000,-15500,7},{37500,41500,-37500,-22000,8}};return c;}
 static void layoutHull(){if(SLB.size())return;Rng g(2024);int id=1;
  auto onStern=[&](float x,float z,float m){V p=chart(V(x,0,z)).o-PC;float c=-p.z/len(p);return c>0&&acosf(clp(c,-1,1))*R0<ENGR+m;};
  auto R=[&](auto&self,float x0,float x1,float z0,float z1,int d,float H)->void{float cz=czz((x0+x1)/2),w=x1-x0,l=(z1-z0)*cz;float xm0=(x0+x1)/2,zm0=(z0+z1)/2;bool ou=fabsf(xm0)>16500||zm0<-21000||zm0>40000;float lim=ou?g.r(8000,17000):g.r(3300,8600);if(fabsf(x0+x1)<4600&&max(fabsf(x0),fabsf(x1))<2300)lim*=.55f;float r=g.u();
@@ -19,6 +23,10 @@ static void layoutHull(){if(SLB.size())return;Rng g(2024);int id=1;
      if(fabsf(a)<3000||fabsf(e)<3000){bool mid=a<0&&e>0;float lo=mid?-3000:-3600,hi=33500;if(z0<hi&&z1>lo){if(z0<lo&&(lo-z0)*cz>2200)R(R,a,e,z0,lo,1,b.h);if(z1>hi&&(z1-hi)*cz>2200)R(R,a,e,hi,z1,1,b.h);z0=max(z0,c+w);continue;}}
      float j1=g.u()<.5f?g.r(0,900):0,j2=g.u()<.4f?g.r(0,800):0;bool fo=b.a>16000||b.b<-14000||(z0+z1)/2<-21000;float hh=b.h*(b.h>300&&g.u()<(fo?.07f:.22f)?g.r(1.25,1.75):g.r(.75,1.15));R(R,a+j1,e-j2,z0,z1,0,hh);}
    z0=max(z0,c+w);}}
+ // room for the pit with its ring of plates, and for the open cuts: slabs that reach into them are cut smaller, and what is left inside goes
+ {vector<Slab>o;Rng q(515);auto hit=[&](const Slab&s){float cz=czz((s.x0+s.x1)/2),dx=clp(PITX,s.x0,s.x1)-PITX,dz=(clp(PITZ,s.z0,s.z1)-PITZ)*cz;if(hypotf(dx,dz)<RINGO+160)return true;for(auto&c:cuts())if(s.x1>c.x0-90&&s.x0<c.x1+90&&s.z1>c.z0-90/cz&&s.z0<c.z1+90/cz)return true;return false;};
+  auto rec=[&](auto&self,Slab s,int d)->void{if(!hit(s)){o.push_back(s);return;}float cz=czz((s.x0+s.x1)/2),w=s.x1-s.x0,l=(s.z1-s.z0)*cz;if(max(w,l)<1500||d>6)return;float k=.42f+.16f*q.u(),gp=d<2?60:44;Slab a=s,b=s;if(w>l){float c=mix(s.x0,s.x1,k);a.x1=c-gp/2;b.x0=c+gp/2;}else{float c=mix(s.z0,s.z1,k);a.z1=c-gp/2/cz;b.z0=c+gp/2/cz;}b.id=id++;self(self,a,d+1);self(self,b,d+1);};
+  for(auto&s:SLB)rec(rec,s,0);SLB.swap(o);}
  for(size_t i=0;i<SLB.size();i++){auto&s=SLB[i];set<int>q;for(float x=s.x0;;x=min(x+1500.f,s.x1)){for(float z=s.z0;;z=min(z+2500.f,s.z1)){q.insert(sgi(x,z));if(z>=s.z1)break;}if(x>=s.x1)break;}for(int k:q)SGR[k].push_back(i);}
  fprintf(stderr,"armour slabs %zu\n",SLB.size());}
 inline const Slab*slabAt(float x,float z,float m){if(z>PI*R0)z-=2*PI*R0;if(z<-PI*R0)z+=2*PI*R0;for(int i:SGR[sgi(x,z)]){auto&s=SLB[i];float cz=czz(x);if(x>s.x0+m&&x<s.x1-m&&(z-s.z0)*cz>m&&(s.z1-z)*cz>m)return &s;}return nullptr;}
@@ -57,11 +65,34 @@ static void slabMesh(Mesh&m,const Slab&s){Rng g(s.id*7919+13);float xm=(s.x0+s.x
  // heavy turrets
  if(s.det>.5f&&g.u()<.34f&&!(fabsf(xm)<2300&&zm>-6500&&zm<2000)){int nt=1+g.i(3);for(int i=0;i<nt;i++){float u=g.r(-.7,.7)*W,v=g.r(-.7,.7)*L;if(!cut({{u-1,v-1},{u+1,v-1},{u+1,v+1}}).size())continue;Mesh t;float a=g.r(0,6.28f),k=g.r(.7,1.25);V d(cosf(a),0,sinf(a)),r(-d.z,0,d.x);float y0=60;t.cyl({0,-60,0},{0,y0+60,0},210*k,190*k,36,V(base),2);t.cyl({0,y0+60,0},{0,y0+84,0},160*k,160*k,36,V(base*.6f),2);V p[8];for(int q=0;q<8;q++){int x=(q&3)==1||(q&3)==2,y=(q&3)>=2,z=q>=4;p[q]=r*((x?1:-1)*(y?92.f:135.f)*k)+d*((z?(y?70.f:150.f):(y?-130.f:-165.f))*k)+V(0,y0+(y?190*k:84),0);}t.hexa(p,V(base*1.1f),2,true);for(int e=-1;e<=1;e+=2){V b=r*(e*44.f*k)+V(0,y0+128*k,0);t.cyl(b+d*(90*k),b+d*(560*k)+V(0,40*k,0),21*k,15*k,20,V(base*.7f),8);t.cyl(b+d*(300*k)+V(0,18*k,0),b+d*(350*k)+V(0,22*k,0),27*k,27*k,20,V(base*.8f),8);}addMesh(m,t,chart(V(xm+u,dk,zm+v/cz)));}}
  // command towers
- bool cit=(xm>-30000&&xm<-14000&&zm>-3000&&zm<17000)||(xm>29000&&xm<41000&&zm>2000&&zm<22000)||(xm>-54000&&xm<-40000&&zm>-30000&&zm<-8000);
+ bool cit=max(w,l)>1500&&((xm>-30000&&xm<-14000&&zm>-3000&&zm<17000)||(xm>29000&&xm<41000&&zm>2000&&zm<22000)||(xm>-54000&&xm<-40000&&zm>-30000&&zm<-8000));
  if(cit||(g.u()<.06f&&!(fabsf(xm)<5700&&zm>-16000&&zm<2000)&&fabsf(xm)>2300)){int n=cit?5+g.i(5):2+g.i(3);for(int i=0;i<n;i++){float u=g.r(-.72,.72)*W,v=g.r(-.72,.72)*L;float T=(cit?g.r(900,5200):g.r(700,1700))*(i==0?1.15f:g.r(.4,1)),r0=T*g.r(.10,.17)+60,ra=g.r(.7,1.35);float y=dk-20;int lv2=4+g.i(4);for(int k=0;k<lv2;k++){float h=T*(k==0?.24f:.76f/(lv2-1))*g.r(.8,1.2),rr=r0*powf(1-k/(float)(lv2+.6f),.95f);float a1=rr,b1=rr*ra;cb(u-a1,u+a1,v-b1,v+b1,y,y+h,rr*.10f,col(1.0f),1);cb(u-a1*1.05f,u+a1*1.05f,v-b1*1.05f,v+b1*1.05f,y+h*.90f,y+h*.935f,0,col(.7f),2);
      for(int f=0;f<(s.det>.5f?26:14);f++){int sd=g.i(4);float e=rr*g.r(.03,.22),hh=h*g.r(.05,.4),yy=y+g.r(.02,.6)*h,o=g.r(-.75,.75);float cu2=sd<2?u+(sd?1:-1)*a1*.97f:u+o*a1,cv2=sd<2?v+o*b1:v+(sd==2?1:-1)*b1*.97f;cb(cu2-e*.6f,cu2+e*.6f,cv2-e*.6f,cv2+e*.6f,yy,yy+hh,0,col(g.r(.7,1.2)),g.u()<.6f?1:2);}y+=h;}
     m.cyl(P(u,v,y),P(u,v,y+T*.16f),r0*.045f,r0*.012f,8,V(base),2);}}
 }
+// the open cuts: decks far down, girders over them, lights between
+static void cutMesh(Mesh&m,const Cut&c){Rng g(c.id*977+5);float xm=(c.x0+c.x1)/2,zm=(c.z0+c.z1)/2,cz=czz(xm),W=(c.x1-c.x0)/2,L=(c.z1-c.z0)/2*cz;auto P=[&](float u,float v,float h){return chart(V(xm+u,h,zm+v/cz)).o;};
+ auto cb=[&](float u0,float u1,float v0,float v1,float h0,float h1,V col,int k){V p[8];for(int i=0;i<8;i++){bool x=(i&3)==1||(i&3)==2,y=(i&3)>=2,z=i>=4;p[i]=P(x?u1:u0,z?v1:v0,y?h1:h0);}m.hexa(p,col,k,false);};
+ auto gc=[&](float k){return V(1,1,1.02f)*(.125f*k*g.r(.75f,1.25f));};
+ const float sp=1000;int nu=max(2,int(2*W/sp+.5f)),nv=max(2,int(2*L/sp+.5f));float du=2*W/nu,dv=2*L/nv;
+ // blocks of decks at uneven heights
+ for(int i=0;i<nu;i++)for(int j=0;j<nv;j++){float u0=-W+i*du,v0=-L+j*dv,H=g.u()<.30f?g.r(420,760):g.r(60,330);if(g.u()<.18f)continue;cb(u0+70,u0+du-70,v0+70,v0+dv-70,-60,H,gc(.85f),1);cb(u0+50,u0+du-50,v0+50,v0+dv-50,H*.62f,H*.68f,gc(.7f),2);for(int q=0;q<46;q++){float e=12+100*powf(g.u(),2.4f),u=g.r(u0+130,u0+du-130),v=g.r(v0+130,v0+dv-130);cb(u-e*g.r(.4f,1),u+e*g.r(.4f,1),v-e*g.r(.4f,1),v+e*g.r(.4f,1),H-4,H+e*g.r(.3f,1.5f),gc(g.r(.6f,1.4f)),g.u()<.5f?1:2);}
+   if(g.u()<.6f){V lc=g.u()<.75f?V(1,.60,.26):V(.45,.75,1);float a=g.r(.6f,2.0f);if(g.u()<.5f)cb(u0+48,u0+du-48,v0+46,v0+52,H*.40f,H*.40f+26,lc*a,3);else cb(u0+46,u0+52,v0+48,v0+dv-48,H*.40f,H*.40f+26,lc*a,3);}}
+ // girders in three layers
+ const float HH[3]={360,700,980};for(int k=0;k<3;k++){float w=k==0?26:34,t=k==0?26:36;for(int i=0;i<=nu;i++)for(int j=0;j<nv;j++){if(g.u()<(k==2?.52f:.20f))continue;float u=-W+i*du,v=-L+j*dv;cb(u-w,u+w,v-10,v+dv+10,HH[k]-t,HH[k]+t,gc(1.2f),2);}
+  for(int j=0;j<=nv;j++)for(int i=0;i<nu;i++){if(g.u()<(k==2?.52f:.20f))continue;float u=-W+i*du,v=-L+j*dv;cb(u-10,u+du+10,v-w,v+w,HH[k]-t,HH[k]+t,gc(1.2f),2);}}
+ for(int i=0;i<=nu;i++)for(int j=0;j<=nv;j++){float u=-W+i*du,v=-L+j*dv;if(g.u()<.12f)continue;cb(u-42,u+42,v-42,v+42,-80,HH[2]+40,gc(1.f),1);if(g.u()<.3f)cb(u-60,u+60,v-60,v+60,HH[2]+30,HH[2]+60,V(1,.62,.30)*g.r(.4f,1.4f),3);
+  if(j<nv&&g.u()<.5f){V a=P(u,v,HH[0]),b=P(u,v+dv,HH[1]);m.cyl(a,b,17,17,8,gc(1.1f),8,false);a=P(u,v,HH[1]);b=P(u,v+dv,HH[0]);m.cyl(a,b,17,17,8,gc(1.1f),8,false);}
+  if(i<nu&&g.u()<.5f){V a=P(u,v,HH[1]),b=P(u+du,v,HH[2]);m.cyl(a,b,17,17,8,gc(1.1f),8,false);a=P(u,v,HH[2]);b=P(u+du,v,HH[1]);m.cyl(a,b,17,17,8,gc(1.1f),8,false);}}
+ // half-finished plates still lying on the top girders
+ for(int i=0;i<nu;i++)for(int j=0;j<nv;j++)if(g.u()<.13f)cb(-W+i*du+12,-W+(i+1)*du-12,-L+j*dv+12,-L+(j+1)*dv-12,HH[2]+38,HH[2]+70,gc(1.3f),2);
+ // big pipes along the length
+ for(int q=0;q<4;q++){float u=g.r(-.8f,.8f)*W,h=g.r(420,620),r=g.r(36,70);int n=max(2,int(2*L/900));for(int k=0;k<n;k++)m.cyl(P(u,mix(-L,L,k/(float)n),h),P(u,mix(-L,L,(k+1)/(float)n),h),r,r,14,q&1?V(.20f,.085f,.04f):gc(1.f),8,false);}}
+// glass domes with a lit town inside
+static void domeMesh(Mesh&m,V at,float R,int id){Rng g(id*77+3);Fr f=chart(at);auto W=[&](V p){return f.o+f.m*p;};const int N=40,M=12;auto S=[&](int i,int j,float r){float a=2*PI*i/N,b=PI/2*j/M;return W(V(cosf(a)*cosf(b)*r,sinf(b)*r*.86f,sinf(a)*cosf(b)*r));};
+ for(int j=0;j<M;j++)for(int i=0;i<N;i++){m.quad(S(i,j,R),S(i+1,j,R),S(i+1,j+1,R),S(i,j+1,R),V(.055f,.085f,.092f)*g.r(.8f,1.3f),2);if(i%2==0)m.cyl(S(i,j,R*1.004f),S(i,j+1,R*1.004f),R*.009f,R*.009f,6,V(.24f),8,false);if(j%2==0)m.cyl(S(i,j,R*1.004f),S(i+1,j,R*1.004f),R*.009f,R*.009f,6,V(.24f),8,false);}
+ for(int i=0;i<420;i++){float a=g.r(0,2*PI),b=PI/2*powf(g.u(),1.5f);V n(cosf(a)*cosf(b),sinf(b)*.86f,sinf(a)*cosf(b));float e=R*g.r(.004f,.013f);V c=W(n*(R*1.002f));m.box(c,{e,e,e},(g.u()<.8f?V(1,.70,.36):V(.6,.85,1))*g.r(.2f,1.1f),3,true);}
+ for(int i=0;i<N;i++){float a=2*PI*i/N,b=2*PI*(i+.9f)/N;V p[8];for(int k=0;k<8;k++){bool x=(k&3)==1||(k&3)==2,y=(k&3)>=2,z=k>=4;float an=x?b:a,r=R*(z?1.16f:1.0f);p[k]=W(V(cosf(an)*r,y?R*.07f:-R*.35f,sinf(an)*r));}m.hexa(p,V(.20f)*g.r(.8f,1.2f),2,false);}}
 // stern: seven engines, each as wide as a city
 static void engineMesh(Mesh&m){Rng g(88);auto noz=[&](V c,float R,int sd){Rng q(sd);const int N=96;auto at=[&](float a,float r,float y){return c+V(cosf(a)*r,y,sinf(a)*r);};float Y=R*.95f;
   struct L{float r,y;float c;int k;};const L ls[]={{1.22f,-.9f,.10f,1},{1.22f,.10f,.10f,1},{1.12f,.14f,.07f,2},{1.12f,.34f,.12f,1},{1.20f,.36f,.08f,2},{1.20f,.46f,.13f,2},{1.07f,.50f,.08f,2},{1.00f,.92f,.13f,2},{1.03f,.94f,.08f,2},{1.03f,1.f,.12f,2},{.93f,1.f,.10f,2},{.90f,.80f,.045f,2},{.80f,.45f,.040f,2},{.62f,.12f,.035f,2}};
