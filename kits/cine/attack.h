@@ -127,7 +127,7 @@ static void worldDyn(float t){if(t<gDead){ float rt=.05f*(t-84);dyn(t,[&](float 
  for(int k=0;k<10;k++){float a=2*PI*(k+.5f)/10;LT.push_back({chart(V(sinf(a)*2150,-560,cosf(a)*2150)).o,V(1,.30f,.09f)*(1.0e4f),40});LT.push_back({chart(V(sinf(a)*1200,-960,cosf(a)*1200)).o,V(1,.22f,.06f)*(.9e4f),40});}}
 #ifndef OUTS
 static M3 tuAim(int i,float t){V o=tuPiv(i);float te=min(t,TU[i].dead)-.12f;V h=poseOf(SM[HERO],te).p;float d=len(h-o);V aim=nrm(h+poseOf(SM[HERO],te).vel*(d/950)-o);V up=upAt(o);float e=dot(aim,up);if(e<-.42f)aim=nrm(aim+up*(-.42f-e));V r=nrm(cross(up,aim));return{r,cross(aim,r),aim};}
-static void tuFire(int i,float a,float b,float rate,float err){static Rng g(5150);for(float t=a;t<b;t+=rate*g.r(.85f,1.15f))for(int q=0;q<2;q++){float tq=t+q*rate*.5f;if(tq>TU[i].dead)continue;M3 m=tuAim(i,tq);V o=tuPiv(i)+m.x*((q?34:-34)*TSC)+m.z*(332*TSC);const float sp=980;V h=pose(HERO,tq).p;float d=len(h-o);V tg=pose(HERO,tq+d/sp).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)))*(err*g.r(.6f,1.2f));V dir=nrm(tg-o);if(dot(dir,m.z)<.9f)dir=nrm(m.z*1.2f+dir);SH.push_back({-1-i,tq,dir*sp,o,false,1.5f,1.9f});}}
+static void tuFire(int i,float a,float b,float rate,float err){static Rng g(5150);for(float t=a;t<b;t+=rate*g.r(.85f,1.15f))for(int q=0;q<2;q++){float tq=t+q*rate*.5f;if(tq>TU[i].dead)continue;M3 m=tuAim(i,tq);V o=tuPiv(i)+m.x*((q?34:-34)*TSC)+m.z*(332*TSC);const float sp=980;V h=pose(HERO,tq).p;float d=len(h-o);V tg=pose(HERO,tq+d/sp).p+nrm(V(g.r(-1,1),g.r(-1,1),g.r(-1,1)))*(err*g.r(.6f,1.2f));V dir=nrm(tg-o);if(dot(dir,m.z)<.9f)dir=nrm(m.z*1.2f+dir);SH.push_back({-1-i,tq,dir*sp,o,false,1.5f,1.55f});}}
 static void burst(int,int,float,float,float,float);
 static void sceneShots(){
  burst(E2,HERO,91.4f,92.6f,.12f,9);burst(E2,HERO,93.6f,94.4f,.12f,8);burst(E3,HERO,95.0f,95.7f,.12f,9);burst(E2,HERO,96.6f,97.5f,.11f,8);burst(LD,HERO,98.4f,99.2f,.10f,9);burst(E2,HERO,99.6f,100.3f,.12f,8);burst(E2,HERO,101.0f,101.9f,.12f,9);burst(E3,HERO,104.4f,105.2f,.12f,9);burst(LD,HERO,106.0f,106.8f,.10f,9);burst(E3,HERO,109.6f,110.4f,.12f,9);burst(LD,HERO,111.2f,112.2f,.10f,9);burst(LD,HERO,113.9f,115.1f,.10f,8);burst(E3,HERO,115.3f,116.2f,.11f,8);burst(LD,HERO,117.0f,117.7f,.10f,8);burst(LD,HERO,119.9f,121.0f,.10f,8);burst(LD,HERO,121.6f,122.5f,.10f,8);
@@ -161,7 +161,7 @@ static void airAt(V p,float&den,V&col){float a=alt(p);V q=p-gGO;float d2=dot(q,q
  float glow=expf(-d2/(1500.f*1500.f))*chQ(gT);if(d2<4000.f*4000.f){float r=hypotf(p.x,p.z);if(r<PR+200&&a<250){float k=sst(250,-120,a);den=mix(den,mix(.00016f,.00034f,sst(-200,PF,a)),k);col=mix(col,mix(V(.024,.038,.072),V(.016,.026,.052),sst(-250,PF,a)),k);float nz=vn(p*.0035f+V(0,gT*.05f,0))*.65f+vn(p*.011f)*.35f;den*=.45f+1.1f*nz;}den+=.00006f*glow;col+=V(.050f,.012f,.005f)*glow*(a>0?1.f:mix(1.f,.45f,sst(0,-700,a)));
   V e=p-(gPORT-gAX*60.f);float d3=dot(e,e);col+=CH*(.30f*chQ(gT)*expf(-d3/(170.f*170.f)));}
  if(a<20&&fabsf(p.x-AX)<AVW&&p.z<-PO){den=max(den,.00030f);}}
-static float winK(const Hit&h){int m=h.I->m;if(m>=M_X0+4)return .45f;V u=unchart(h.I->o);if(m==M_GUN||m==M_PIT)return .45f;if(u.y<PF+60&&m>=M_CITY&&m<M_HERO)return .30f;if(u.x*u.x+u.z*u.z<PO*PO)return .50f;return m>=M_CITY&&m<M_HERO?.75f:1.f;}
+static float winK(const Hit&h){int m=h.I->m;if(m>=M_X0+4)return .45f;V u=unchart(h.I->o);if(m==M_GUN||m==M_PIT)return .22f;if(u.y<PF+60&&m>=M_CITY&&m<M_HERO)return .30f;if(u.x*u.x+u.z*u.z<PO*PO)return .50f;return m>=M_CITY&&m<M_HERO?.75f:1.f;}
 #ifndef OUTS
 inline float emK(V){return 1;}
 #endif
