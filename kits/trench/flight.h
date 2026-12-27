@@ -73,5 +73,5 @@ inline const CamT&camT(int s){static CamT T[4];static bool ok=false;if(!ok){
 struct Boom{float t0,size;V at,vel;uint32_t seed;float str;};static vector<Boom>BM;
 inline Cam camera(float t){int s=curS(t);const CamT&T=camT(s);Cam c;c.p=smp(T.P,t);V d=nrm(smp(T.D,t)),u=smp(T.U,t);V r=nrm(cross(u,d)),q=cross(d,r);float k=s==2?.55f:1.15f,b=clp(smf(T.S,t)-.16f,0,1.3f);
  float hx=(.0042f*n1(t*1.3f,1+s)+.0020f*n1(t*4.3f,2)+.0009f*n1(t*12.3f,3))*k+b*(.0045f*n1(t*17,11)+.0030f*n1(t*27,12)),hy=(.0040f*n1(t*1.2f,4+s)+.0020f*n1(t*4.7f,5)+.0010f*n1(t*13.7f,6))*k+b*(.0050f*n1(t*18.5f,13)+.0030f*n1(t*29,14)),hr=(.012f*n1(t*1.0f,7)+.004f*n1(t*3.9f,8))*k+b*.007f*n1(t*15,15);
- for(auto&m:BM)if(t>m.t0&&t<m.t0+1.8f){float D=len(m.at-c.p),a=clp(m.size*3.4f/D)*expf(-(t-m.t0)*3.f)*.010f;hx+=a*sinf(t*71+m.seed);hy+=a*sinf(t*83+m.seed*2);}
+ for(auto&m:BM)if(t>m.t0&&t<m.t0+1.8f){float D=len(m.at-c.p),a=clp(m.size*3.4f/D)*expf(-(t-m.t0)*3.2f)*.0048f;hx+=a*n1(t*11.f,m.seed+3);hy+=a*n1(t*13.f,m.seed+7);}
  d=nrm(d+r*hx+q*hy);c.look=c.p+d*100;c.up=nrm(q+r*hr);static const Crv fa{{0,1.5f,3.2f,8},{54,58,66,64}},fc{{12,13.0f,13.45f,13.72f,14.3f,15.5f},{15,24,42,56,46,15}},fd{{15,18.5f,19.8f,20.8f,21.8f,23,24.2f,26},{55,56,63,60,50,54,58,58}};c.fov=s==0?fa(t):s==1?52:s==2?fc(t):fd(t);return c;}

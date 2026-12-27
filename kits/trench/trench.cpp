@@ -162,6 +162,13 @@ int main(int ac,char**av){string out=av[1];int f0=atoi(av[2]),f1=atoi(av[3]),st=
    for(int i=0;i<NS;i++){if(gone(i,t)){if(out=="size")printf("   --gone--           ");continue;}Pose p=pose(i,t);V d=p.p-c.p;float D=dot(d,z);if(out=="size"){if(D<1)printf("   behind (%4.0f)      ",len(d));else printf(" %3.0f%%(%5.2f,%5.2f)%4.0f",100*13.f/(2*D*T),dot(d,x)/D/T,dot(d,y)/D/T/.5625f,len(d));}else{float q=clear(p.p);if(q<8)printf("%.2f %s %.1f m from a wall\n",t,nm[i],q);if(len(d)<9)printf("%.2f %s %.1f m from camera\n",t,nm[i],len(d));for(int j=0;j<i;j++)if(!gone(j,t)&&len(pose(j,t).p-p.p)<15)printf("%.2f %s %s %.1f apart\n",t,nm[i],nm[j],len(pose(j,t).p-p.p));}}
    if(out=="size"){V h=unchart(pose(HERO,t).p);printf(" | x%4.0f y%5.0f wall %3.0f g %2.0f\n",h.x-fx(h.z),h.y,clear(pose(HERO,t).p),smf(sim(HERO).G,t));}}
   return 0;}
+ if(out=="events"){auto rel=[&](const Cam&c,V p,float&d,float&pan){V z=nrm(c.look-c.p),x=nrm(cross(c.up,z)),q=p-c.p;d=len(q);pan=dot(q,x)/max(d,1.f);};float d,p;
+  for(int f=0;f<605*2;f++){float t=f/48.f;gShot=shotAt(t);Cam c=camera(t);printf("F %.4f %d",t,gShot);for(int i=0;i<NS;i++){d=9999;p=0;if(!gone(i,t))rel(c,pose(i,t).p,d,p);printf(" %.1f %.2f",d,p);}puts("");}
+  for(auto&s:SH){gShot=shotAt(max(0.f,s.t0));Cam c=camera(s.t0);rel(c,s.org,d,p);float nd=1e9,nt=0;for(float q=0;q<s.life;q+=.01f){Cam k=camera(s.t0+q);float e=len(s.org+s.dir*q-k.p);if(e<nd){nd=e;nt=s.t0+q;}}printf("L %.3f %d %.1f %.2f %.1f %.3f\n",s.t0,s.from,d,p,nd,nt);}
+  for(auto&h:HP){gShot=shotAt(max(0.f,h.t));Cam c=camera(h.t);rel(c,h.p,d,p);printf("H %.3f %.1f %.2f\n",h.t,d,p);}
+  for(auto&b:BM){gShot=shotAt(b.t0);Cam c=camera(b.t0);rel(c,b.at,d,p);printf("B %.3f %.0f %.1f %.2f\n",b.t0,b.size,d,p);}
+  for(auto&I:IS)if(I.m>=M_BRG&&I.m<=M_GATE||(I.m>=M_RIB&&I.m<M_RAIL)){V u=unchart(I.o);bool rb=I.m<M_RAIL;for(int f=1;f<605;f++){float a=(f-1)/24.f,b=f/24.f;if(shotAt(a)!=shotAt(b)||shotAt(b)==2)continue;gShot=shotAt(b);Cam c0=camera(a),c1=camera(b);V p0=unchart(c0.p),p1=unchart(c1.p);if((p0.z-u.z)*(p1.z-u.z)<=0){V q=rb?chart(V(u.x+(u.x>fx(u.z)?-24:24),p1.y,u.z)).o:chart(V(p1.x,u.y,u.z)).o;rel(c1,q,d,p);if(p1.y>10&&rb)continue;if(d<110)printf("%s %.3f %.1f %.2f\n",I.m==M_GATE?"G":rb?"R":"S",b,I.m==M_GATE?20.f:d,p);}}}
+  return 0;}
  Img I;I.w=W;I.h=H;
 #ifdef OIDN
  oidn::DeviceRef od=oidn::newDevice(oidn::DeviceType::CPU);od.commit();

@@ -1,1 +1,1 @@
-{"tag":"canyon-final1","w":1920,"h":1080,"spp":9,"piece":31,"spans":[[0,605]]}
+{"tag":"canyon-fix1","w":1920,"h":1080,"spp":9,"piece":3,"spans":[[498,546]]}
