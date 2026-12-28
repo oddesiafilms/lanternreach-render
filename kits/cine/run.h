@@ -2,7 +2,7 @@
 #include "world.h"
 // ================= the first half: down from the sky, across the planet, over the great edge, into the long street, the first fight =================
 enum{HERO,G1,G2,E4,E5,E6,X1,X2,X3,NS};
-static const ShipDef SDEF[NS]={{M_HERO,true,1.12f},{M_WING,true,1.12f},{M_WING,true,1.12f},{M_EN,false,1.18f},{M_EN,false,1.18f},{M_EN,false,1.18f},{M_EN,false,1.18f},{M_EN,false,1.18f},{M_EN,false,1.18f}};
+static const ShipDef SDEF[NS]={{M_HERO,true,.78f},{M_WING,true,.78f},{M_WING,true,.78f},{M_EN,false,.82f},{M_EN,false,.82f},{M_EN,false,.82f},{M_EN,false,.82f},{M_EN,false,.82f},{M_EN,false,.82f}};
 static const Shot SHT[]={{7.9f,13.2f},{13.2f,18.6f},{18.6f,24.2f},{24.2f,29.23f},{29.23f,33.68f},{33.68f,38.43f},{38.43f,43.11f},{43.11f,47.01f},{47.01f,50.48f},{50.48f,54.10f},{54.10f,58.8f}};
 const int NSH=11;inline int shotAt(float t){int k=0;for(int i=0;i<NSH;i++)if(t>=SHT[i].a-1e-4f)k=i;return k;}inline int curS(float t){return gShot>=0?gShot:shotAt(t);}
 inline V upAt(V p){return nrm(p-PC);}inline V sideAt(V p){return chart(unchart(p)).m.x;}
@@ -54,6 +54,8 @@ static void sceneInit(){SUN=nrm(V(-.80f,.24f,.42f));SUNC=V(1.25f,1.0f,.82f);LMAX
 // ================= what is there =================
 static void scaleM(Mesh&m,float s){for(auto&p:m.P)p=p*s;}
 static V warm(V c){return c.z>c.x*2.2f?V(c.z*1.05f,c.y*.62f,c.x*.9f):c;} // this street burns amber where the other one was green
+// real towers close to the flight lane: they rush past and give the eye its speed
+static void lane(const Rail&L,float z0,float z1,float gnd,float off){Rng g(4711);for(int e=-1;e<=1;e+=2)for(float s=g.r(0,60);s<L.S;s+=g.r(75,190)){V p=L.at(s);if(p.z<z0||p.z>z1)continue;int m=M_X0+4+g.i(4);float R=1,H=1;for(auto&q:ME[m].P){R=max(R,max(fabsf(q.x),fabsf(q.z)));H=max(H,q.y);}float hw=g.r(10,21),h=p.y-gnd+(g.u()<.45f?g.r(-34,-14):g.r(25,150));if(h<45)continue;V o=L.off(s,e*(off+hw+g.r(0,26)),0);Inst I=place(m,V(o.x,gnd-1,o.z),g.i(4)*PI/2+g.r(-.1f,.1f),(uint32_t)g.i(9999),.62f);I.r={I.r.x*(hw/R),I.r.y*(h/H),I.r.z*(hw/R)};addInst(SS,IS,I);}}
 static void sceneMeshes(){for(int i=0;i<16;i++)bay(i);for(int i=0;i<4;i++)rib(i);rails();for(int i=0;i<6;i++)floorTile(i);for(int i=0;i<5;i++)girder(i);ringGate();for(int i=0;i<17;i++)cityTile(ME[M_CITY+i],i);heroMesh(ME[M_HERO]);wingMesh(ME[M_WING]);wingBits(ME[M_WING]);enemyMesh(ME[M_EN],false);
  for(int i=0;i<6;i++){Mesh&m=ME[M_DEB+i];Rng q(i+90);if(i<4)m.loft({{-1,0,0,q.r(.1,.5),q.r(.1,.4),2.5},{-.2,q.r(-.2,.2),0,q.r(.4,1),q.r(.2,.6),2.2},{.6,q.r(-.3,.3),0,q.r(.3,.8),q.r(.1,.5),2.4},{1.1,0,0,.1,.1,2}},7,V(.035),8);else{V p[8];for(int k=0;k<8;k++){int x=(k&3)==1||(k&3)==2,y=(k&3)>=2;p[k]=V(k<4?-1.9f:2.3f,y?.10f:-.10f,(x?1:-1)*(k<4?1.25f:.28f)+(k<4?0.f:-.7f));}m.hexa(p,V(.024,.024,.028),6,true);for(int k=0;k<7;k++)m.box({-1.9f-q.r(0,.6f),q.r(-.15f,.15f),q.r(-1.1f,1.1f)},{q.r(.2f,.7f),q.r(.03f,.12f),q.r(.05f,.3f)},V(.05),8,true);}}
  for(int i=0;i<4;i++)plateTile(ME[M_X0+i],i);for(int i=0;i<4;i++)tower(ME[M_X0+4+i],i);battleship(ME[M_BAT]);cruiserMesh(ME[M_X0+8]);freighter(ME[M_X0+9]);liner(ME[M_X0+10]);for(int i=0;i<6;i++){landmark(ME[M_X0+11+i],i);scaleM(ME[M_X0+11+i],2.6f);}
@@ -62,7 +64,7 @@ static void sceneMeshes(){for(int i=0;i<16;i++)bay(i);for(int i=0;i<4;i++)rib(i)
  for(int i=0;i<M_N;i++){for(auto&l:LP[i])l.c=warm(l.c);for(auto&s:SP[i])s.c=warm(s.c);}
  for(int i=0;i<M_CITY;i++){Mesh&m=ME[i];for(size_t f=0;f<m.K.size();f++)if(m.K[f]==3||m.K[f]==10)m.C[f]=warm(m.C[f]);}}
 static float gY0(float x,float z){return z>ZE&&z<ZM&&fabsf(x)<BXW?-DEP:0;}
-static void sceneStatic(){int k=0;
+static void sceneStatic(){lane(RL,-9300,ZE-60,0,50);lane(RL,ZE+90,ZM-90,-DEP,50);int k=0;
  // ---- the street
  float z=ZM+30;while(z<ZEND){float y=yawC(z),c=cosf(y),h=hw(z);float s1=(cx(z+30)-2*cx(z)+cx(z-30))/900.f*c*c*c;float hs=(hw(z+30)-hw(z-30))/60;V p(cx(z),0,z),r(c,0,-sinf(y));for(int s=-1;s<=1;s+=2){uint32_t q=hsh(k,s,3);float ls=clp(1+(-s)*s1*h,.80f,1.25f)*1.02f*sqrtf(1+hs*hs);float yw=y+(s>0?PI:0)+s*atanf(hs)*(1.f);addInst(SS,IS,place(M_BAY+q%16,p+r*(s*h),yw,q,.8f+.4f*h01(k,s,4),ls));addInst(SS,IS,place(M_RAIL,p+r*(s*h),yw,q,1,ls));
    if((k+(s>0?1:0))%2==0){float z2=z+30*c,y2=yawC(z2),h2=hw(z2);V r2(cosf(y2),0,-sinf(y2));addInst(SS,IS,place(M_RIB+(k/2+(s>0?2:0))%4,V(cx(z2),0,z2)+r2*(s*h2),y2+(s>0?PI:0),q,1));}}
@@ -92,7 +94,7 @@ static void sceneShots(){burst(E4,HERO,31.1f,31.7f,.12f,11);burst(E5,G2,31.5f,32
  burst(E6,HERO,54.5f,55.2f,.11f,7);burst(E6,HERO,55.6f,56.1f,.10f,6);burst(G1,E6,55.50f,55.75f,.12f,6);burst(G1,E6,56.02f,56.42f,.085f,1.2f);burst(X1,HERO,58.3f,58.7f,.12f,12);}
 static void sceneBooms(){}
 static void sceneDyn(float t){float b=brk(t);if(b>.01f){ // flaps out, flames forward
-  for(int s=-1;s<=1;s+=2)for(int e=0;e<2;e++)dyn(t,[&](float q){Pose p=pose(HERO,q);float a=-1.15f*brk(q);M3 m=mul(scl(p.m,1.12f),mul(rotAxis({1,0,0},e?-a:a),M3{V(1,0,0),V(0,1,0),V(0,0,1)}));V o=p.p+p.m*(V(s*2.15f,e?-1.02f:.92f,-3.2f)*1.12f);return Inst{M_X0+20,m,o,(uint32_t)e,1};});
+  for(int s=-1;s<=1;s+=2)for(int e=0;e<2;e++)dyn(t,[&](float q){Pose p=pose(HERO,q);float a=-1.15f*brk(q);M3 m=mul(scl(p.m,SDEF[HERO].sc),mul(rotAxis({1,0,0},e?-a:a),M3{V(1,0,0),V(0,1,0),V(0,0,1)}));V o=p.p+p.m*(V(s*2.15f,e?-1.02f:.92f,-3.2f)*SDEF[HERO].sc);return Inst{M_X0+20,m,o,(uint32_t)e,1};});
   Pose p=pose(HERO,t);LT.push_back({p.p+p.m.z*8.f,V(.5f,.75f,1.6f)*(420.f*b),3});}
  if(t<20)for(int k=0;k<14;k++){float z=-7330.f+k*104;V p=chart(V(40+(k&1?70:-70),262,z)).o;LT.push_back({p,V(.50f,.74f,1.f)*(k%3?.7e4f:1.2e4f),20});}
  }
@@ -103,7 +105,7 @@ static void sceneOverlay(float t,const Cam&K,V X,V Y,V Z,Spl S){(void)Y;(void)Z;
  // small craft crossing the basin and the sky
  for(int i=0;i<60;i++){float v=30+45*h01(i,5);float x=fmodf(h01(i,1)*2800+v*t,2800.f)-1400;if(i&1)x=-x;float z=mix(-5500.f,-3200.f,h01(i,2)),y=mix(-330.f,-60.f,h01(i,3));V a=W(V(x,y,z)),b=W(V(x+(i&1?4:-4),y,z));float d=len(a-K.p);if(d>4200)continue;float r=.3f+d*.0004f;V q=(i%3?V(1.2,.75,.35):V(1.2,1.2,1.2))*(1-sst(3000,4200,d));S(a,b,r,r,q,q);}
  // brake flames
- float b=brk(t);if(b>.01f){Pose p=pose(HERO,t);for(int s=-1;s<=1;s+=2){V o=p.p+p.m*(V(s*2.15f,-.05f,-.7f)*1.12f);float fl=1+.12f*sinf(t*170+s);for(int k=0;k<3;k++){float a=k*2*PI/3+.5f;V d=nrm(p.m.z+p.m.x*(cosf(a)*.30f)+p.m.y*(sinf(a)*.30f));V q=o+(p.m.x*cosf(a)+p.m.y*sinf(a))*.8f;S(q,q+d*(3.6f*b*fl),.26f,.06f,V(1.3f,1.7f,2.6f)*(1.0f*b),V(.3f,.6f,1.6f)*(.15f*b));}S(o,o,1.7f,1.7f,V(.35f,.6f,1.4f)*(.28f*b),V(.35f,.6f,1.4f)*(.28f*b));}(void)X;}}
+ float b=brk(t);if(b>.01f){Pose p=pose(HERO,t);for(int s=-1;s<=1;s+=2){V o=p.p+p.m*(V(s*2.15f,-.05f,-.7f)*SDEF[HERO].sc);float fl=1+.12f*sinf(t*170+s);for(int k=0;k<3;k++){float a=k*2*PI/3+.5f;V d=nrm(p.m.z+p.m.x*(cosf(a)*.30f)+p.m.y*(sinf(a)*.30f));V q=o+(p.m.x*cosf(a)+p.m.y*sinf(a))*.8f;S(q,q+d*(3.6f*b*fl),.26f,.06f,V(1.3f,1.7f,2.6f)*(1.0f*b),V(.3f,.6f,1.6f)*(.15f*b));}S(o,o,1.7f,1.7f,V(.35f,.6f,1.4f)*(.28f*b),V(.35f,.6f,1.4f)*(.28f*b));}(void)X;}}
 // ================= air and light =================
 inline float shipKey(V p){float a=unchart(p).y;return a<0?1.f:.62f;}inline float emK(V){return 1;}
 static V ambAt(V n,V up,V P,bool sk){(void)sk;float al=alt(P);float su=.5f+.5f*dot(n,up);V a=mix(V(.030,.032,.040),V(.036,.050,.082),su);if(al<0){float dn=clp(-al/DEP);V u=unchart(P);float op=u.z<ZM?.55f:0;a=mix(a,mix(V(.018,.030,.056),V(.009,.018,.038),dn)*(.65f+.6f*su),sst(0,.12f,dn)*(1-op));if(u.z>TU0&&u.z<TU1&&al<TUY)a=a*.45f;}return a*.95f;}
@@ -131,4 +133,4 @@ static CamT mkCam(int s){vector<Near>nr;for(int i=0;i<NS;i++)nr.push_back({&SM[i
 static Cam camera(float t){static bool ok=false;if(!ok){
 #pragma omp critical(cams)
  if(!ok){CT.resize(NSH);for(int k=0;k<NSH;k++)CT[k]=mkCam(k);ok=true;}}
- int s=curS(t);static const Crv f3{{24.1f,26,27.6f,29.3f},{50,48,52,56}},f8{{47,48.2f,48.7f,49.4f,50.5f},{52,54,62,60,54}};const float A[NSH]={58,56,56,0,42,54,44,56,0,50,46},B[NSH]={54,58,60,0,46,54,46,52,0,54,48};float u=clp((t-SHT[s].a)/(SHT[s].b-SHT[s].a));float f=s==3?f3(t):s==8?f8(t):mix(A[s],B[s],u);return camOf(CT[s],t,f,s<4?.9f:1.15f,s);}
+ int s=curS(t);static const Crv f3{{24.1f,26,27.6f,29.3f},{50,48,52,56}},f8{{47,48.2f,48.7f,49.4f,50.5f},{52,54,62,60,54}};const float A[NSH]={58,56,56,0,42,54,44,56,0,50,46},B[NSH]={54,58,60,0,46,54,46,52,0,54,48};float u=clp((t-SHT[s].a)/(SHT[s].b-SHT[s].a));float f=s==3?f3(t):s==8?f8(t):mix(A[s],B[s],u);Cam cw=camOf(CT[s],t,f,s<4?.9f:1.15f,s);cw.fov=min(88.f,cw.fov*((s==4||s==6||s==10)?1.40f:1.22f));return cw;}

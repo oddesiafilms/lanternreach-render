@@ -3,7 +3,7 @@
 // ================= the attack: over the roofs, up the avenue of guns, over the edge, down into the well and into the gun =================
 #ifndef OUTS
 enum{HERO,G1,E2,E3,LD,NS};
-static const ShipDef SDEF[NS]={{M_HERO,true,1.12f},{M_WING,true,1.12f},{M_EN,false,1.18f},{M_EN,false,1.18f},{M_LEAD,false,1.7f}};
+static const ShipDef SDEF[NS]={{M_HERO,true,.78f},{M_WING,true,.78f},{M_EN,false,.82f},{M_EN,false,.82f},{M_LEAD,false,1.15f}};
 static const Shot SHT[]={{84,88.98f},{88.98f,92.98f},{92.98f,100.56f},{100.56f,103.76f},{103.76f,113.39f},{113.39f,119.32f},{119.32f,122.97f}};
 const int NSH=7;inline int shotAt(float t){int k=0;for(int i=0;i<NSH;i++)if(t>=SHT[i].a-1e-4f)k=i;return k;}inline int curS(float t){return gShot>=0?gShot:shotAt(t);}
 #endif
@@ -81,6 +81,8 @@ static void pylonMesh(Mesh&m){Rng g(808);const float H=930;auto&lp=LP[M_X0+7];fo
 #ifdef OUTS
 static void outMeshes();
 #endif
+// real towers close to the flight lane: they rush past and give the eye its speed
+static void lane(const Rail&L,float z0,float z1,float gnd,float off){Rng g(4711);for(int e=-1;e<=1;e+=2)for(float s=g.r(0,60);s<L.S;s+=g.r(75,190)){V p=L.at(s);if(p.z<z0||p.z>z1)continue;int m=M_X0+4+g.i(4);float R=1,H=1;for(auto&q:ME[m].P){R=max(R,max(fabsf(q.x),fabsf(q.z)));H=max(H,q.y);}float hw=g.r(10,21),h=p.y-gnd+(g.u()<.45f?g.r(-34,-14):g.r(25,150));if(h<45)continue;V o=L.off(s,e*(off+hw+g.r(0,26)),0);Inst I=place(m,V(o.x,gnd-1,o.z),g.i(4)*PI/2+g.r(-.1f,.1f),(uint32_t)g.i(9999),.62f);I.r={I.r.x*(hw/R),I.r.y*(h/H),I.r.z*(hw/R)};addInst(SS,IS,I);}}
 static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(int i=0;i<4;i++)rib(i);rails();for(int i=0;i<6;i++)floorTile(i);for(int i=0;i<5;i++)girder(i);for(int i=0;i<17;i++)cityTile(ME[M_CITY+i],i);heroMesh(ME[M_HERO]);wingMesh(ME[M_WING]);enemyMesh(ME[M_EN],false);enemyMesh(ME[M_LEAD],true);
  for(int i=0;i<6;i++){Mesh&m=ME[M_DEB+i];Rng q(i+90);if(i<4)m.loft({{-1,0,0,q.r(.1,.5),q.r(.1,.4),2.5},{-.2,q.r(-.2,.2),0,q.r(.4,1),q.r(.2,.6),2.2},{.6,q.r(-.3,.3),0,q.r(.3,.8),q.r(.1,.5),2.4},{1.1,0,0,.1,.1,2}},7,V(.035),8);else{V p[8];for(int k=0;k<8;k++){int x=(k&3)==1||(k&3)==2,y=(k&3)>=2;p[k]=V(k<4?-1.9f:2.3f,y?.10f:-.10f,(x?1:-1)*(k<4?1.25f:.28f)+(k<4?0.f:-.7f));}m.hexa(p,V(.024,.024,.028),6,true);for(int k=0;k<7;k++)m.box({-1.9f-q.r(0,.6f),q.r(-.15f,.15f),q.r(-1.1f,1.1f)},{q.r(.2f,.7f),q.r(.03f,.12f),q.r(.05f,.3f)},V(.05),8,true);}}
  {Mesh&m=ME[M_GUN];old::gunOuter(m);old::gunParts(m);old::focusArms(m);old::shorten(m);old::canBreech(m);scaleM(m,GS);portMesh(m);}
@@ -96,7 +98,7 @@ static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(
 #endif
 }
 static Inst polar(int m,float a,float r,float y,bool out,uint32_t seed,float tone,float sz=1){float Y=out?atan2f(-cosf(a),sinf(a)):atan2f(cosf(a),-sinf(a));return place(m,V(sinf(a)*r,y,cosf(a)*r),Y,seed,tone,sz);}
-static void sceneStatic(){auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
+static void sceneStatic(){lane(RL,-1e6f,-7000,0,50);auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
 #ifndef OUTS
  addInst(SS,IS,{M_GUN,gGM,gGO,1,1});
 #endif
@@ -187,5 +189,5 @@ static Cam camera(float t){static bool ok=false;if(!ok){
 #pragma omp critical(cams)
  if(!ok){CT.resize(NSH);for(int k=0;k<NSH;k++)CT[k]=mkCam(k);ok=true;}}
  static const Crv f0{{84,86,89},{58,56,50}},f1{{88.9f,91,93},{42,38,36}},f2{{92.9f,95,98,100.6f},{52,54,52,54}},f3{{100.5f,101.2f,101.8f,102.45f,102.8f,103.8f},{30,34,43,54,54,28}},f4{{103.7f,106,108.2f,109.4f,111,113.4f},{52,52,56,62,58,54}},f5{{113.3f,115,116.6f,117.6f,118.6f,119.4f},{46,42,44,54,54,48}},f6{{119.3f,121,122.4f,123},{52,48,54,62}};
- int s=curS(t);const Crv*F[]={&f0,&f1,&f2,&f3,&f4,&f5,&f6};return camOf(CT[s],t,(*F[s])(t),s==3?.6f:1.1f,s);}
+ int s=curS(t);const Crv*F[]={&f0,&f1,&f2,&f3,&f4,&f5,&f6};Cam cw=camOf(CT[s],t,(*F[s])(t),s==3?.6f:1.1f,s);cw.fov=min(88.f,cw.fov*(s==1?1.55f:s==3?1.f:1.22f));return cw;}
 #endif
