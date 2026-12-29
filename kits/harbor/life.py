@@ -63,6 +63,10 @@ class Anim:
         if o and not L.HERO: o.hide_render=True; o=None
         if o:
             T0=shot.TL-1.5; p,_,_=shot.cam(min(t,T0)*L.FPS); p2,_,_=shot.cam((min(t,T0)+.5)*L.FPS); a=math.atan2(p2[1]-p[1],p2[0]-p[0]); e=max(t-T0,0.); dist=2.7*3.2*(1-math.exp(-e/3.2))+.22*e; ahead=3.3; d0=np.array([math.cos(a),math.sin(a)]); x,y=p[0]+d0[0]*(ahead+dist),p[1]+d0[1]*(ahead+dist); s.float_(o,x,y,a,6.4,t,W,0.02,.7); wakes.append((x,y,a,6.4,.15+.6*math.exp(-e/2.5)))
+        # two flower pots at the top of the back street stood 4 cm above the paving; they settle while their feet are still hidden by the steps
+        if not hasattr(s,'low'): s.low=[(q,q.location.z) for q in bpy.data.objects if q.location.z>17.9 and (abs(q.location.x-46.53)+abs(q.location.y-63.09)<.1 or abs(q.location.x-48.38)+abs(q.location.y-61.52)<.1)]
+        k_=min(max((t*L.FPS-4700)/55,0),1)
+        for q,z0 in s.low: q.location.z=z0-.043*k_*k_*(3-2*k_)
         o=ob.get('ship')
         if o:
             u=t-L.DUR; a=math.radians(143); x,y=48+math.cos(a)*1.35*u,-104.5+math.sin(a)*1.35*u; h=W.heights(np.array([x,x+8*math.cos(a),x-8*math.cos(a)]),np.array([y,y+8*math.sin(a),y-8*math.sin(a)]),t) if W else np.zeros(3); o.location=(x,y,float(h[0])*.5-.2); o.rotation_euler=(.03*math.sin(t*.5)+.03,(h[2]-h[1])/16*.6+.012*math.sin(t*.43),a+math.pi/2); o.scale=(.55,)*3; wakes.append((x,y,a,24.,1.))
