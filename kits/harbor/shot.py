@@ -81,11 +81,12 @@ def horizon(azm,dusk):
 def shutter(rgb,z,f,S,n=9):
     """half-frame blur from the camera's own movement (the world is still, the lens is not)"""
     import cv2
-    if f/L.FPS<TL+6: return rgb
+    if f<846: return rgb
+    amt=float(np.clip((f-845)/75,0,1)); amt=amt*amt*(3-2*amt) # eases in once the boat has left the picture
     H,W=z.shape; tx=math.tan(S.camera.data.angle/2); ty=tx*H/W; M=np.array(S.camera.matrix_world); d=np.minimum(z,2e4); X=((np.arange(W)+.5)/W*2-1)[None]*tx*d; Y=(1-(np.arange(H)+.5)/H*2)[:,None]*ty*d; P=np.stack([X,Y,-d],-1)@M[:3,:3].T+M[:3,3]; uv=[]
     for e in(-.25,.25):
         place(min(max(f+e,0),L.NF-1),S); m=np.array(S.camera.matrix_world); t1=math.tan(S.camera.data.angle/2); q=(P-m[:3,3])@m[:3,:3]; w=np.maximum(-q[...,2],.05); uv.append(np.stack([(q[...,0]/w/t1+1)*W/2-.5,(1-q[...,1]/w/(t1*H/W))*H/2-.5],-1))
-    place(f,S); v=uv[1]-uv[0]; v*=np.minimum(1,26/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-6)); g=np.stack(np.meshgrid(np.arange(W),np.arange(H)),-1).astype(np.float32); o=np.zeros_like(rgb); src=np.minimum(rgb,40).astype(np.float32)
+    place(f,S); v=(uv[1]-uv[0])*amt; v*=np.minimum(1,26/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-6)); g=np.stack(np.meshgrid(np.arange(W),np.arange(H)),-1).astype(np.float32); o=np.zeros_like(rgb); src=np.minimum(rgb,40).astype(np.float32)
     for k in np.linspace(-.5,.5,n): m=(g+v*k).astype(np.float32); o+=cv2.remap(src,m,None,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     return o/n
 def finish(rgb,z,f,S,fw,sund,dusk,seed=0):

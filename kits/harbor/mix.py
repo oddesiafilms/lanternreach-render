@@ -8,8 +8,10 @@ def rd(k):
 def rms(a): return np.sqrt((a**2).mean())+1e-9
 def loop(a,n,xf=1.2):
     """repeat with soft overlaps so no seam is heard"""
-    x=int(xf*SR); w=np.sin(np.linspace(0,np.pi/2,x))[:,None]; o=np.zeros((n+len(a),2)); p=0
-    while p<n: b=a.copy(); b[:x]*=w; b[-x:]*=w[::-1]; o[p:p+len(b)]+=b[:len(o)-p]; p+=len(a)-x
+    x=int(xf*SR); w=np.sin(np.linspace(0,np.pi/2,x))[:,None]; o=np.zeros((n+int(len(a)*1.2),2)); p=0
+    rg=np.random.default_rng(len(a)); m0=len(a)
+    while p<n: # every pass is a little faster or slower, softer, and sometimes mirrored, so repeats are not noticed
+        q=1+(rg.uniform(-.09,.09) if p else 0.); ix=np.arange(int(m0/q)-1)*q; a_=np.stack([np.interp(ix,np.arange(m0),a[:,c]) for c in((0,1) if rg.random()<.5 else (1,0))],1)*10**(rg.uniform(-4,0)/20 if p else 0.); a_=np.roll(a_,0,0); b=a_; b[:x]*=w; b[-x:]*=w[::-1]; o[p:p+len(b)]+=b[:len(o)-p]; p+=len(b)-x
     return o[:n]
 ct=np.arange(0,L.DUR+.01,.25); C=np.array([np.r_[shot.cam(min(t*L.FPS,L.NF-1))[0],shot.cam(min(t*L.FPS,L.NF-1))[1]] for t in ct]); P=C[:,:3]; D=C[:,3:]-P; yaw=np.arctan2(D[:,0],D[:,1])
 def src(p,ref,roll=1.4,far=60.):
@@ -33,7 +35,7 @@ def build():
     b=rd('church_bell'); 
     for t,db,pn in((K['Across the basin']+3,-31,.1),(K['The long pull back']+8,-33,.0)): i=int(t*SR); q=b/rms(b)*10**(db/20); q=q*np.array([np.cos((pn+1)*np.pi/4),np.sin((pn+1)*np.pi/4)])*1.414; m=min(len(q),N-i); o[i:i+m]+=q[:m]
     mu=rd('Relaxing_instrumental'); mu=mu[:N]; mu=np.vstack([mu,np.zeros((N-len(mu),2))]); T=np.arange(N)/SR; mu=mu/rms(mu)*10**(-20.5/20)*np.interp(T,[0,1.5,6,E-7,E-.6,E],[.0,.55,1,1,.10,0])[:,None]
-    x=o+mu; x*=np.interp(T,[0,1.2,E-3.5,E],[0,1,1,0])[:,None]; return x,o,mu
+    o=o*10**(4/20); x=o+mu; x*=np.interp(T,[0,1.2,E-3.5,E],[0,1,1,0])[:,None]; return x,o,mu
 if __name__=='__main__':
     x,o,mu=build(); 
     for n,a in(('mix',x),('sounds',o)): 
