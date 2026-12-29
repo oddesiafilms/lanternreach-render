@@ -1,1 +1,1 @@
-{"scene":"run","tag":"run-p3","w":640,"h":360,"spp":4,"piece":98,"spans":[[374,1446]]}
+{"scene":"run","tag":"run-h1","w":1920,"h":1080,"spp":9,"piece":16,"spans":[[374,1446]]}
