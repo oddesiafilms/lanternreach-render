@@ -9,9 +9,10 @@ inline float n1(float x,int s){int i=floorf(x);float f=x-i;f=f*f*(3-2*f);return 
 struct Sim{vector<V>W,F,U,A;vector<float>TH,G;};
 inline V gau(const vector<V>&a,int n,float sg){int R=int(sg*FHZ*3);V s;float w=0;for(int k=-R;k<=R;k+=2){int m=min(max(n+k,0),(int)a.size()-1);float g=expf(-k*k/(2*sg*sg*FHZ*FHZ));s+=a[m]*g;w+=g;}return s/w;}
 static float(*BIAS)(float)=nullptr; // how strongly a ship wants to keep its top up
+static bool SIMV0=false; // start at full speed
 static Sim simulate(int id,const function<V(float)>&route,float gmax,float am=130){Sim S;const int n0=FN;vector<V>raw(n0+90),c(n0+90);for(int n=0;n<n0+90;n++)raw[n]=route(TA+n/FHZ);for(int n=0;n<n0+90;n++)c[n]=gau(raw,n,.10f);
  S.W.resize(n0);S.F.resize(n0);S.U.resize(n0);S.A.resize(n0);S.TH.assign(n0,1);S.G.assign(n0,0);auto Gd=[&](float n){int q=min(max(int(n),0),n0+88);return mix(c[q],c[q+1],clp(n-q));};
- V p=c[0],v=(c[4]-c[0])*(FHZ/4),u(0,1,0);float w=0,ld=0,th=1;const float L=.32f;const int SUB=3;float dt=1/(FHZ*SUB);
+ V p=SIMV0?raw[0]:c[0],v=SIMV0?(raw[4]-raw[0])*(FHZ/4):(c[4]-c[0])*(FHZ/4),u(0,1,0);float w=0,ld=0,th=1;const float L=.32f;const int SUB=3;float dt=1/(FHZ*SUB);
  for(int n=0;n<n0;n++){for(int q=0;q<SUB;q++){float m=n+q/(float)SUB;V f=nrm(v);V tg=Gd(m+L*FHZ),t2=Gd(m+L*FHZ+4);V vt=(t2-tg)*(FHZ/4);V need=(tg-p-v*L)*(2/(L*L))*.85f+(vt-v)*(1/L)*.45f;V ap=need-f*dot(need,f);float al=len(ap);if(al>gmax)ap=ap*(gmax/al);
    float along=clp(dot(tg-p-v*L,f)*3.2f+dot(vt-v,f)*1.5f,-am,am);V LV=ap+V(0,14,0);V du=nrm(LV+V(0,BIAS?BIAS(TA+m/FHZ):26.f,0));du=nrm(du-f*dot(du,f));u=nrm(u-f*dot(u,f));float err=atan2f(dot(cross(u,du),f),dot(u,du));float wc=clp(err*10.5f,-6.4f,6.4f);w+=clp(wc-w,-50*dt,50*dt);u=rotAxis(f,w*dt)*u;V r=cross(u,f);
    float nc=clp(dot(LV,u),-60,gmax);ld+=(nc-ld)*min(1.f,dt/.05f);float sd=clp(dot(LV,r)*.32f,-50,50);v+=(u*ld+r*sd-V(0,14,0)+f*along)*dt;p+=v*dt;th+=(clp(1+along/70,.45f,1.9f)-th)*min(1.f,dt/.10f);}

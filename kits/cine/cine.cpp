@@ -10,7 +10,7 @@ struct ShipDef{int mesh;bool good;float sc;};
 static vector<Inst>IS,ID;static RTCDevice dev;static RTCScene SS=nullptr,SD=nullptr;
 static V SUN=nrm(V(-.60f,.56f,.30f)),SUN0=SUN,SUNC(2.75f,2.35f,1.90f),BPd=nrm(V(.105f,.180f,1));static float BPr=.150f;
 static vector<Light>LT,SL;static vector<Strip>WS;static float gT=0;static V gCam;static float SHUT=1/96.f;static Cam gK;
-static float LSC=.66f,LMAX=170,LCUT=.010f,WSF=1500; // lamp strength, longest reach of a small lamp, cut level, how far lamp glows are drawn
+static float GLR=1;static float LSC=.66f,LMAX=170,LCUT=.010f,WSF=1500; // lamp strength, longest reach of a small lamp, cut level, how far lamp glows are drawn
 static void addInst(RTCScene sc,vector<Inst>&L,Inst I,float sz=1){RTCGeometry g=rtcNewGeometry(dev,RTC_GEOMETRY_TYPE_INSTANCE);rtcSetGeometryInstancedScene(g,ME[I.m].sc);float x[12]={I.r.x.x,I.r.x.y,I.r.x.z,I.r.y.x,I.r.y.y,I.r.y.z,I.r.z.x,I.r.z.y,I.r.z.z,I.o.x,I.o.y,I.o.z};rtcSetGeometryTransform(g,0,RTC_FORMAT_FLOAT3X4_COLUMN_MAJOR,x);rtcCommitGeometry(g);rtcAttachGeometryByID(sc,g,L.size());rtcReleaseGeometry(g);L.push_back(I);
  for(auto&l:LP[I.m])SL.push_back({I.o+I.r*l.p,l.c*(LSC*sz*sz),l.r*sz,-1});for(auto&s:SP[I.m])WS.push_back({I.o+I.r*s.a,I.o+I.r*s.b,s.c});}
 static Inst place(int m,V c,float yaw,uint32_t seed,float tone,float sz=1){Fr f=fmap(c);V z=f.m.z*cosf(yaw)+f.m.x*sinf(yaw),x=f.m.x*cosf(yaw)-f.m.z*sinf(yaw);return{m,{x,f.m.y,z*sz},f.o,seed,tone};}
@@ -153,7 +153,7 @@ static void overlay(Img&I,const Cam&K,V X,V Y,V Z,float foc,float t,V cv){auto S
  for(int i=0;i<NS;i++){if(hid(i,t))continue;const bool good=SDEF[i].good;const float k=SDEF[i].sc;Pose p=pose(i,t);float fl=1+.10f*sinf(t*90+i)+.06f*sinf(t*151+i*2);float tq=thr(i,t);V c=good?V(.26,.58,1.45):V(1.6,.18,.06);
 
   auto plume=[&](V o,float r,float L){L*=.62f*(.15f+.95f*tq);r*=.80f+.20f*tq;V a=p.p+(p.m*o)*k,b=a-p.m.z*(L*fl*k);S(a,b,r*.66f*k,r*.12f*k,c*.95f,c*.10f);S(a,mix(a,b,.45f),r*.36f*k,r*.08f*k,(good?V(1.5,1.85,2.3):V(2.3,1.05,.7))*1.0f,(good?V(.5,.8,1.3):V(1.2,.3,.1))*.4f);S1(a,a,r*1.7f*k,r*1.7f*k,c*.16f);
-   float fc=sst(-.05f,.55f,dot(nrm(K.p-a),-p.m.z)),ds0=len(a-K.p),ds=min(ds0,300.f);float gs=(good?.62f:.40f)+ds*.0050f,fl2=.5f+ds*.011f;S1(a,a,gs,gs,(good?V(.55,.80,1.35):V(1.5,.36,.16))*(.95f*fc));S1(a,a,gs*3.2f,gs*3.2f,c*(.10f*fc));for(int q=-1;q<=1;q+=2)S(a,a+X*(q*(2.0f+ds*.036f)),.22f*fl2,.05f*fl2,c*(.34f*fc),c*.02f);};
+   float fc=sst(-.05f,.55f,dot(nrm(K.p-a),-p.m.z)),ds0=len(a-K.p),ds=min(ds0,300.f);float gs=(good?.62f:.40f)+ds*.0050f,fl2=.5f+ds*.011f;S1(a,a,gs,gs,(good?V(.55,.80,1.35):V(1.5,.36,.16))*(.95f*GLR*fc));S1(a,a,gs*3.2f,gs*3.2f,c*(.10f*GLR*fc));for(int q=-1;q<=1;q+=2)S(a,a+X*(q*(2.0f+ds*.036f)),.22f*fl2,.05f*fl2,c*(.34f*GLR*fc),c*(.02f*GLR));};
   if(good){if(tq>.05f){plume({2.15,-.05,-6},.55,8);plume({-2.15,-.05,-6},.55,8);}}else for(int q=-1;q<=1;q+=2)plume({q*.30f,0,-4.9f},.28f,7);
   {float ff=sst(.55f,.97f,dot(nrm(K.p-p.p),p.m.z)),ds=len(K.p-p.p);if(ff>0&&ds>18)for(int q=-1;q<=1;q+=2){V a=p.p+(p.m*(good?V(q*1.75f,-.25f,2.8f):V(q*.42f,-.2f,3.4f)))*k;float gs=.16f+min(ds,500.f)*.0030f,b=ff*sst(18,60,ds);V cc=good?V(1.35,1.6,2.0):V(2.0,.32,.12);S1(a,a,gs,gs,cc*(1.5f*b));S1(a,a,gs*3.4f,gs*3.4f,cc*(.10f*b));S(a,a+X*(q*(ds*.030f)),gs*.35f,gs*.1f,cc*(.35f*b),cc*.01f);}}
 
