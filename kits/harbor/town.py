@@ -123,7 +123,7 @@ def ground_parts(coll):
     g.push((sW,0,0)); wall(g,sE-sW,L.QZ,L.TZ-.5,ops(),TW,.7,MT.trim()); wall(g,26-1.,-7,L.QZ,[dict(x=x,z=-.4,w=3.0,h=2.5,fit='dark',trim=.3) for x in(3,8,13,18,23)],bl,1.,MT.trim()); g.pop()
     g.push((sE,0,0),np.pi/2); wall(g,30,-7,L.TZ-.5,[],bl); g.pop(); g.push((sW,40,0),-np.pi/2); wall(g,40,-7,L.TZ-.5,[],bl); g.pop()
     g.molding([(sW,40),(sW,0),(sE,0),(sE,30)],[(0,L.TZ-.62),(.08,L.TZ-.58),(.10,L.TZ-.40),(.24,L.TZ-.30),(.26,L.TZ-.08),(.18,L.TZ),(-.5,L.TZ+.0)],MT.trim(),closed=False)
-    X=[(sW,.0),(sE,0),(sE,40),(sW,40)]; g.poly(X,L.TZ,MT.paving('#c9b08c',seed=3))
+    X=[(sW,.0),(sE,0),(sE,40),(sW,40)]; g.poly(X,L.TZ+.012,MT.paving('#c9b08c',seed=3)); g.poly([(33.0,-.34),(43.0,-.34),(43.0,.2),(33.0,.2)],L.TZ+.008,MT.trim('#cdb99b'))
     # stairs opening: grand stair in front of the wall, landing at the terrace
     steps(g,33.4,42.6,-14.6,-.3,L.QZ,L.TZ,MT.trim('#cdb99b')); g.box(33.4,42.6,-.32,.02,L.TZ-1,L.TZ,MT.trim('#cdb99b'))
     balustrade(g,[(sW+.3,30),(sW+.3,.3),(32.9,.3)],L.TZ); balustrade(g,[(43.1,.3),(sE-.3,.3),(sE-.3,24)],L.TZ)

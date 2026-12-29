@@ -11,9 +11,11 @@ def path():
     """smooth camera for every frame: position, look, angle of view"""
     global _P
     if _P is None:
-        t=np.array([k[0] for k in L.K],float); pad=3*L.FPS; T=np.arange(-pad,L.NF+pad)/L.FPS; o=[]
+        t=np.array([k[0] for k in L.K],float); pad=8*L.FPS; T=np.arange(-pad,L.NF+pad)/L.FPS; o=[]
         for j,sg in((1,20),(2,26),(3,40)):
             v=np.array([np.atleast_1d(k[j]) for k in L.K],float); f=CubicSpline(t,v,axis=0,bc_type='natural') if j==1 else PchipInterpolator(t,v,axis=0); y=f(np.clip(T,0,L.DUR)); d0=(f(.01)-f(0))/.01; d1=(f(L.DUR)-f(L.DUR-.01))/.01; y+=np.where(T<0,T,0)[:,None]*d0+np.where(T>L.DUR,T-L.DUR,0)[:,None]*d1; o.append(gaussian_filter1d(y,sg,axis=0)[pad:-pad])
+        # turn the head smoothly: the view direction is eased as angles, not as a point
+        f0=lambda j:PchipInterpolator(t,np.array([np.atleast_1d(k[j]) for k in L.K],float),axis=0)(np.clip(T,0,L.DUR)); d=f0(2)-CubicSpline(t,np.array([k[1] for k in L.K],float),axis=0,bc_type='natural')(np.clip(T,0,L.DUR)); ya=np.unwrap(np.arctan2(d[:,0],d[:,1])); pi_=np.arctan2(d[:,2],np.hypot(d[:,0],d[:,1])); ya=gaussian_filter1d(ya,50,mode='nearest')[pad:-pad]; pi_=gaussian_filter1d(pi_,44,mode='nearest')[pad:-pad]; o[1]=o[0]+30*np.stack([np.sin(ya)*np.cos(pi_),np.cos(ya)*np.cos(pi_),np.sin(pi_)],1)
         _P=o
     return _P
 def cam(f):
@@ -37,6 +39,9 @@ def setup_world():
     bg=s.n('Background'); s.put(bg.inputs[0],col); S=s.n('Value'); S.name='SKYGAIN'; S.outputs[0].default_value=1.; s.l(S.outputs[0],bg.inputs[1]); s.l(bg.outputs[0],s.out.inputs[0]); W.cycles.sampling_method='MANUAL'; W.cycles.sample_map_resolution=1024
 def setup(scene=None):
     S=bpy.context.scene; S.render.engine='CYCLES'; c=S.cycles; c.device='CPU'; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'; c.max_bounces=7; c.diffuse_bounces=2; c.glossy_bounces=3; c.transmission_bounces=5; c.transparent_max_bounces=10; c.volume_bounces=0; c.sample_clamp_indirect=3.; c.sample_clamp_direct=30.; c.caustics_reflective=False; c.caustics_refractive=False; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.adaptive_min_samples=8; c.blur_glossy=.8; c.use_light_tree=True; S.render.use_persistent_data=True; c.debug_bvh_type='DYNAMIC_BVH'; S.render.film_transparent=False; S.view_settings.view_transform='Raw' if 'Raw' in [i.name for i in S.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
+    # sunlight thrown back from the bright town onto the shaded west quay
+    from mathutils import Vector
+    al=bpy.data.lights.new('bounce','AREA'); al.shape='RECTANGLE'; al.size,al.size_y=46,22; al.energy=5200; al.color=(1.,.80,.60); ao=bpy.data.objects.new('bounce',al); ao.location=(-2,-14,17); ao.rotation_euler=(Vector((-66,-22,8))-Vector((-2,-14,17))).to_track_quat('-Z','Y').to_euler(); S.collection.objects.link(ao); ao.visible_glossy=False; ao.visible_camera=False; ao.visible_transmission=False
     S.render.use_motion_blur=False; S.render.threads_mode='AUTO'; vl=S.view_layers[0]; vl.use_pass_z=True; vl.use_pass_combined=True
     s=S.render.image_settings
     try: s.media_type='MULTI_LAYER_IMAGE'
@@ -55,7 +60,7 @@ def place(f,S):
 def light(t,S):
     a,el=L.sun(t); k=np.clip(t/L.DUR,0,1); so=bpy.data.objects['sun']; from mathutils import Vector
     d=np.array([np.sin(np.radians(a))*np.cos(np.radians(el)),np.cos(np.radians(a))*np.cos(np.radians(el)),np.sin(np.radians(el))]); so.rotation_euler=Vector(d).to_track_quat('Z','Y').to_euler()
-    w=k**1.1; c=np.array([1.,.80,.56])*(1-w)+np.array([1.,.66,.38])*w; so.data.color=c; so.data.energy=6.4*(1-w)+6.0*w; N=S.world.node_tree.nodes; dusk=float(np.clip((t/L.DUR-.36)/.56,0,1)); dusk=dusk*dusk*(3-2*dusk); N['DUSK'].outputs[0].default_value=.12+.88*dusk; N['SKYGAIN'].outputs[0].default_value=1.0*(1-dusk)+.98*dusk; lamps=float(np.clip((t/L.DUR-.50)/.22,0,1)); 
+    w=k**1.1; c=np.array([1.,.80,.56])*(1-w)+np.array([1.,.66,.38])*w; so.data.color=c; so.data.energy=6.4*(1-w)+7.2*w; N=S.world.node_tree.nodes; dusk=float(np.clip((t/L.DUR-.36)/.56,0,1)); dusk=dusk*dusk*(3-2*dusk); N['DUSK'].outputs[0].default_value=.12+.88*dusk; N['SKYGAIN'].outputs[0].default_value=1.0*(1-dusk)+.88*dusk; lamps=float(np.clip((t/L.DUR-.50)/.22,0,1)); 
     for m in bpy.data.materials:
         if m.node_tree:
             for nn,val in(('TIME',t),('LAMPS',lamps)):
@@ -77,7 +82,7 @@ def finish(rgb,z,f,S,fw,sund,dusk,seed=0):
     """haze, glow, film curve, grain. rgb linear, z distance"""
     H,W=z.shape; o=S.camera; M=np.array(o.matrix_world)[:3,:3]; tx=math.tan(o.data.angle/2); ty=tx*H/W; X=(np.arange(W)+.5)/W*2-1; Y=1-(np.arange(H)+.5)/H*2; dx=X[None]*tx*np.ones((H,1)); dy=(Y*ty)[:,None]*np.ones((1,W)); n=np.sqrt(dx*dx+dy*dy+1); D=np.stack([dx/n,dy/n,-1/n],-1)@M.T; sky=z>2e4; dist=np.where(sky,1e5,z*n if False else z)
     g=L.az(L.SKYSUN); cs=np.clip(D@g,-1,1); toward=np.clip(cs*.5+.5,0,1)**3
-    ch=float(o.matrix_world[2][3]); hz=ch+D[...,2]*np.minimum(dist,6000); beta=1/2500.*(1+.10*dusk); hs=60.; dh=np.where(np.abs(hz-ch)<1.,1.,hz-ch); av=np.where(np.abs(hz-ch)<1.,np.exp(-ch/hs),hs*(np.exp(-ch/hs)-np.exp(-np.clip(hz,-5,None)/hs))/dh); fog=1-np.exp(-beta*np.minimum(dist,9000)*np.clip(av,.03,1.)); fog=np.where(sky,.94*np.exp(-np.clip(np.degrees(np.arcsin(np.clip(D[...,2],-1,1))),0,90)/1.7),fog)
+    ch=float(o.matrix_world[2][3]); hz=ch+D[...,2]*np.minimum(dist,6000); beta=1/2900.; hs=60.; dh=np.where(np.abs(hz-ch)<1.,1.,hz-ch); av=np.where(np.abs(hz-ch)<1.,np.exp(-ch/hs),hs*(np.exp(-ch/hs)-np.exp(-np.clip(hz,-5,None)/hs))/dh); fog=1-np.exp(-beta*np.minimum(dist,9000)*np.clip(av,.03,1.)); fog=np.where(sky,.94*np.exp(-np.clip(np.degrees(np.arcsin(np.clip(D[...,2],-1,1))),0,90)/1.7),fog)
     fc=horizon(np.arctan2(D[...,0],D[...,1]),dusk); rgb=rgb*(1-fog[...,None])+fc*fog[...,None]
     from scipy.interpolate import PchipInterpolator as _PI; ev=float(_PI([a for a,_ in L.EV],[b for _,b in L.EV])(np.clip(f/L.FPS,0,L.DUR))); ex=1.30*(1-dusk)+1.34*dusk; ex*=2**ev; x=np.clip(rgb*ex*.80,0,60)
     # glow from bright parts only

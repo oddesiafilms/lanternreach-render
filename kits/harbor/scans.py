@@ -38,6 +38,7 @@ def build(coll):
             if nn[2]>.50 or v[2]>zt+4: continue
             if name=='great' and (v[0]>150 and nn[0]>.3): continue
             if name=='coast' and nn[1]>.35: continue
+            if name=='west' and np.hypot(v[0]+6,v[1]-106)<15 and v[2]>17: continue
             if name=='great' and np.hypot(v[0]-78,v[1]-134)<19 and v[2]>11: continue
             i=rng.choice(len(P),p=np.array([1,1,1,1,1.5,1.5,.4])/7.4); me,hw,hh=P[i]; y=-nn; up=np.array([0,0,1.])
             if abs(nn[2])>.8: up=np.array([.3*rng.normal(),1.,0]) 
@@ -58,6 +59,6 @@ def build(coll):
             if v[2]>1.4 or rng.random()<.35: continue
             s=rng.lognormal(.55,.45); s=min(s,4.6); p=v+np.array([nn[0],nn[1],0])*rng.uniform(.2,2.6); 
             if name=='entrance' and abs(p[0]+15)<15.5 and -146<p[1]<-92: continue
-            bo=bpy.data.objects.new('boul',B[rng.integers(3)]); coll.objects.link(bo); bo.location=(p[0],p[1],rng.uniform(-.7,.25)*s*.5); bo.rotation_euler=rng.uniform(0,6.28,3)*np.array([.25,.25,1]); bo.scale=(s*rng.uniform(.8,1.25),s*rng.uniform(.8,1.25),s*rng.uniform(.7,1.1)); n+=1
+            bo=bpy.data.objects.new('boul',B[rng.integers(3)]); coll.objects.link(bo); bo.location=(p[0],p[1],rng.uniform(-.8,-.05)*s*.45); bo.rotation_euler=rng.uniform(0,6.28,3)*np.array([.25,.25,1]); bo.scale=(s*rng.uniform(.8,1.25),s*rng.uniform(.8,1.25),s*rng.uniform(.7,1.1)); n+=1
     # loose rocks: harbor mouth, beach, foot of the quay
-    for x,y,s in((24,-66,2.6),(29,-64,1.8),(33,-60,2.2),(20,-70,1.6),(37,-58,3.),(47,-88,2.8),(26,-86,3.4),(31,-90,2.4),(-4,-84,1.6),(-34,-82,2.6),(-38,-76,2.0),(-31,-74,1.4),(-14,44,2.8),(-19,49,3.4),(-23,40,2.2),(-11,52,2.4),(-28,52,2.),(-40,-146,3.),(12,-146,2.6),(18,-152,1.8),(-20,57,3.)): bo=bpy.data.objects.new('boul',B[rng.integers(3)]); coll.objects.link(bo); bo.location=(x,y,.1*s); bo.rotation_euler=(rng.uniform(-.3,.3),rng.uniform(-.3,.3),rng.uniform(0,6.28)); bo.scale=(s,s*rng.uniform(.8,1.2),s*rng.uniform(.7,1.))
+    for x,y,s in((24,-66,2.6),(29,-64,1.8),(33,-60,2.2),(20,-70,1.6),(37,-58,3.),(47,-88,2.8),(26,-86,3.4),(31,-90,2.4),(-34,-82,2.6),(-38,-76,2.0),(-31,-74,1.4),(-14,44,2.8),(-19,49,3.4),(-23,40,2.2),(-11,52,2.4),(-28,52,2.),(-40,-146,3.),(12,-146,2.6),(18,-152,1.8),(-20,57,3.)): bo=bpy.data.objects.new('boul',B[rng.integers(3)]); coll.objects.link(bo); bo.location=(x,y,-.16*s); bo.rotation_euler=(rng.uniform(-.3,.3),rng.uniform(-.3,.3),rng.uniform(0,6.28)); bo.scale=(s,s*rng.uniform(.8,1.2),s*rng.uniform(.7,1.))

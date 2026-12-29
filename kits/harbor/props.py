@@ -104,12 +104,13 @@ def boats(coll):
     town.boat('boat_hero',(0,0,0),np.pi/2,6.4,None,'#8a5d3d',coll,False,50,mast=False)
     # tall ship
     em=bpy.data.objects.new('ship',None); coll.objects.link(em); k='ship_pinnace'; cols=[MT.sail('#8fae6a','#e6b45c','#b56a9a',.45),MT.sail('#b56a9a','#e39a86','#7a6ab0',.45),MT.sail('#4f9fa0','#8fc0a0','#6f7fc0',.45)]; c=0
-    with bpy.data.libraries.load(f'{MT.A}/m/{k}/{k}.blend') as(a,b): b.objects=[n for n in a.objects if n.startswith('geo_')]
+    with bpy.data.libraries.load(f'{MT.A}/m/{k}/{k}.blend') as(a,b): b.objects=[n for n in a.objects if n.startswith('geo_') and not (n.startswith('geo_ship_pinnace_sails') and not 'down' in n)]
     for o in b.objects:
         if o.type!='MESH': continue
         M=o.matrix_basis.copy(); q=o.parent
         while q: M=q.matrix_basis@M; q=q.parent
         for m in list(o.modifiers): o.modifiers.remove(m)
+        o.hide_render=o.hide_viewport=(o.name.endswith('_top') or '_top.' in o.name) if ('sails' in o.name) else False
         coll.objects.link(o); o.parent=em; o.matrix_parent_inverse=Matrix(); o.matrix_basis=M
         if 'sail' in o.name.lower(): 
             o.data=o.data.copy(); c+=1

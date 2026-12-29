@@ -15,7 +15,7 @@ _g()
 def banner_spec():
     out=[]; C=['#5a4fa0','#d8782a','#8a3f86','#2f8f93','#c23f3a','#e0a030']
     for i,q in enumerate(town.REG['flags']): out.append((q[0],q[1],q[2],C[(i*5+q[4])%6],C[(i*5+q[4]+3)%6]))
-    for j,(s,d) in enumerate(((-29.,-14.),(-16.4,-16.8),(10.6,-32.6),(44.4,-28.),(31.6,-15.2))): p=L.T(s,d); out.append((p[0],p[1],L.QZ,C[(j*2+1)%6],C[(j*2+4)%6]))
+    for j,(s,d) in enumerate(((-29.,-14.),(-16.4,-16.8),(13.4,-36.2),(44.4,-28.),(31.6,-15.2))): p=L.T(s,d); out.append((p[0],p[1],L.QZ,C[(j*2+1)%6],C[(j*2+4)%6]))
     for j,(x,y) in enumerate(((-46.6,-46.),(-47.6,-3.),(-41.,11.))): out.append((x,y,L.WZ,C[(j*3)%6],C[(j*3+2)%6]))
     return out
 NU,NV=9,15
