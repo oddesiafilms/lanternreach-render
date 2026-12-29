@@ -98,7 +98,7 @@ def spec():
     for s,k,a in((-12.3,'m','cross'),(-13.1,'f','talk'),(-38.,'m','idle'),(20.6,'f','idle'),(-50.,'m','cross')): pt(k,a,(*T(s,.95),H),T(s+.5,-9))
     grp(T(-2.8,8.6),.55,'fm',('talk','idle'),H,.5); grp(T(16.2,9.6),.5,'mf',('talk','cross'),H,2.2); grp(T(-24.0,6.4),.6,'mfm',('idle','talk','idle'),H,1.); grp(T(31.6,6.0),.52,'ff',('talk','idle'),H,1.3)
     # behind the arcade and the back street
-    grp(T(5.2,18.9),.5,'mf',('talk','idle'),H,.7); wk('f',(*T(-9.6,31.4),H+5.),(*T(4.5,30.8),H+5.),K['Courtyard steps']+5,.8,'carryw'); pt('f','idle',(*T(-11.55,34.9),H+5.04),T(-9,36)); pt('m','cross',(*T(-9.5,35.4),H+5.04),T(-12,34)); pt('m','idle',(*T(-15.2,47.4),H+10),T(-10,44)); pt('f','talk',(*T(-14.4,46.6),H+10),T(-15.5,48))
+    grp(T(5.2,18.9),.5,'mf',('talk','idle'),H,.7); wk('f',(*T(-9.6,31.4),H+5.),(*T(4.5,30.8),H+5.),K['Courtyard steps']+5,.8,'carryw'); pt('f','idle',(*T(-11.55,34.9),H+5.04),T(-9,36)); pt('m','cross',(*T(-9.5,35.4),H+5.04),T(-12,34))
     # high bridge
     an=math.atan2(*(L.BR1-L.BR0)[::-1]); d=np.array([math.cos(an),math.sin(an)]); n=np.array([-d[1],d[0]]); br=lambda u,w:(*(L.BR0+d*u+n*w),L.BZ); tb=K['The high bridge']
     for u0,u1,w,k,dt in((52,26,2.4,'m',5),(52.7,26.7,1.7,'f',5),(14,36,-2.2,'m',3),(70,48,-.8,'m',10),(70.5,48.5,.0,'f',10),(58,74,2.6,'m',12),(88,64,-2.6,'f',12)): wk(k,br(u0,w),br(u1,w),tb+dt,1.0)
