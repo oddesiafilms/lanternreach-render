@@ -86,7 +86,21 @@ BOATS=[('b_red',T_:=None)] if False else [
 def boats(coll):
     out=[]
     for i,(n,x,y,a,ln,sl,fu,cl) in enumerate(BOATS): o=town.boat('boat_'+n,(x,y,0),a,ln,SAIL[sl] if sl else None,cl,coll,fu,i,mast=bool(sl)); out.append(o)
-    import sea; H=np.load(sea.ROOT+'/out/shore.npz')['H']; bx,by=39.,-71.5; o=town.boat('beachboat',(bx,by,H[int(bx-sea.X0),int(by-sea.Y0)]+.22),2.5,5.2,None,'#5a7a86',coll,False,77,mast=False); o.rotation_euler=(.16,.05,2.5)
+    import sea; H=np.load(sea.ROOT+'/out/shore.npz')['H']; hz=lambda x,y:H[int(x-sea.X0),int(y-sea.Y0)]; r=np.random.default_rng(3)
+    for i,(bx,by,a,c) in enumerate(((36.5,-67.5,2.5,'#5a7a86'),(42.0,-79.0,2.9,'#a85a3c'))): o=town.boat('beachboat%d'%i,(bx,by,hz(bx,by)+.20),a,5.2,None,c,coll,False,77+i,mast=False); o.rotation_euler=(.14,.04,a)
+    g=G('nets'); wm=MT.wood('#7a5c42',.8); pts=[(40.5,-70.5),(43.2,-71.8),(45.8,-73.4)]
+    for x,y in pts: z=hz(x,y); g.tube([(x,y,z-.4),(x+.05,y,z+2.1)],.05,6,wm)
+    for (xa,ya),(xb,yb) in zip(pts,pts[1:]):
+        za,zb=hz(xa,ya)+1.95,hz(xb,yb)+1.95
+        for k in range(24): t=k/23.; z0=za+(zb-za)*t-.30*np.sin(np.pi*t); g.tube([(xa+(xb-xa)*t,ya+(yb-ya)*t,z0-q*1.35-.02*np.sin(k*2+q*9)) for q in np.linspace(0,1,5)],.006,3,MT.flat('#c9b58c'))
+        for q in range(11): g.tube([(xa+(xb-xa)*t+.02*np.sin(t*40+q),ya+(yb-ya)*t,za+(zb-za)*t-.30*np.sin(np.pi*t)-q*.135) for t in np.linspace(0,1,13)],.006 if q else .014,3,MT.flat('#c9b58c'))
+    g.obj(coll)
+    for x,y,k,s_ in((38.6,-70.2,'wine_barrel_01',1.),(39.5,-70.0,'wicker_basket_02',2.),(44.4,-75.4,'wooden_crate_01',1.1),(45.2,-75.0,'wicker_basket_01',1.9),(38.0,-72.2,'wicker_basket_02',1.7),(41.2,-76.2,'wine_barrel_01',1.)): put(coll,k,(x,y,hz(x,y)),r.uniform(0,6.28),s_)
+    B=[m for m in bpy.data.meshes if m.name.startswith('b_')]
+    for i in range(70): # pebbles and stones along the sand
+        x,y=r.uniform(22,56),r.uniform(-92,-54); z=hz(x,y)
+        if not .05<z<1.9: continue
+        s_=r.lognormal(-1.5,.7); s_=min(s_,.9); o=bpy.data.objects.new('peb',B[r.integers(len(B))]); coll.objects.link(o); o.location=(x,y,z-.1*s_); o.rotation_euler=r.uniform(0,6.28,3)*[.2,.2,1]; o.scale=(s_,s_*r.uniform(.8,1.2),s_*.7)
     town.boat('boat_hero',(0,0,0),np.pi/2,6.4,None,'#8a5d3d',coll,False,50,mast=False)
     # tall ship
     em=bpy.data.objects.new('ship',None); coll.objects.link(em); k='ship_pinnace'; cols=[MT.sail('#8fae6a','#e6b45c','#b56a9a',.45),MT.sail('#b56a9a','#e39a86','#7a6ab0',.45),MT.sail('#4f9fa0','#8fc0a0','#6f7fc0',.45)]; c=0

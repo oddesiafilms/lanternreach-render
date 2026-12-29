@@ -77,7 +77,7 @@ def finish(rgb,z,f,S,fw,sund,dusk,seed=0):
     """haze, glow, film curve, grain. rgb linear, z distance"""
     H,W=z.shape; o=S.camera; M=np.array(o.matrix_world)[:3,:3]; tx=math.tan(o.data.angle/2); ty=tx*H/W; X=(np.arange(W)+.5)/W*2-1; Y=1-(np.arange(H)+.5)/H*2; dx=X[None]*tx*np.ones((H,1)); dy=(Y*ty)[:,None]*np.ones((1,W)); n=np.sqrt(dx*dx+dy*dy+1); D=np.stack([dx/n,dy/n,-1/n],-1)@M.T; sky=z>2e4; dist=np.where(sky,1e5,z*n if False else z)
     g=L.az(L.SKYSUN); cs=np.clip(D@g,-1,1); toward=np.clip(cs*.5+.5,0,1)**3
-    ch=float(o.matrix_world[2][3]); hz=ch+D[...,2]*np.minimum(dist,6000); beta=1/2100.*(1+.25*dusk); hs=60.; dh=np.where(np.abs(hz-ch)<1.,1.,hz-ch); av=np.where(np.abs(hz-ch)<1.,np.exp(-ch/hs),hs*(np.exp(-ch/hs)-np.exp(-np.clip(hz,-5,None)/hs))/dh); fog=1-np.exp(-beta*np.minimum(dist,9000)*np.clip(av,.03,1.)); fog=np.where(sky,.94*np.exp(-np.clip(np.degrees(np.arcsin(np.clip(D[...,2],-1,1))),0,90)/1.7),fog)
+    ch=float(o.matrix_world[2][3]); hz=ch+D[...,2]*np.minimum(dist,6000); beta=1/2500.*(1+.10*dusk); hs=60.; dh=np.where(np.abs(hz-ch)<1.,1.,hz-ch); av=np.where(np.abs(hz-ch)<1.,np.exp(-ch/hs),hs*(np.exp(-ch/hs)-np.exp(-np.clip(hz,-5,None)/hs))/dh); fog=1-np.exp(-beta*np.minimum(dist,9000)*np.clip(av,.03,1.)); fog=np.where(sky,.94*np.exp(-np.clip(np.degrees(np.arcsin(np.clip(D[...,2],-1,1))),0,90)/1.7),fog)
     fc=horizon(np.arctan2(D[...,0],D[...,1]),dusk); rgb=rgb*(1-fog[...,None])+fc*fog[...,None]
     from scipy.interpolate import PchipInterpolator as _PI; ev=float(_PI([a for a,_ in L.EV],[b for _,b in L.EV])(np.clip(f/L.FPS,0,L.DUR))); ex=1.30*(1-dusk)+1.34*dusk; ex*=2**ev; x=np.clip(rgb*ex*.80,0,60)
     # glow from bright parts only

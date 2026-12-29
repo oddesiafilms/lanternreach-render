@@ -24,10 +24,10 @@ def height():
     H=-(1.6+do*.20*(1+1.6*openw)); H=np.maximum(H,-(6.6+17*openw)); H+=n*(1.0+1.5*openw)+n2*.45; H=np.minimum(H,-1.3)
     H=np.where(M,-2.5+np.minimum(di,3)*.0,H)
     # beach in the south-east corner
-    b=np.hypot((GX-41)/1.25,(GY+72)); s=np.clip(1-b/30,0,1); H=np.where(~M|(b<40),np.maximum(H,-5+s**.8*9.5+n2*.18),H)
+    b=np.hypot((GX-41)/1.25,(GY+72)); s=np.clip(1-b/29,0,1); sb=-5+s**.8*9.5+n2*.18; sb=np.where(sb>.25,.25+(sb-.25)*.42,sb); H=np.where(~M|(b<40),np.maximum(H,sb),H)
     # hillside behind the town
     s=(GX-22)*L.U[0]+(GY-22)*L.U[1]; d=(GX-22)*L.B[0]+(GY-22)*L.B[1]; hill=np.interp(d,[24,30,46,62,80,110],[4,12,17,23.5,30,40])*np.clip((62-s)/14,0,1)*np.clip((s+64)/14,0,1); k=(d>25)&(s>-62)&(s<60); H=np.where(k,np.maximum(H,hill+n*1.5-2.),H)
-    a0,b0=np.array(L.BR0),np.array(L.BR1); dv=(b0-a0)/np.linalg.norm(b0-a0); u=(GX-a0[0])*dv[0]+(GY-a0[1])*dv[1]; w=np.abs(-(GX-a0[0])*dv[1]+(GY-a0[1])*dv[0]); lim=29.2+np.clip(np.maximum(w-9,0)*.55,0,40)+np.clip(np.abs(u-92)-16,0,40)*.0; H=np.where((u>30)&(u<112)&(H>2),np.minimum(H,np.where(u<78,24+np.clip(w-5,0,99)*.8,lim)),H)
+    a0,b0=np.array(L.BR0),np.array(L.BR1); dv=(b0-a0)/np.linalg.norm(b0-a0); u=(GX-a0[0])*dv[0]+(GY-a0[1])*dv[1]; ws=-(GX-a0[0])*dv[1]+(GY-a0[1])*dv[0]; w=np.abs(ws); lim=29.2+np.clip(np.maximum(w-9,0)*.55,0,40)+np.clip(np.abs(u-92)-16,0,40)*.0; H=np.where((ws>3.5)&(u<86)&(u>-40)&(ws<60),-9.+0*H,H); H=np.where((u>30)&(u<112)&(H>2),np.minimum(H,np.where(u<78,24+np.clip(w-5,0,99)*.8,lim)),H)
     # low ground behind the south-east corner
     b2=np.clip(1-np.hypot((GX-78)/34,(GY+52)/52),0,1); H=np.maximum(H,np.where(b2>0,-2+b2**.6*13+n*1.2,-99)); 
     # headland tops inside the west cliff

@@ -38,6 +38,7 @@ def build(coll):
             if nn[2]>.50 or v[2]>zt+4: continue
             if name=='great' and (v[0]>150 and nn[0]>.3): continue
             if name=='coast' and nn[1]>.35: continue
+            if name=='great' and np.hypot(v[0]-78,v[1]-134)<19 and v[2]>11: continue
             i=rng.choice(len(P),p=np.array([1,1,1,1,1.5,1.5,.4])/7.4); me,hw,hh=P[i]; y=-nn; up=np.array([0,0,1.])
             if abs(nn[2])>.8: up=np.array([.3*rng.normal(),1.,0]) 
             z=up-y*(up@y); z/=np.linalg.norm(z); a=rng.normal(0,.07); x=np.cross(y,z); z=z*np.cos(a)+x*np.sin(a); x=np.cross(y,z); s=rng.uniform(*sc)*(1.35 if i==6 else 1.); mx=rng.choice([-1,1]); M=Matrix(np.c_[np.r_[np.c_[x*s*mx,y*s*rng.uniform(.9,1.2),z*s],[[0,0,0]]],np.r_[v+nn*(-.75*s+rng.normal(0,.12)*s),1.]].tolist()); o=bpy.data.objects.new(f'sc_{name}_{n}',me); coll.objects.link(o); o.matrix_world=M; n+=1

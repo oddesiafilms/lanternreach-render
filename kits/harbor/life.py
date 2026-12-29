@@ -64,7 +64,7 @@ class Anim:
             T0=shot.TL-1.5; p,_,_=shot.cam(min(t,T0)*L.FPS); p2,_,_=shot.cam((min(t,T0)+.5)*L.FPS); a=math.atan2(p2[1]-p[1],p2[0]-p[0]); e=max(t-T0,0.); dist=2.7*3.2*(1-math.exp(-e/3.2))+.22*e; ahead=3.3; d0=np.array([math.cos(a),math.sin(a)]); x,y=p[0]+d0[0]*(ahead+dist),p[1]+d0[1]*(ahead+dist); s.float_(o,x,y,a,6.4,t,W,0.02,.7); wakes.append((x,y,a,6.4,.15+.6*math.exp(-e/2.5)))
         o=ob.get('ship')
         if o:
-            u=t-L.DUR; a=math.radians(150); x,y=14+math.cos(a)*1.5*u,-172+math.sin(a)*1.5*u; h=W.heights(np.array([x,x+8*math.cos(a),x-8*math.cos(a)]),np.array([y,y+8*math.sin(a),y-8*math.sin(a)]),t) if W else np.zeros(3); o.location=(x,y,float(h[0])*.5-.2); o.rotation_euler=(.03*math.sin(t*.5)+.03,(h[2]-h[1])/16*.6+.012*math.sin(t*.43),a+math.pi/2); o.scale=(.62,)*3; wakes.append((x,y,a,24.,1.))
+            u=t-L.DUR; a=math.radians(143); x,y=48+math.cos(a)*1.35*u,-104.5+math.sin(a)*1.35*u; h=W.heights(np.array([x,x+8*math.cos(a),x-8*math.cos(a)]),np.array([y,y+8*math.sin(a),y-8*math.sin(a)]),t) if W else np.zeros(3); o.location=(x,y,float(h[0])*.5-.2); o.rotation_euler=(.03*math.sin(t*.5)+.03,(h[2]-h[1])/16*.6+.012*math.sin(t*.43),a+math.pi/2); o.scale=(.55,)*3; wakes.append((x,y,a,24.,1.))
         f=ob.get('banners')
         if f and len(s.B):
             U,V=np.meshgrid(np.linspace(0,1,NU),np.linspace(0,1,NV),indexing='ij'); X=[]

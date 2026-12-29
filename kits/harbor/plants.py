@@ -54,6 +54,8 @@ def strand(name,seed,length=2.4,kind='ivy',flower=None,ff=0.,w=.35):
         x=rng.uniform(-w,w) if w<=.6 else np.clip(rng.normal(0,.5),-1,1)*w; ln=length*(rng.uniform(.35,1.) if w<=.6 else rng.uniform(.12,1.)**1.5); k=int(ln/.05); z=-np.linspace(0,ln,k); xx=x+.05*np.sin(z*3+i)+np.cumsum(rng.normal(0,.008,k)); yy=-.05-.08*np.sin(np.linspace(0,3,k))*rng.uniform(.3,1.2)+rng.normal(0,.02,k); P=np.c_[xx,yy,z]; P=np.repeat(P,3,0)+rng.normal(0,.045,(3*k,3)); n=np.tile([0,-1,.35],(3*k,1))+rng.normal(0,.5,(3*k,3)); f=rng.random(3*k)<ff; tone=np.clip(rng.normal(.5,.2,3*k),0,1); s=rng.uniform(.06,.115,3*k); leaves(g,P[~f],n[~f],s[~f],MT.leaf(kind,.3),tone[~f],.8,.2,rng)
         if f.any(): leaves(g,P[f],n[f],s[f],MT.leaf(flower,.4),tone[f],.9,.4,rng)
     return g.obj(link=False).data
+def path_clear_(x,y,m=8.2):
+    a,b=L.BR0,L.BR1; D=np.linalg.norm(b-a); d=(b-a)/D; t=np.dot([x-a[0],y-a[1]],d); s=abs(-(x-a[0])*d[1]+(y-a[1])*d[0]); return not(-14<t<D+12 and s<m)
 def tops(coll,LIB,rng):
     """plants on every ledge and cliff top; reads the finished rock meshes"""
     dep=bpy.context.evaluated_depsgraph_get(); n=dict(tree=0,shrub=0,flame=0,palm=0,vine=0); placed=[]
@@ -100,13 +102,17 @@ def build(coll,REG,ground=None):
     for x,y,k,sc in((-43.,-61.5,'palm',.9),(-40.5,-63.8,'palm',.7),(-57.5,-62.,'palm',.85),(-56.5,-41,'palm',.7),(-49.5,21.5,'palm',.8),(-51.5,29.5,'palm',.95),(-58,24,'flame',.7),(-72,-58,'palm',1.),(-75,-38,'flame',.8),(-74,-22,'tree',.8),(-73,-4,'palm',1.),(-76,8,'tree',.9),(-74,28,'flame',.9),(-57.5,-4.5,'palm',.7)): inst('t_'+k,LIB[k][rng.integers(len(LIB[k]))],coll,(x,y,L.WZ),rng.uniform(0,6.28),sc)
     # hillsides from the ground height map
     import sea; H=ground
-    for x,y,k,sc in((52,-66,'palm',1.05),(56,-72,'palm',.9),(47,-58,'palm',.95),(60,-60,'flame',.9),(66,-78,'tree',1.),(58,-86,'palm',1.1),(63,-94,'flame',.8),(71,-66,'tree',1.1)): inst('t_'+k,LIB[k][rng.integers(len(LIB[k]))],coll,(x,y,H[int(x-sea.X0),int(y-sea.Y0)]-.1),rng.uniform(0,6.28),sc)
+    for x,y,k,sc in((52,-66,'palm',1.05),(56,-72,'palm',.9),(47,-58,'palm',.95),(60,-60,'flame',.9),(66,-78,'tree',1.),(58,-86,'palm',1.1),(63,-94,'flame',.8),(71,-66,'tree',1.1),(45.5,-66.5,'palm',.85),(49.5,-79,'palm',.95),(43.5,-62.5,'palm',.8),(48.5,-70.5,'palm',1.0)): inst('t_'+k,LIB[k][rng.integers(len(LIB[k]))],coll,(x,y,H[int(x-sea.X0),int(y-sea.Y0)]-.1),rng.uniform(0,6.28),sc)
+    for _ in range(170): # dune plants where sand meets the slope
+        a=rng.uniform(0,6.28); x,y=43+rng.normal(0,11),-72+rng.normal(0,13); z=H[int(x-sea.X0),int(y-sea.Y0)]
+        if .75<z<2.6 and np.hypot(x-39,y+71)>5: s_=rng.uniform(.45,1.1); inst('t',LIB['shrub'][rng.integers(4)] if rng.random()<.85 else LIB['fshrub'][rng.integers(2)],coll,(x,y,z+.05),rng.uniform(0,6.28),s_)
     for _ in range(2600):
         x,y=rng.uniform(-40,125),rng.uniform(-105,135); i,j=int((x-sea.X0)/sea.R),int((y-sea.Y0)/sea.R); z=H[i,j]; s=(x-22)*L.U[0]+(y-22)*L.U[1]; d=(x-22)*L.B[0]+(y-22)*L.B[1]
         if z<3.6: continue
         inb=(-58<s<56 and d<66) ; 
         if inb and (d<31 or rng.random()<.75 or (int(d)%19>9)): continue
         if -13<s<-8 and 28<d<50: continue
+        if not path_clear_(x,y): continue
         r=rng.random(); q=(x,y,z-.15)
         if r<.10: inst('t',LIB['tree'][rng.integers(4)],coll,q,rng.uniform(0,6.28),rng.uniform(.5,1.))
         elif r<.14: inst('t',LIB['flame'][rng.integers(3)],coll,q,rng.uniform(0,6.28),rng.uniform(.6,1.))
