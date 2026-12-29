@@ -89,7 +89,7 @@ static void WAYS(){int g=gShot;gShot=-1;for(float t=84.f;t<122.9f;t+=.02f){WY.pu
 #else
 static void WAYS(){}
 #endif
-static void lane(const Rail&L,float z0,float z1,float gnd,float off){Rng g(4711);for(int e=-1;e<=1;e+=2)for(float s=g.r(0,60);s<L.S;s+=g.r(60,140)){V p=L.at(s);if(p.z<z0||p.z>z1)continue;int m=M_X0+4+g.i(4);float R=1,H=1;for(auto&q:ME[m].P){R=max(R,max(fabsf(q.x),fabsf(q.z)));H=max(H,q.y);}float hw=g.r(10,21),h=p.y-gnd+(g.u()<.45f?g.r(-34,-14):g.r(25,150));if(h<45)continue;V o=L.off(s,e*(off+hw+g.r(0,26)),0);Inst I=place(m,V(o.x,gnd-1,o.z),g.i(4)*PI/2+g.r(-.1f,.1f),(uint32_t)g.i(9999),.62f);I.r={I.r.x*(hw/R),I.r.y*(h/H),I.r.z*(hw/R)};if(freeW(o.x,o.z,hw,h))addInst(SS,IS,I);}}
+static void lane(const Rail&L,float z0,float z1,float gnd,float off){Rng g(4711);for(int e=-1;e<=1;e+=2)for(float s=g.r(0,60);s<L.S;s+=g.r(45,105)){V p=L.at(s);if(p.z<z0||p.z>z1)continue;int m=M_X0+4+g.i(3);float R=1,H=1;for(auto&q:ME[m].P){R=max(R,max(fabsf(q.x),fabsf(q.z)));H=max(H,q.y);}float hw=g.r(10,21),h=p.y-gnd+(g.u()<.45f?g.r(-34,-14):g.r(25,150));if(h<45)continue;V o=L.off(s,e*(off+hw+g.r(0,26)),0);Inst I=place(m,V(o.x,gnd-1,o.z),g.i(4)*PI/2+g.r(-.1f,.1f),(uint32_t)g.i(9999),.62f);I.r={I.r.x*(hw/R),I.r.y*(h/H),I.r.z*(hw/R)};if(freeW(o.x,o.z,hw,h))addInst(SS,IS,I);}}
 static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(int i=0;i<4;i++)rib(i);rails();for(int i=0;i<6;i++)floorTile(i);for(int i=0;i<5;i++)girder(i);for(int i=0;i<17;i++)cityTile(ME[M_CITY+i],i);heroMesh(ME[M_HERO]);wingMesh(ME[M_WING]);enemyMesh(ME[M_EN],false);enemyMesh(ME[M_LEAD],true);
  for(int i=0;i<6;i++){Mesh&m=ME[M_DEB+i];Rng q(i+90);if(i<4)m.loft({{-1,0,0,q.r(.1,.5),q.r(.1,.4),2.5},{-.2,q.r(-.2,.2),0,q.r(.4,1),q.r(.2,.6),2.2},{.6,q.r(-.3,.3),0,q.r(.3,.8),q.r(.1,.5),2.4},{1.1,0,0,.1,.1,2}},7,V(.035),8);else{V p[8];for(int k=0;k<8;k++){int x=(k&3)==1||(k&3)==2,y=(k&3)>=2;p[k]=V(k<4?-1.9f:2.3f,y?.10f:-.10f,(x?1:-1)*(k<4?1.25f:.28f)+(k<4?0.f:-.7f));}m.hexa(p,V(.024,.024,.028),6,true);for(int k=0;k<7;k++)m.box({-1.9f-q.r(0,.6f),q.r(-.15f,.15f),q.r(-1.1f,1.1f)},{q.r(.2f,.7f),q.r(.03f,.12f),q.r(.05f,.3f)},V(.05),8,true);}}
  {Mesh&m=ME[M_GUN];old::gunOuter(m);old::gunParts(m);old::focusArms(m);old::shorten(m);old::canBreech(m);scaleM(m,GS);portMesh(m);}
@@ -105,7 +105,7 @@ static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(
 #endif
 }
 static Inst polar(int m,float a,float r,float y,bool out,uint32_t seed,float tone,float sz=1){float Y=out?atan2f(-cosf(a),sinf(a)):atan2f(cosf(a),-sinf(a));return place(m,V(sinf(a)*r,y,cosf(a)*r),Y,seed,tone,sz);}
-static void sceneStatic(){WAYS();lane(RL,-1e6f,-7000,0,38);auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
+static void sceneStatic(){WAYS();lane(RL,-1e6f,-7000,0,31);auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
 #ifndef OUTS
  addInst(SS,IS,{M_GUN,gGM,gGO,1,1});
 #endif
