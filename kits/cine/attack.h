@@ -4,7 +4,7 @@
 #ifndef OUTS
 enum{HERO,G1,E2,E3,LD,NS};
 static const ShipDef SDEF[NS]={{M_HERO,true,.78f},{M_WING,true,.78f},{M_EN,false,.82f},{M_EN,false,.82f},{M_LEAD,false,1.15f}};
-static const Shot SHT[]={{84,88.98f},{88.98f,92.98f},{92.98f,100.56f},{100.56f,103.76f},{103.76f,113.39f},{113.39f,119.32f},{119.32f,122.97f}};
+static const Shot SHT[]={{84,88.98f},{88.98f,92.98f},{92.98f,101.0f},{101.0f,103.76f},{103.76f,113.39f},{113.39f,119.32f},{119.32f,122.97f}};
 const int NSH=7;inline int shotAt(float t){int k=0;for(int i=0;i<NSH;i++)if(t>=SHT[i].a-1e-4f)k=i;return k;}inline int curS(float t){return gShot>=0?gShot:shotAt(t);}
 #endif
 const float PR=2619,PO=3078,PF=-1161,AVW=122,AVF=-30,AX=-290,PR3=2190;
@@ -44,13 +44,13 @@ inline float pulse(float s,float t){float per=mix(1.55f,.775f,sst(100,118,t));fl
 const V CH(1.f,.150f,.040f);
 static void worldInit(){Fr f=chart(V(0,162,0));gGO=f.o;gAX=old::aimDir();V x=nrm(cross(f.m.y,gAX));gGM={x,cross(gAX,x),gAX};gPORT=gGO+gAX*PORT;BPd=gAX;BPr=.165f;SUN=nrm(V(-.80f,.24f,.42f));SUNC=V(1.55f,1.22f,.96f);LMAX=190;WSF=1700;hazeSky=1.15f;}
 #ifndef OUTS
-static void sceneInit(){worldInit();span(82.4f,124.4f);
+static void sceneInit(){worldInit();SIMV0=true;span(82.4f,124.4f);
  V pp=unchart(gPORT);auto ax=[&](float d){return unchart(gPORT+gAX*d);};
- vector<V>c={{-560,170,-11900},{-500,150,-11200},{-430,120,-10550},{-330,94,-9800},{-215,84,-9000},{-330,78,-8200},{-275,74,-7400},{AX,68,-6600},{AX,58,-5600},{AX,64,-4600},{AX,82,-3850},{AX,165,-3440},{AX,296,-3170},{AX,344,-2930},{AX,342,-2700},{AX,250,-2480},{AX,0,-2215},{AX,-330,-1930},{AX,-630,-1650}};
+ vector<V>c={{-520,170,-19800},{-600,160,-18800},{-480,150,-17800},{-340,150,-16900},{-420,146,-16000},{-570,140,-15100},{-500,136,-14200},{-330,132,-13300},{-240,126,-12400},{-360,120,-11500},{-440,112,-10700},{-330,102,-9800},{-215,92,-9000},{-330,84,-8200},{-275,76,-7400},{AX,68,-6600},{AX,58,-5600},{AX,64,-4600},{AX,82,-3850},{AX,165,-3440},{AX,296,-3170},{AX,344,-2930},{AX,342,-2700},{AX,250,-2480},{AX,0,-2215},{AX,-330,-1930},{AX,-630,-1650}};
  const float cy[]={-795,-850,-878,-882,-868,-850,-820,-775};const V C(-712,0,-1430);for(int k=0;k<8;k++){float a=k*PI/4;c.push_back(V(C.x+422*cosf(a),cy[k],C.z+422*sinf(a)));}
  V q=ax(-420);c.push_back(q);c.push_back(ax(-200));c.push_back(pp);c.push_back(ax(260));c.push_back(ax(700));
  RL.make(c);auto near=[&](V p,float a){float b=1e9,s0=0;for(float s=a;s<RL.S;s+=2){float d=len(RL.at(s)-p);if(d<b){b=d;s0=s;}}return s0;};SRIM=near({AX,344,-2880},0);SPORT=near(pp,SRIM+2500);float v2=(SPORT-SRIM)/(TPORT-TRIM);
- fprintf(stderr,"line %.0f m, edge at %.0f, port at %.0f, speed in the well %.0f\n",RL.S,SRIM,SPORT,v2);OD.make(80,126,Crv{{80,107,109.5f,121,126},{322,322,v2,v2,v2}},SRIM,TRIM);for(int k=0;k<3;k++){float e=(SPORT-OD(TPORT))/(TPORT-109);v2+=e;OD.make(80,126,Crv{{80,107,109.5f,121,126},{322,322,v2,v2,v2}},SRIM,TRIM);}
+ fprintf(stderr,"line %.0f m, edge at %.0f, port at %.0f, speed in the well %.0f\n",RL.S,SRIM,SPORT,v2);OD.make(80,126,Crv{{80,97,101,104.5f,107,109.5f,121,126},{600,570,505,435,385,v2,v2,v2}},SRIM,TRIM);for(int k=0;k<3;k++){float e=(SPORT-OD(TPORT))/(TPORT-109);v2+=e;OD.make(80,126,Crv{{80,97,101,104.5f,107,109.5f,121,126},{600,570,505,435,385,v2,v2,v2}},SRIM,TRIM);}
  SM.resize(NS);
 #pragma omp parallel for
  for(int i=0;i<NS;i++)SM[i]=simulate(i,[=](float t){return routeA(i,t);},i==HERO?300:285);
@@ -60,7 +60,7 @@ static void sceneInit(){worldInit();span(82.4f,124.4f);
  for(float t=116.4f;t<119.5f;t+=.004f){V a=unchart(poseOf(SM[E3],t).p);if(hypotf(a.x-PY[4].x,a.z-PY[4].z)<21.5f){TE3=t;break;}}fprintf(stderr,"E3 meets the pylon at %.2f\n",TE3);
  DT.push_back({E2,tE2,.30f,V(0,16,0),1.f,false,{},{},{},1});{V a=unchart(poseOf(SM[E3],TE3).p);V in=chart(a).o-chart(V(PY[4].x,a.y,PY[4].z)).o;DT.push_back({E3,TE3,.36f,nrm(in)*70.f+V(0,16,0),1.15f,true,{},{},{},.8f});}
  TU.clear();for(float z:{-6350.f,-5700.f,-5080.f,-4470.f,-3860.f})for(int s=-1;s<=1;s+=2){float zz=z+(s>0?270:0);V p(AX+s*(AVW+22),0,zz);p.y=TH(hypotf(p.x,p.z))+6;TU.push_back({p});}
- KT=4;TU[KT].p=V(AX-AVW-6,TH(4900)+10,-4900);TU[KT].dead=TK;for(int k=0;k<7;k++){float a=PI+(k-3)*.17f+.185f;TU.push_back({V(sinf(a)*2850,262,cosf(a)*2850)});}}
+ KT=4;TU[KT].p=V(AX-AVW-6,TH(5250)+10,-5250);TU[KT].dead=TK;for(int k=0;k<7;k++){float a=PI+(k-3)*.17f+.185f;TU.push_back({V(sinf(a)*2850,262,cosf(a)*2850)});}}
 #endif
 // ================= what is there =================
 static void scaleM(Mesh&m,float s){for(auto&p:m.P)p=p*s;}
@@ -82,7 +82,14 @@ static void pylonMesh(Mesh&m){Rng g(808);const float H=930;auto&lp=LP[M_X0+7];fo
 static void outMeshes();
 #endif
 // real towers close to the flight lane: they rush past and give the eye its speed
-static void lane(const Rail&L,float z0,float z1,float gnd,float off){Rng g(4711);for(int e=-1;e<=1;e+=2)for(float s=g.r(0,60);s<L.S;s+=g.r(75,190)){V p=L.at(s);if(p.z<z0||p.z>z1)continue;int m=M_X0+4+g.i(4);float R=1,H=1;for(auto&q:ME[m].P){R=max(R,max(fabsf(q.x),fabsf(q.z)));H=max(H,q.y);}float hw=g.r(10,21),h=p.y-gnd+(g.u()<.45f?g.r(-34,-14):g.r(25,150));if(h<45)continue;V o=L.off(s,e*(off+hw+g.r(0,26)),0);Inst I=place(m,V(o.x,gnd-1,o.z),g.i(4)*PI/2+g.r(-.1f,.1f),(uint32_t)g.i(9999),.62f);I.r={I.r.x*(hw/R),I.r.y*(h/H),I.r.z*(hw/R)};addInst(SS,IS,I);}}
+static vector<V>WY;static Cam camera(float);
+static bool freeW(float x,float z,float hw,float h){for(auto&p:WY)if(p.y<h+12&&fabsf(p.x-x)<hw+11&&fabsf(p.z-z)<hw+13)return false;return true;}
+#ifndef OUTS
+static void WAYS(){int g=gShot;gShot=-1;for(float t=84.f;t<122.9f;t+=.02f){WY.push_back(unchart(camera(t).p));for(int i=0;i<NS;i++)if(!hid(i,t))WY.push_back(unchart(pose(i,t).p));}gShot=g;}
+#else
+static void WAYS(){}
+#endif
+static void lane(const Rail&L,float z0,float z1,float gnd,float off){Rng g(4711);for(int e=-1;e<=1;e+=2)for(float s=g.r(0,60);s<L.S;s+=g.r(60,140)){V p=L.at(s);if(p.z<z0||p.z>z1)continue;int m=M_X0+4+g.i(4);float R=1,H=1;for(auto&q:ME[m].P){R=max(R,max(fabsf(q.x),fabsf(q.z)));H=max(H,q.y);}float hw=g.r(10,21),h=p.y-gnd+(g.u()<.45f?g.r(-34,-14):g.r(25,150));if(h<45)continue;V o=L.off(s,e*(off+hw+g.r(0,26)),0);Inst I=place(m,V(o.x,gnd-1,o.z),g.i(4)*PI/2+g.r(-.1f,.1f),(uint32_t)g.i(9999),.62f);I.r={I.r.x*(hw/R),I.r.y*(h/H),I.r.z*(hw/R)};if(freeW(o.x,o.z,hw,h))addInst(SS,IS,I);}}
 static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(int i=0;i<4;i++)rib(i);rails();for(int i=0;i<6;i++)floorTile(i);for(int i=0;i<5;i++)girder(i);for(int i=0;i<17;i++)cityTile(ME[M_CITY+i],i);heroMesh(ME[M_HERO]);wingMesh(ME[M_WING]);enemyMesh(ME[M_EN],false);enemyMesh(ME[M_LEAD],true);
  for(int i=0;i<6;i++){Mesh&m=ME[M_DEB+i];Rng q(i+90);if(i<4)m.loft({{-1,0,0,q.r(.1,.5),q.r(.1,.4),2.5},{-.2,q.r(-.2,.2),0,q.r(.4,1),q.r(.2,.6),2.2},{.6,q.r(-.3,.3),0,q.r(.3,.8),q.r(.1,.5),2.4},{1.1,0,0,.1,.1,2}},7,V(.035),8);else{V p[8];for(int k=0;k<8;k++){int x=(k&3)==1||(k&3)==2,y=(k&3)>=2;p[k]=V(k<4?-1.9f:2.3f,y?.10f:-.10f,(x?1:-1)*(k<4?1.25f:.28f)+(k<4?0.f:-.7f));}m.hexa(p,V(.024,.024,.028),6,true);for(int k=0;k<7;k++)m.box({-1.9f-q.r(0,.6f),q.r(-.15f,.15f),q.r(-1.1f,1.1f)},{q.r(.2f,.7f),q.r(.03f,.12f),q.r(.05f,.3f)},V(.05),8,true);}}
  {Mesh&m=ME[M_GUN];old::gunOuter(m);old::gunParts(m);old::focusArms(m);old::shorten(m);old::canBreech(m);scaleM(m,GS);portMesh(m);}
@@ -98,7 +105,7 @@ static void sceneMeshes(){pylonMesh(ME[M_X0+7]);for(int i=0;i<16;i++)bay(i);for(
 #endif
 }
 static Inst polar(int m,float a,float r,float y,bool out,uint32_t seed,float tone,float sz=1){float Y=out?atan2f(-cosf(a),sinf(a)):atan2f(cosf(a),-sinf(a));return place(m,V(sinf(a)*r,y,cosf(a)*r),Y,seed,tone,sz);}
-static void sceneStatic(){lane(RL,-1e6f,-7000,0,50);auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
+static void sceneStatic(){WAYS();lane(RL,-1e6f,-7000,0,38);auto inAv=[&](V p,float m){return p.z<0&&fabsf(p.x-AX)<AVW+m;};int k=0;
 #ifndef OUTS
  addInst(SS,IS,{M_GUN,gGM,gGO,1,1});
 #endif
@@ -114,12 +121,16 @@ addInst(SS,IS,{M_PIT,chart(V(0,0,0)).m,chart(V(0,0,0)).o,2,.8f});
  // walls that cross the avenue where a terrace steps up are left open; bridges span it instead
  {int id=0;for(float z:{-6150.f,-5480.f,-4180.f,-3560.f}){float H=TH(fabsf(z));addInst(SS,IS,place(M_BRG+id%3,V(AX,H+(H<100?66:H<150?52:58),z),(id&1?.12f:-.1f),id,1));id++;}for(float z:{-5900.f,-4350.f,-3700.f})addInst(SS,IS,place(M_BRG+3+id%2,V(AX,-16,z),.15f,id++,1));}
  // the flat city outside
- for(int i=-95;i<=95;i++)for(int j=-150;j<100;j++){V p(i*100+50,0,j*100+50);float r=hypotf(p.x,p.z);if(r<6600-40)continue;uint32_t s=hsh(i,j,5);Inst I=place(M_CITY+s%17,V(p.x,h01(i,j,4)*5,p.z),(s>>8)%4*PI/2,s,.42f+.30f*h01(i,j,1));float dn=fabsf(p.x-RL.at(clp((p.z+11900)*1.0f,0,RL.S)).x);I.r.y=I.r.y*(dn<220?.75f:h01(i,j,9)<.12f?2.2f:1.15f);addInst(SS,IS,I);if(r>6700&&dn>150&&h01(i,j,22)<(dn<900?.018f:.006f))addInst(SS,IS,place(M_X0+4+s%3,V(p.x,0,p.z),(s>>8)%4*PI/2,s,.8f,1));}
+ for(int i=-95;i<=95;i++)for(int j=-215;j<100;j++){V p(i*100+50,0,j*100+50);float r=hypotf(p.x,p.z);if(r<6600-40)continue;uint32_t s=hsh(i,j,5);Inst I=place(M_CITY+s%17,V(p.x,h01(i,j,4)*5,p.z),(s>>8)%4*PI/2,s,.42f+.30f*h01(i,j,1));float dn=fabsf(p.x-RL.at(clp((p.z+19800)*1.003f,0,RL.S)).x);I.r.y=I.r.y*(dn<220?.75f:h01(i,j,9)<.12f?2.2f:1.15f);addInst(SS,IS,I);if(r>6700&&dn>150&&h01(i,j,22)<(dn<900?(p.z<-7600?.085f:.018f):p.z<-7600?.03f:.006f)&&freeW(p.x,p.z,24,700))addInst(SS,IS,place(M_X0+4+s%3,V(p.x,0,p.z),(s>>8)%4*PI/2,s,.8f,1));}
  // the well: three tiers of the same walls as the canyon, rings of light, a floor full of machinery
  {const float R[3]={PR-2,2224,PR3},Y[3]={118,-292,-668};for(int q=0;q<3;q++){int n=int(2*PI*R[q]/60);for(int i=0;i<n;i++){float a=2*PI*(i+.5f)/n;uint32_t s=hsh(i,q,43);addInst(SS,IS,polar(M_BAY+s%16,a,R[q],Y[q],false,s,.8f+.4f*h01(i,q,44),2*PI*R[q]/n/62*1.02f));if(i%3==0)addInst(SS,IS,polar(M_RIB+s/16%4,a+PI/n,R[q],Y[q],false,s,1));addInst(SS,IS,polar(M_RAIL,a,R[q],Y[q],false,s,1,1.02f));}}
   for(float r=2130;r>200;r-=100){int m=int(2*PI*r/100);for(int i=0;i<m;i++){float a=2*PI*i/m;uint32_t s=hsh(i,int(r),47);Inst I=polar(M_CITY+s%17,a,r,PF+2,true,s,.5f+.3f*h01(i,int(r),48));I.r.y=I.r.y*(h01(i,int(r),49)<.2f?2.4f:1.3f);addInst(SS,IS,I);}}}
  for(auto&T:TU){Fr f=chart(T.p);addInst(SS,IS,{M_TB,f.m,f.o,9,1});}
  for(size_t k=0;k<PY.size();k++)addInst(SS,IS,place(M_X0+7,V(PY[k].x,PF,PY[k].z),k==4?.35f:k*.7f,k,1));
+#ifndef OUTS
+ // tall masts along the way down into the well: they rush past close to him
+ {int n=0;const float T[]={108.9f,109.25f,109.6f,110.f,110.35f,110.7f,111.1f,111.5f,111.9f,112.3f,112.7f,113.7f,114.9f,116.f,119.5f,120.1f};for(float q:T){for(int e=0;e<2;e++){float r=(((n+e)&1)?1:-1)*(50.f+14*h01(n,3));V p=RL.off(OD(q),r,0);float top=min(p.y+70+90*h01(n,7),330.f);if(freeW(p.x,p.z,19,top)&&hypotf(p.x,p.z)<2600){Inst I=place(M_X0+7,V(p.x,PF,p.z),n*.6f,40+n,1);I.r.y=I.r.y*((top-PF)/930);addInst(SS,IS,I);fprintf(stderr,"mast at %.2f\n",q);break;}}n++;}}
+#endif
  // lamps along the gun and in the vents
  }
 static void worldDyn(float t){if(t<gDead){ float rt=.05f*(t-84);dyn(t,[&](float s){return Inst{M_FOC,mul(gGM,rotAxis({0,0,1},.05f*(s-84))),gGO+gAX*(old::FRS*GS),3,1};});(void)rt;}
@@ -178,7 +189,7 @@ static CamT mkCam(int s){vector<Near>nr;for(int i=0;i<NS;i++)nr.push_back({&SM[i
   return craft([=](float t){return rail(t,la(t),dx(t),dy(t),.75f);},[=](float t,V c){V h=to(c,sh(HERO,t+.09f)),e=to(c,(sh(E2,t+.09f)+sh(LD,t+.09f))*.5f);return lim(h,nrm(mix(h,e,.42f)),5.f);},nr,{7.f,.85f,3.f,.18f},88.98f);}
  if(s==2){static const Crv la{{92,93.6f,96,98.5f,100.8f},{.150f,.165f,.200f,.175f,.190f}},dx{{92,94,96.2f,98.4f,101},{12,9,-9,8,-6}},dy{{92,94,97,101},{6,7,4,6}};
   return craft([=](float t){return rail(t,la(t),dx(t),dy(t),.62f);},[=](float t,V c){V h=to(c,sh(HERO,t+.09f)),r=to(c,rail(t+.9f,0,0,46,.2f));return lim(h,nrm(mix(h,r,.40f)),8.5f);},nr,{6.2f,.82f,3.2f,.28f},92.98f);}
- if(s==3){V P(AX+40,20,-4600);return craft([=](float){return P;},[=](float t,V c){V h=to(c,sh(HERO,t+.09f)),k=to(c,tuPiv(KT));float w=.60f*sst(100.2f,100.9f,t)*(1-sst(102.35f,102.65f,t));return lim(h,nrm(mix(h,k,w)),mix(7.f,13.5f,sst(100.9f,101.8f,t)));},nr,{10.5f,.84f,4.6f,0},100.56f,0);}
+ if(s==3){V P(AX+40,20,-4960);return craft([=](float){return P;},[=](float t,V c){V h=to(c,sh(HERO,t+.09f)),k=to(c,tuPiv(KT));float w=.60f*sst(100.2f,100.9f,t)*(1-sst(102.35f,102.65f,t));return lim(h,nrm(mix(h,k,w)),mix(7.f,13.5f,sst(100.9f,101.8f,t)));},nr,{10.5f,.84f,4.6f,0},101.0f,0);}
  if(s==4){static const Crv la{{103,104,106,107.4f,108.3f,109.2f,110.4f,112,113.8f},{.170f,.175f,.195f,.200f,.175f,.150f,.150f,.165f,.165f}},dx{{103,105,107,109,111,113.8f},{-10,8,4,-6,9,12}},dy{{103,105.5f,107.2f,108.4f,109.6f,111,113.8f},{5,5,6,12,17,13,8}};
   return craft([=](float t){return rail(t,la(t),dx(t),dy(t),.6f);},[=](float t,V c){V h=to(c,sh(HERO,t+.09f)),r=to(c,rail(t+.8f,0,0,0,.2f));float w=.30f+.12f*sst(107.8f,108.8f,t);V a=nrm(mix(h,r,w)),q=to(c,chart(V(-230,-540,-1000)).o);a=nrm(mix(a,q,.55f*sst(108.4f,109.4f,t)*(1-sst(112.2f,113.2f,t))));return lim(h,a,10.5f);},nr,{6.4f,.80f,3.4f,.26f},103.76f);}
  if(s==5){static const Crv la{{113,114.5f,116,117.4f,118.4f,119.6f},{-.150f,-.145f,-.135f,-.125f,-.110f,-.095f}},dx{{113,115,117,119.6f},{9,14,16,14}},dy{{113,115,117,119.6f},{-5,-8,-9,-7}};
