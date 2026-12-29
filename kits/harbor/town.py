@@ -124,6 +124,7 @@ def ground_parts(coll):
     g.push((sE,0,0),np.pi/2); wall(g,30,-7,L.TZ-.5,[],bl); g.pop(); g.push((sW,40,0),-np.pi/2); wall(g,40,-7,L.TZ-.5,[],bl); g.pop()
     g.molding([(sW,40),(sW,0),(sE,0),(sE,30)],[(0,L.TZ-.62),(.08,L.TZ-.58),(.10,L.TZ-.40),(.24,L.TZ-.30),(.26,L.TZ-.08),(.18,L.TZ),(-.5,L.TZ+.0)],MT.trim(),closed=False)
     X=[(sW,.0),(sE,0),(sE,40),(sW,40)]; g.poly(X,L.TZ+.012,MT.paving('#c9b08c',seed=3)); g.poly([(33.0,-.34),(43.0,-.34),(43.0,.2),(33.0,.2)],L.TZ+.008,MT.trim('#cdb99b'))
+    g.poly([(-31,.05),(31,.05),(31,2.6),(-31,2.6)],L.QZ+.01,MT.paving('#8f7d66',seed=9)); g.box(-31,31,2.3,2.6,L.QZ,L.TZ-.6,MT.dark('#2a211b'),'udlrb'); g.poly([(-31,.6),(31,.6),(31,2.6),(-31,2.6)],L.TZ-.62,MT.dark('#2a211b'),up=False)
     # stairs opening: grand stair in front of the wall, landing at the terrace
     steps(g,33.4,42.6,-14.6,-.3,L.QZ,L.TZ,MT.trim('#cdb99b')); g.box(33.4,42.6,-.32,.02,L.TZ-1,L.TZ,MT.trim('#cdb99b'))
     balustrade(g,[(sW+.3,30),(sW+.3,.3),(32.9,.3)],L.TZ); balustrade(g,[(43.1,.3),(sE-.3,.3),(sE-.3,24)],L.TZ)
@@ -135,7 +136,7 @@ def pier(name,a,b,w,zt,rb,coll,flags=3,bal_end=True,za=None):
     """stone mole from a to b with a round bastion"""
     a,b=np.array(a,float),np.array(b,float); D=np.linalg.norm(b-a); an=np.arctan2(*(b-a)[::-1]); g=G(name); bl=MT.blocks('#d2bca0','#d99a86'); tm=MT.trim(); h=w/2; th=np.arcsin(h/rb); t=np.linspace(-np.pi+th,np.pi-th,29)[0:]; arc=[(D+rb*np.cos(q),rb*np.sin(q)) for q in t if True]
     P=[(0,-h)]+arc+[(0,h)]; g.poly(P,zt,MT.paving('#cbb18f',seed=5)); g.skirt(P,-8,zt-.1,bl,smooth=False)
-    g.molding(P,[(0,zt-.30),(.10,zt-.27),(.20,zt-.12),(.20,zt+.02),(-.45,zt+.03)],tm); g.molding(P,[(0,zt-1.10),(.05,zt-1.06),(.05,zt-.86),(0,zt-.82)],MT.trim('#4f8f92')); g.molding(P,[(0,-.2),(.30,-.1),(.30,.75),(.08,1.0),(0,1.02)],MT.blocks('#8f8a66','#8a7a5a',1.4,.7))
+    g.molding(P,[(0,zt-.30),(.10,zt-.27),(.20,zt-.12),(.20,zt+.02),(-.45,zt+.03)],tm,closed=False); g.molding(P,[(0,zt-1.10),(.05,zt-1.06),(.05,zt-.86),(0,zt-.82)],MT.trim('#4f8f92'),closed=False); g.molding(P,[(0,-.2),(.30,-.1),(.30,.75),(.08,1.0),(0,1.02)],MT.blocks('#8f8a66','#8a7a5a',1.4,.7),closed=False)
     for q in(-.6,.0,.6): # carved roundels
         x,y=D+(rb+.02)*np.cos(q*1.2),(rb+.02)*np.sin(q*1.2)
     R=rb-.28; hh=h-.28; th=np.arcsin(min(1,hh/R)); t=np.linspace(-np.pi+th,np.pi-th,17); inner=[(.6,-hh)]+[(D+R*np.cos(q),R*np.sin(q)) for q in t]+[(.6,hh)]; balustrade(g,inner,zt,post=2.7)
@@ -332,7 +333,7 @@ def build(coll):
     balustrade(g,[(6.5,29.8),(48,29.8)],5.0); lane(g); g.obj(coll,(*L.O,Z),TR)
     # ---- west quay
     g=G('westquay'); P=L.WEST; n=len(P); g.poly(P,L.WZ,MT.paving('#c8ae8a',seed=6)); g.skirt(P,-8,L.WZ-.25,MT.blocks('#d0b89a','#d59c86')); g.molding(P,[(0,L.WZ-.30),(.12,L.WZ-.28),(.18,L.WZ-.05),(.12,L.WZ+.02),(-.42,L.WZ+.02)],MT.trim()); g.molding(P,[(0,.0),(.25,.1),(.25,.75),(.05,.9),(0,.95)],MT.blocks('#8f8a66','#8a7a5a',1.4,.7)); balustrade(g,[(-52,-65.6),(-27,-62.1)],L.WZ); balustrade(g,[(-27,-52.0),(-40.3,-49.3)],L.WZ) if False else None; g.obj(coll)
-    pier('pier1',(-30,-57),tuple(L.BAST1+np.array([6,0])),9.4,L.WZ+.02,5.6,coll,2); pier('pier2',(-30,21),tuple(L.BAST2),7.4,L.WZ+.02,4.6,coll,2)
+    pier('pier1',(-30,-57),tuple(L.BAST1+np.array([6,0])),9.4,L.WZ+.07,5.6,coll,2); pier('pier2',(-30,21),tuple(L.BAST2),7.4,L.WZ+.07,4.6,coll,2)
     a=T(43,-33); pier('pier3',tuple(a),tuple(L.BAST3),8.6,L.QZ+.8,5.6,coll,3)
     pavilion('pavilion',(-50.,-55.,L.WZ),.3,coll); tower('towerB',(-55.,13.,L.WZ),.2,3.4,-6,13.5,CREAM,coll=coll,seed=5)
     house('wy',(-64.,-47.,L.WZ),np.pi/2+.10,12,10,[4.2,3.6],[OCHRE],('hip','clay',.42),0,seed=41,coll=coll,awn=[(2.6,3.3,2.8,dict(c1='#e08a34')),(-2.8,3.3,2.8,dict(c1='#2f9f9c'))]); house('wb',(-63.,-14.,L.WZ),np.pi/2-.06,12,9,[4.0,3.6],[BLUE],('hip','clay',.42),1,seed=42,coll=coll,awn=[(2.4,3.2,2.6,dict(c1='#e08a34'))]); house('wo',(-66.,3.,L.WZ),np.pi/2,9,8,[3.8,3.2],[ORANGE],('hip','clay',.42),0,seed=43,coll=coll); house('wp',(-62.,-31.,L.WZ),np.pi/2+.02,14,8,[3.9,3.],[ROSE],('hip','clay',.40),2,seed=44,coll=coll,awn=[(0,3.1,3.0,dict(c1='#7b4a94'))]); house('wc',(-70.,18.,L.WZ+0),np.pi/2-.2,8,8,[3.8,3.4,3.],[CORAL],('hip','clay',.42),0,seed=45,coll=coll)

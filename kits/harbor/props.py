@@ -103,16 +103,17 @@ def boats(coll):
         s_=r.lognormal(-1.5,.7); s_=min(s_,.9); o=bpy.data.objects.new('peb',B[r.integers(len(B))]); coll.objects.link(o); o.location=(x,y,z-.1*s_); o.rotation_euler=r.uniform(0,6.28,3)*[.2,.2,1]; o.scale=(s_,s_*r.uniform(.8,1.2),s_*.7)
     town.boat('boat_hero',(0,0,0),np.pi/2,6.4,None,'#8a5d3d',coll,False,50,mast=False)
     # tall ship
-    em=bpy.data.objects.new('ship',None); coll.objects.link(em); k='ship_pinnace'; cols=[MT.sail('#8fae6a','#e6b45c','#b56a9a',.45),MT.sail('#b56a9a','#e39a86','#7a6ab0',.45),MT.sail('#4f9fa0','#8fc0a0','#6f7fc0',.45)]; c=0
-    with bpy.data.libraries.load(f'{MT.A}/m/{k}/{k}.blend') as(a,b): b.objects=[n for n in a.objects if n.startswith('geo_') and not (n.startswith('geo_ship_pinnace_sails') and not 'down' in n)]
+    em=bpy.data.objects.new('ship',None); coll.objects.link(em); k='ship_pinnace'; cols=[MT.sail('#b9c08a','#ecc98a','#d99a9a',.45),MT.sail('#d99a9a','#efbf94','#a99ac8',.45),MT.sail('#8fbcb8','#c3d6b8','#a3a6d4',.45)]; c=0
+    with bpy.data.libraries.load(f'{MT.A}/m/{k}/{k}.blend') as(a,b): b.objects=[n for n in a.objects if n.startswith('geo_') and not (n.startswith('geo_ship_pinnace_sails') and not 'down' in n) and not ('rigging' in n and 'down' in n)]
     for o in b.objects:
         if o.type!='MESH': continue
         M=o.matrix_basis.copy(); q=o.parent
         while q: M=q.matrix_basis@M; q=q.parent
-        for m in list(o.modifiers): o.modifiers.remove(m)
-        o.hide_render=o.hide_viewport=(o.name.endswith('_top') or '_top.' in o.name) if ('sails' in o.name) else False
-        coll.objects.link(o); o.parent=em; o.matrix_parent_inverse=Matrix(); o.matrix_basis=M
-        if 'sail' in o.name.lower(): 
-            o.data=o.data.copy(); c+=1
-            for i in range(len(o.data.materials)): o.data.materials[i]=cols[c%3]
+        nm=o.name; o=bpy.data.objects.new('s_'+nm[4:],o.data.copy() if 'sail' in nm else o.data); coll.objects.link(o); o.parent=em; o.matrix_parent_inverse=Matrix(); o.matrix_basis=M   # a clean copy: the original hides itself through its rig
+        if '_sails' in nm and 'down' in nm and 'rigging' not in nm:
+            c+=1; me=o.data; n=len(me.vertices); V=np.zeros(n*3); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); u=me.uv_layers.active
+            L_=np.zeros(len(me.loops),int); me.loops.foreach_get('vertex_index',L_); u=u or me.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',np.c_[V[L_][:,0],V[L_][:,2]].astype(np.float32).ravel())
+            for i in range(max(1,len(me.materials))): 
+                if len(me.materials): me.materials[i]=cols[c%3]
+                else: me.materials.append(cols[c%3])
     return out

@@ -27,7 +27,7 @@ def height():
     b=np.hypot((GX-41)/1.25,(GY+72)); s=np.clip(1-b/29,0,1); sb=-5+s**.8*9.5+n2*.18-24*np.clip((.16-s)/.16,0,1)**1.3; sb=np.where(sb>.25,.25+(sb-.25)*.42,sb); H=np.where(~M|(b<40),np.maximum(H,sb),H)
     # hillside behind the town
     s=(GX-22)*L.U[0]+(GY-22)*L.U[1]; d=(GX-22)*L.B[0]+(GY-22)*L.B[1]; hill=np.interp(d,[24,30,46,62,80,110],[4,12,17,23.5,30,40])*np.clip((62-s)/14,0,1)*np.clip((s+64)/14,0,1); k=(d>25)&(s>-62)&(s<60); H=np.where(k,np.maximum(H,hill+n*1.5-2.),H)
-    a0,b0=np.array(L.BR0),np.array(L.BR1); dv=(b0-a0)/np.linalg.norm(b0-a0); u=(GX-a0[0])*dv[0]+(GY-a0[1])*dv[1]; ws=-(GX-a0[0])*dv[1]+(GY-a0[1])*dv[0]; w=np.abs(ws); lim=29.2+np.clip(np.maximum(w-9,0)*.55,0,40)+np.clip(np.abs(u-92)-16,0,40)*.0; H=np.where((ws>3.5)&(u<104)&(u>20)&(ws<60)&(H>-6),-11.+n,H); H=np.where((u>30)&(u<112)&(H>2),np.minimum(H,np.where(u<78,24+np.clip(w-5,0,99)*.8,lim)),H)
+    a0,b0=np.array(L.BR0),np.array(L.BR1); dv=(b0-a0)/np.linalg.norm(b0-a0); u=(GX-a0[0])*dv[0]+(GY-a0[1])*dv[1]; ws=-(GX-a0[0])*dv[1]+(GY-a0[1])*dv[0]; w=np.abs(ws); lim=29.2+np.clip(np.maximum(w-9,0)*.55,0,40)+np.clip(np.abs(u-92)-16,0,40)*.0; H=np.where((ws>3.5)&(u<160)&(u>20)&(ws<60)&(H>-6),-11.+n,H); H=np.where((u>30)&(u<112)&(H>2),np.minimum(H,np.where(u<78,24+np.clip(w-5,0,99)*.8,lim)),H)
     # low ground behind the south-east corner
     b2=np.clip(1-np.hypot((GX-78)/34,(GY+52)/52),0,1); H=np.maximum(H,np.where(b2>0,-2+b2**.6*13+n*1.2,-99)); 
     # headland tops inside the west cliff
@@ -39,7 +39,7 @@ def bake():
     return H,M
 def column(s,c,dep):
     """what the water does to anything under it: red goes first, then everything turns to the color of the sea"""
-    ex=s.n('CombineXYZ'); [s.put(ex.inputs[i],s.math('EXPONENT',s.mul(dep,-q))) for i,q in enumerate((.95,.165,.150))]; deep=s.ss(dep,4.6,13.); S=s.mix(deep,'#12aea3','#0a4f86'); inv=s.n('CombineXYZ'); [s.put(inv.inputs[i],s.sub(1.,s.math('EXPONENT',s.mul(dep,-q)))) for i,q in enumerate((.9,.42,.40))]
+    ex=s.n('CombineXYZ'); [s.put(ex.inputs[i],s.math('EXPONENT',s.mul(dep,-q))) for i,q in enumerate((.95,.165,.150))]; deep=s.ss(dep,4.6,13.); S=s.mix(deep,'#12aea3','#0a6c80'); inv=s.n('CombineXYZ'); [s.put(inv.inputs[i],s.sub(1.,s.math('EXPONENT',s.mul(dep,-q)))) for i,q in enumerate((.9,.42,.40))]
     return s.mix(1.,s.mix(1.,c,ex.outputs[0],'MULTIPLY'),s.mix(1.,S,inv.outputs[0],'MULTIPLY'),'ADD')
 def coral_mat(k,cols):
     s=MT.N('coral'); r=s.attr('rnd'); p=s.obj(); z=s.sep(s.geo('Position'))[2]; dep=s.math('MAXIMUM',s.mul(z,-1.),0.); c=s.ramp(r,[(0,cols[0]),(.5,cols[1]),(1,cols[2])]); c=s.mix(s.ss(s.noise(p,7.,4,.65),.42,.66,0,.7),c,'#6f6a4c'); c=s.mix(s.ss(s.noise(p,26.,3),.45,.7,0,.5),c,s.mix(1.,c,(.45,.42,.42),'MULTIPLY')); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],column(s,c,dep)); s.l(s.bump(s.noise(p,18.,4,.7),.03,.9),d.inputs[2]); m=s.done(d.outputs[0]); m.name='coral%d'%k; return m
@@ -68,14 +68,14 @@ def water_mat():
     def drift(vx,vy):
         a=s.n('VectorMath',operation='ADD'); s.l(p,a.inputs[0]); c=s.n('CombineXYZ'); s.put(c.inputs[0],s.mul(tm,vx)); s.put(c.inputs[1],s.mul(tm,vy)); s.l(c.outputs[0],a.inputs[1]); return a.outputs[0]
     n1=s.noise(s.scale(drift(.35,.22),(1.,1.45,1.)),.55,3,.55,.6,s.mul(tm,.22)); n2=s.noise(drift(-.25,.4),1.9,3,.55,.4,s.mul(tm,.5)); n3=s.noise(s.scale(drift(.5,-.1),(1.,1.6,1.)),6.,2,.5,0.,s.mul(tm,.9))
-    fade=s.ss(cd,160.,12.); h=s.add(s.mul(n1,s.mixf(op,.085,.36)),s.add(s.mul(n2,s.mixf(op,.030,.085)),s.mul(s.mul(n3,.006),fade))); b=s.bump(h,1.,1.)
-    ro=s.mixf(s.ss(cd,30.,900.),.035,.26); fr=s.n('Fresnel'); fr.inputs[0].default_value=1.33; s.l(b,fr.inputs[1]); f=s.math('MINIMUM',s.mul(fr.outputs[0],.85),s.mixf(s.ss(cd,40.,700.),.60,.52))
+    fade=s.ss(cd,160.,12.); h=s.add(s.mul(s.mul(n1,s.mixf(op,.085,.36)),s.ss(cd,1100.,250.)),s.add(s.mul(s.mul(n2,s.mixf(op,.030,.085)),s.ss(cd,420.,90.)),s.mul(s.mul(n3,.006),fade))); h=s.mul(h,s.mixf(s.ss(cd,160.,1500.),1.,.12)); b=s.bump(h,1.,1.)
+    ro=s.mixf(s.ss(cd,30.,600.),.035,.20); fr=s.n('Fresnel'); fr.inputs[0].default_value=1.33; s.l(b,fr.inputs[1]); f=s.math('MINIMUM',s.mul(fr.outputs[0],.85),s.mixf(s.ss(cd,40.,700.),.60,.52))
     gl=s.n('BsdfAnisotropic') if hasattr(bpy.types,'ShaderNodeBsdfAnisotropic') else s.n('BsdfGlossy'); s.put(gl.inputs['Color'],(1,1,1)); s.put(gl.inputs['Roughness'],ro); s.l(b,gl.inputs['Normal'])
     rf=s.n('BsdfRefraction'); rf.inputs['IOR'].default_value=1.24; rf.inputs['Roughness'].default_value=0.; s.l(b,rf.inputs['Normal']); s.put(rf.inputs['Color'],(.97,1.,.99))
     m=s.n('MixShader'); s.l(f,m.inputs[0]); s.l(rf.outputs[0],m.inputs[1]); s.l(gl.outputs[0],m.inputs[2])
     # foam: a lapping line at the rocks, broken up, plus thin streaks outside
-    br=s.math('SINE',s.add(s.mul(tm,.9),s.mul(s.noise(p,.05,1),14.))); wob=s.mul(s.sub(s.noise(drift(.1,.1),.45,4,.62),.5),s.mixf(op,2.4,7.)); d=s.add(s.add(sh,wob),s.mul(br,s.mixf(op,.12,.55))); edge=s.ss(d,s.mixf(op,.95,2.6),s.mixf(op,.30,.9)); lace=s.noise(drift(.12,.06),2.4,5,.68,.8,s.mul(tm,.3)); fo=s.mul(edge,s.ss(lace,.43,.57)); 
-    line=s.mul(s.ss(s.math('ABSOLUTE',s.sub(d,s.mixf(op,1.5,5.2))),s.mixf(op,.16,.7),0.),s.ss(lace,.50,.62)); fo=s.math('MAXIMUM',fo,s.mul(line,.7)); st=s.mul(s.mul(s.ss(s.noise(s.scale(drift(.6,.3),(.3,1.2,1.)),.16,5,.7,1.),.66,.74),s.ss(lace,.5,.6)),s.mul(op,.55)); fo=s.math('MAXIMUM',fo,st); wk=s.attr('wake'); fo=s.math('MAXIMUM',fo,s.mul(wk,s.ss(lace,.40,.62)),clamp=True)
+    br=s.math('SINE',s.add(s.mul(tm,.9),s.mul(s.noise(p,.05,1),14.))); wob=s.mul(s.sub(s.noise(drift(.1,.1),.45,4,.62),.5),s.mixf(op,2.4,7.)); d=s.add(s.add(sh,wob),s.mul(br,s.mixf(op,.12,.55))); edge=s.ss(d,s.mixf(op,.95,2.6),s.mixf(op,.30,.9)); lace=s.mixf(s.ss(cd,70.,420.),s.noise(drift(.12,.06),2.4,5,.68,.8,s.mul(tm,.3)),.535); fo=s.mul(edge,s.ss(lace,.43,.57)); 
+    line=s.mul(s.ss(s.math('ABSOLUTE',s.sub(d,s.mixf(op,1.5,5.2))),s.mixf(op,.16,.7),0.),s.ss(lace,.50,.62)); fo=s.math('MAXIMUM',fo,s.mul(line,.7)); st=s.mul(s.mul(s.ss(s.noise(s.scale(drift(.6,.3),(.3,1.2,1.)),.16,5,.7,1.),.66,.74),s.ss(lace,.5,.6)),s.mul(s.mul(op,.55),s.ss(cd,260.,60.))); fo=s.math('MAXIMUM',fo,st); wk=s.attr('wake'); fo=s.math('MAXIMUM',fo,s.mul(wk,s.ss(lace,.40,.62)),clamp=True)
     df=s.n('BsdfDiffuse'); s.put(df.inputs[0],(.80,.83,.82)); m2=s.n('MixShader'); s.l(s.mul(fo,.85),m2.inputs[0]); s.l(m.outputs[0],m2.inputs[1]); s.l(df.outputs[0],m2.inputs[2])
     lp=s.n('LightPath'); tr=s.n('BsdfTransparent'); s.put(tr.inputs[0],(.93,.97,.97)); m3=s.n('MixShader'); s.l(s.math('MAXIMUM',lp.outputs['Is Shadow Ray'],lp.outputs['Is Diffuse Ray']),m3.inputs[0]); s.l(m2.outputs[0],m3.inputs[1]); s.l(tr.outputs[0],m3.inputs[2]); return s.done(m3.outputs[0])
 class Water:
@@ -83,13 +83,13 @@ class Water:
         w.na,w.nr=na,nr; rng=np.random.default_rng(12); n=44; w.lam=np.geomspace(2.6,42,n)*rng.uniform(.9,1.1,n); w.dir=np.radians(35)+rng.normal(0,.55,n); w.k=2*np.pi/w.lam; w.om=np.sqrt(9.81*w.k); w.ph=rng.uniform(0,6.28,n); w.amp=.0085*w.lam**.86*np.exp(-(w.lam/34)**2)*rng.uniform(.6,1.3,n)*1.25
         me=bpy.data.meshes.new('water'); N=na*nr; me.vertices.add(N); I=np.arange(N).reshape(nr,na); F=np.stack([I[:-1,:-1],I[:-1,1:],I[1:,1:],I[1:,:-1]],-1).reshape(-1,4); me.loops.add(F.size); me.loops.foreach_set('vertex_index',F.ravel().astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(len(F),dtype=np.int32)*4); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool)); me.attributes.new('open','FLOAT','POINT'); me.attributes.new('wake','FLOAT','POINT'); me.materials.append(water_mat()); me.update(calc_edges=True); w.me=me; w.o=bpy.data.objects.new('water',me); coll.objects.link(w.o)
     def openness(w,x,y): return np.clip((np.hypot((x+8)/1.0,(y+18)/1.15)-92)/60,0,1)**1.2
-    def heights(w,x,y,t,op=None):
+    def heights(w,x,y,t,op=None,sp=None):
         op=w.openness(x,y) if op is None else op; z=np.zeros_like(x)
-        for lam,di,k,om,ph,a in zip(w.lam,w.dir,w.k,w.om,w.ph,w.amp): s=(.10 if lam<9 else .03)*(1-op)+op; z+=a*s*np.sin(k*(x*np.cos(di)+y*np.sin(di))-om*t+ph)
+        for lam,di,k,om,ph,a in zip(w.lam,w.dir,w.k,w.om,w.ph,w.amp): s=(.10 if lam<9 else .03)*(1-op)+op; z+=a*s*(1. if sp is None else np.clip((lam/sp-3.5)/4,0,1))*np.sin(k*(x*np.cos(di)+y*np.sin(di))-om*t+ph)
         return z
     def update(w,cam,yaw,t,wakes=()):
         """grid is dense where the lens looks"""
-        u=np.linspace(-1,1,w.na); a=yaw+np.radians(58)*u+np.sign(u)*np.radians(122)*np.clip((np.abs(u)-.86)/.14,0,1)**2; h=max(cam[2],1.2); r=np.r_[0,np.geomspace(max(.35,h*.16),9000,w.nr-1)]; RR,A=np.meshgrid(r,a,indexing='ij'); x=cam[0]+RR*np.sin(A); y=cam[1]+RR*np.cos(A); op=w.openness(x,y); z=w.heights(x,y,t,op); z*=np.clip((2600-RR)/1800,0,1); wk=np.zeros_like(x)
+        u=np.linspace(-1,1,w.na); a=yaw+np.radians(58)*u+np.sign(u)*np.radians(122)*np.clip((np.abs(u)-.86)/.14,0,1)**2; h=max(cam[2],1.2); r=np.r_[0,np.geomspace(max(.35,h*.16),9000,w.nr-1)]; RR,A=np.meshgrid(r,a,indexing='ij'); x=cam[0]+RR*np.sin(A); y=cam[1]+RR*np.cos(A); op=w.openness(x,y); sp=np.maximum(RR*np.log(9000/max(.35,h*.16))/(w.nr-2),.02); z=w.heights(x,y,t,op,sp); z*=np.clip((2600-RR)/1800,0,1); wk=np.zeros_like(x)
         for (bx,by,ang,L_,s) in wakes: # bow foam and V trail
             dx,dy=x-bx,y-by; al=dx*np.cos(ang)+dy*np.sin(ang); ac=np.abs(-dx*np.sin(ang)+dy*np.cos(ang)); bk=-(al-L_*.42); v=np.exp(-((ac-(.35+np.clip(bk,0,None)*.27))/(.28+np.clip(bk,0,None)*.05))**2)*(bk>0)*np.exp(-np.clip(bk,0,None)/(L_*2.1)); ce=np.exp(-(ac/(L_*.13))**2)*(bk>L_*.85)*np.exp(-(bk-L_*.85)/(L_*2.6))*.75; wk=np.maximum(wk,np.maximum(v,ce)*s); z+=v*.07*s
         w.me.vertices.foreach_set('co',np.stack([x,y,z],-1).astype(np.float32).ravel()); w.me.attributes['open'].data.foreach_set('value',op.astype(np.float32).ravel()); w.me.attributes['wake'].data.foreach_set('value',wk.astype(np.float32).ravel()); w.me.update()
