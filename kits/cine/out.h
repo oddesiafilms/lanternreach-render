@@ -7,10 +7,10 @@ enum{HERO,G1,NS};
 static const ShipDef SDEF[NS]={{M_HERO,true,1.12f},{M_WING,true,1.12f}};
 static const Shot SHT[]={{132.98f,135.37f},{135.37f,137.76f}};
 const int NSH=2;inline int shotAt(float t){return t>=SHT[1].a-1e-4f?1:0;}inline int curS(float t){return gShot>=0?gShot:shotAt(t);}
-static bool outSurf(const Hit&h,Surf&s){if(heavySurf(h,s))return true;int M=h.I->m;if(M==M_X0+18){V p=h.op*(1/97.f);float a=fbm(p*2.6f+V(0,gT*.5f,0),6);float f=clp((a-.30f)*2.6f);s.a=V(.02f);s.sp=0;s.ro=.6f;s.e=mix(V(1.2f,.3f,.06f),V(9.f,6.f,3.4f),f)*1.3f;return true;}
+static bool outSurf(const Hit&h,Surf&s){if(heavySurf(h,s))return true;int M=h.I->m;if(M==M_X0+18){V p=h.op*(1/97.f);float a=fbm(p*2.6f+V(0,gT*.5f,0),6);float f=clp((a-.30f)*2.6f);s.a=V(.02f);s.sp=0;s.ro=.6f;float up=sst(132.98f,133.5f,gT);s.e=mix(V(1.2f,.3f,.06f),V(9.f,6.f,3.4f),clp(f+.5f*up))*(1.5f+1.6f*up+.7f*n1(gT*23,7)+.4f*n1(gT*41,3));return true;}
  if(h.k==3&&(M==M_CB||M==M_CB+1||M==M_X0+16||M==M_X0+17)&&h.col.y>.9f){float q=clp((133.55f-gT)*4.f)*.8f+.05f;s.a=V(.02f);s.e=V(1.f,.30f,.10f)*(4.2f*q);s.sp=.03f;s.ro=.6f;return true;}return false;}
 #include "attack.h"
-const float TT=133.40f,TBIG=135.76f;const V GCAM(5300,600,4300);
+const float TT=133.02f,TBIG=135.76f;const V GCAM(5300,600,4300);
 static Rail R1,R2;static Odo O1,O2;static vector<Sim>S1_,S2_;static vector<CamT>CTO;
 static vector<Sim>&fleet(float t){return curS(t)?S2_:S1_;}
 inline V gunW(float x,float y,float s){return gGO+gGM*V(x,y,s);}
@@ -19,7 +19,8 @@ inline bool gone(int,float){return false;}inline bool hid(int i,float t){return 
 inline float thr(int i,float t){return smf(fleet(t)[i].TH,t)*1.5f;}inline float gee(int i,float t){return smf(fleet(t)[i].G,t);}
 struct Part{V c,v,ax;float w,tb;};static Part PT[32];const int NPT=20;
 inline float drift(float q){return q<=0?0:q*q/(q+.7f);}
-static void sceneInit(){worldInit();gDead=TT+.1f;HG={100.f,129.37f,130.53f};SUNC=V(1.9f,1.50f,1.18f);
+static bool farFire(float z,float t){return z-floorf(z)<.2f||curS(t)==1;} // fire outside the mouth, only for the view from far away
+static void sceneInit(){BOOMOK=farFire;worldInit();gDead=TT+.1f;HG={100.f,129.37f,130.53f};SUNC=V(1.9f,1.50f,1.18f);
  // the first piece of the flight: straight out along the gun
  vector<V>c;for(float s:{900.f,1200.f,1500.f,1800.f,2100.f})c.push_back(ufmap(gunW(-150+(s-1500)*.05f,-64+(s-1500)*.03f,s)));c.push_back(ufmap(gunW(-120,-30,2450)));c.push_back(ufmap(gunW(-60,10,2850)));c.push_back(ufmap(gunW(40,-10,3300)));c.push_back(ufmap(gunW(150,-60,3900)));R1.make(c);
  V p0=ufmap(gunW(-150,-64,1560));auto near=[](const Rail&R,V p){float b=1e9,s0=0;for(float s=0;s<R.S;s+=2){float d=len(R.at(s)-p);if(d<b){b=d;s0=s;}}return s0;};O1.make(130,139,Crv{{130,133,134,139},{350,350,385,400}},near(R1,p0),132.98f);
@@ -44,7 +45,7 @@ static void mouth(float t){auto G=[&](V x,V y,V z,V o){return Inst{0,mul(gGM,M3{
  dyn(t,[&](float){return Inst{M_X0+16,gGM,gGO+gAX*860.f,1,1};});dyn(t,[&](float){return Inst{M_X0+17,gGM,gGO+gAX*1690.f,2,1};});
  if(t<TT+.25f)dyn(t,[&](float s){float q=s-129.76f;return Inst{M_X0+18,gGM,gGO+gGM*V(min(18.5f*q*q,262.f),-2.6f*q*q,1450),3,1};});}
 static void sceneBooms(){Rng g(4711);auto ax=[&](float s,float sp,float t,float z,float st){boom(t,z,gunW(g.r(-60,60),g.r(-60,60),s),gAX*sp+gGM.x*g.r(-20,20),st);};
- ax(1450,330,TT,75,1.4f);ax(1560,380,TT+.10f,95,1.6f);ax(1500,300,TT+.32f,110,1.4f);ax(1650,250,TT+.62f,105,1.3f);ax(1500,220,TT+1.0f,120,1.2f);
+ ax(1450,330,TT,75,1.4f);ax(1560,380,TT+.10f,95,1.6f);ax(1500,300,TT+.32f,110,1.4f);ax(1650,250,TT+.62f,105,1.3f);ax(1500,220,TT+1.0f,120,1.2f);ax(1850,380,134.50f,125,1.4f);ax(2010,380,134.88f,145,1.5f);ax(2140,380,135.24f,160,1.5f);ax(2300,430,134.20f,300.5f,1.5f);ax(2050,320,134.45f,330.5f,1.3f);ax(2600,460,134.62f,280.5f,1.6f);ax(1800,300,135.0f,300.5f,1.3f);
  auto side=[&](float a,float s,float t,float z){V d=gGM*V(cosf(a),sinf(a),0);boom(t,z,gGO+gAX*s+d*820.f,d*90.f+gAX*30.f,1.15f);};side(.6f,1350,TT+.55f,60);side(3.6f,1150,TT+.72f,70);side(2.2f,900,TT+.90f,80);side(5.2f,1000,TT+1.05f,75);side(1.4f,600,TT+1.25f,90);side(4.4f,500,TT+1.45f,90);side(.2f,300,TT+1.7f,95);side(2.9f,150,TT+1.9f,100);side(5.7f,700,TT+2.1f,100);side(3.9f,1300,TT+2.3f,85);
  // and then all of it
  V c=gGO+gAX*700.f,up=upAt(c);boom(TBIG-.42f,170,gGO+gAX*1500.f+gGM.x*200.f,gAX*160.f,1.3f);boom(TBIG,520,c,up*150.f+gAX*60.f,1.1f);boom(TBIG+.08f,600,c+up*420.f+gGM.x*300.f,up*260.f,1.1f);boom(TBIG+.18f,540,c-gGM.x*760.f+up*60.f,up*190.f-gGM.x*120.f,1.f);boom(TBIG+.26f,480,gGO+gAX*1700.f,gAX*330.f,1.5f);boom(TBIG+.40f,560,c+gGM.x*980.f-gAX*400.f,up*200.f+gGM.x*130.f,1.f);boom(TBIG+.62f,620,c+up*1050.f,up*330.f,1.25f);boom(TBIG+.90f,520,c-gGM.x*300.f+up*700.f,up*280.f-gGM.x*60.f,1.2f);

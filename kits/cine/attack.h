@@ -44,7 +44,7 @@ inline float pulse(float s,float t){float per=mix(1.55f,.775f,sst(100,118,t));fl
 const V CH(1.f,.150f,.040f);
 static void worldInit(){Fr f=chart(V(0,162,0));gGO=f.o;gAX=old::aimDir();V x=nrm(cross(f.m.y,gAX));gGM={x,cross(gAX,x),gAX};gPORT=gGO+gAX*PORT;BPd=gAX;BPr=.165f;SUN=nrm(V(-.80f,.24f,.42f));SUNC=V(1.55f,1.22f,.96f);LMAX=190;WSF=1700;hazeSky=1.15f;}
 #ifndef OUTS
-static void sceneInit(){worldInit();SIMV0=true;span(82.4f,124.4f);
+static void sceneInit(){worldInit();SIMV0=true;GLR=.72f;span(82.4f,124.4f);
  V pp=unchart(gPORT);auto ax=[&](float d){return unchart(gPORT+gAX*d);};
  vector<V>c={{-520,170,-19800},{-600,160,-18800},{-480,150,-17800},{-340,150,-16900},{-420,146,-16000},{-570,140,-15100},{-500,136,-14200},{-330,132,-13300},{-240,126,-12400},{-360,120,-11500},{-440,112,-10700},{-330,102,-9800},{-215,92,-9000},{-330,84,-8200},{-275,76,-7400},{AX,68,-6600},{AX,58,-5600},{AX,64,-4600},{AX,82,-3850},{AX,165,-3440},{AX,296,-3170},{AX,344,-2930},{AX,342,-2700},{AX,250,-2480},{AX,0,-2215},{AX,-330,-1930},{AX,-630,-1650}};
  const float cy[]={-795,-850,-878,-882,-868,-850,-820,-775};const V C(-712,0,-1430);for(int k=0;k<8;k++){float a=k*PI/4;c.push_back(V(C.x+422*cosf(a),cy[k],C.z+422*sinf(a)));}

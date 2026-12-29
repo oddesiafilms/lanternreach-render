@@ -17,7 +17,7 @@ inline float angG(V d){return acosf(clp(d.y,-1,1));} // angle away from the gun,
 inline float tArr(V d){float a=angG(d);return T0+.25f+1.95f*powf(a/1.9f,.80f)+.55f*(vn(d*3.3f+V(4,4,1))-.5f)*sst(.1f,.6f,a);}
 static V CAM2,CDR;static vector<Sim>FL[NSH];static vector<CamT>CT;
 // the camera is pushed away from the planet; the ships fly in the same moving frame
-inline V camOff(int s,float t){if(s==1)return nrm(CAM2-PC)*(420.f*(t-141.f));if(s==2){float q=max(0.f,t-143.37f);return CDR*(4200.f*q*q);}return V();}
+inline V camOff(int s,float t){if(s==1){V u=nrm(CAM2-PC),f=nrm(PC+V(0,RP,0)-CAM2),r=nrm(cross(u,f));return u*(900.f*(t-141.f))+r*(2600.f*(t-141.f));}if(s==2){float q=max(0.f,t-143.37f);V r=nrm(cross(V(0,1,0),CDR));return CDR*(4200.f*q*q)+r*(11000.f*q)+V(0,3500.f*q,0);}return V();}
 static Pose pose(int i,float t){int s=max(1,curS(t));Pose o=poseOf(FL[s][i],t);o.p+=camOff(s,t);return o;}
 inline bool gone(int,float){return false;}inline bool hid(int,float t){return curS(t)==0;}inline float thr(int i,float t){return smf(FL[max(1,curS(t))][i].TH,t)*1.4f;}inline float gee(int,float){return 0;}
 // how far a piece has moved: a slow heave first, thrown out when the core goes
@@ -83,10 +83,10 @@ static void airAt(V p,float&d,V&c){shellAir(p,d,c);if(gT>TB-1.5f)d*=1-sst(TB-1.5
 static float winK(const Hit&){return 1;}inline float emK(V){return 1;}inline V sceneGrade(V c){if(gT>149.4f)c=c*(1-sst(149.5f,150.95f,gT));return c;}
 // ================= cameras =================
 static CamT mkCam(int s){auto to=[](V a,V b){return nrm(b-a);};CUP=true;
- if(s==0){CUPV=nrm(V(-.22f,1,.05f));return craft([=](float t){float q=t-T0;V cd=nrm(V(.62f+.030f*q,.70f-.004f*q,.40f-.02f*q));return PC+cd*(176000.f-6500.f*q);},[=](float t,V c){V f=nrm(PC-c),r=nrm(cross(V(0,1,0),f));(void)t;return to(c,PC+r*15000.f+V(0,25000,0));},{},{6,1,2,0},137.76f,0);}
+ if(s==0){CUPV=nrm(V(-.22f,1,.05f));return craft([=](float t){float q=t-T0;V cd=nrm(V(.62f+.105f*q,.70f-.030f*q,.40f-.075f*q));return PC+cd*(180000.f-15500.f*q);},[=](float t,V c){V f=nrm(PC-c),r=nrm(cross(V(0,1,0),f));(void)t;return to(c,PC+r*15000.f+V(0,25000,0));},{},{6,1,2,0},137.76f,0);}
  if(s==1){CUPV=nrm(CAM2-PC);return craft([=](float t){return CAM2+camOff(1,t);},[=](float t,V c){V a=to(c,PC+V(0,RP*.97f,-RP*.10f)),h=to(c,smp(FL[1][HERO].W,t));V u=nrm(CAM2-PC);a=nrm(a+u*.05f);(void)h;return a;},{},{5,.95f,1.8f,0},140.95f,0);}
  if(s==2){CUPV=nrm(V(-.15f,1,.0f));return craft([=](float t){return PC+CDR*270000.f+camOff(2,t);},[=](float t,V c){(void)t;V f=nrm(PC-c),r=nrm(cross(V(0,1,0),f));return to(c,PC+r*9000.f+V(0,6000,0));},{},{5,1,1.5f,0},143.37f,0);}
- CUPV=nrm(V(.10f,1,0));V p=V(0,3.0e5f,2.0e5f);return craft([=](float t){return p+BPd*(9.f*(t-147.4f));},[=](float t,V c){V r=nrm(cross(V(0,1,0),BPd)),u=cross(BPd,r);(void)c;(void)t;return nrm(BPd+r*.03f+u*-.02f);},{},{4,1,1,0},147.4f,0);}
+ CUPV=nrm(V(.10f,1,0));V p=V(0,3.0e5f,2.0e5f);return craft([=](float t){return p+BPd*(24.f*(t-147.4f))+V(0,5.f*(t-147.4f),0);},[=](float t,V c){V r=nrm(cross(V(0,1,0),BPd)),u=cross(BPd,r);(void)c;(void)t;return nrm(BPd+r*.03f+u*-.02f);},{},{4,1,1,0},147.4f,0);}
 static Cam camera(float t){static bool ok=false;if(!ok){
 #pragma omp critical(cams)
  if(!ok){CT.resize(NSH);for(int k=0;k<NSH;k++)CT[k]=mkCam(k);ok=true;}}
