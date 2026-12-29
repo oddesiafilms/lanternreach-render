@@ -71,16 +71,20 @@ def spec():
     pt('m','cross',br(21,-3.7),br(21,-9)[:2]); pt('f','idle',br(22.2,-3.7),br(24,-9)[:2]); pt('m','talk',br(44,3.6),br(43,0)[:2])
     # west quay and piers
     grp((-45.6,-33.6),.55,'mm',('talk','cross'),W,.4); grp((-50.,-6.5),.55,'fmf',('talk','idle','idle'),W,.4); pt('m','vendor',(-54.3,-36,W),(-40,-36)); pt('f','idle',(-49.7,-35.4,W),(-60,-36)); pt('m','vendor',(-55.1,-22,W),(-40,-22)); wk('m',(-46.8,-12,W),(-46.,-32,W),K['West quay and pavilion']+12,1.); wk('f',(-51,-18,W),(-49.6,4,W),K['West quay and pavilion']+16,.95,'carryw')
+    wk('f',(47,-64,2.2),(40,-78,1.4),K['Coral shallows and beach']+7,.7); wk('m',(48,-63.6,2.3),(41,-77.4,1.5),K['Coral shallows and beach']+7,.7)
     pt('m','idle',(-19.2,-54.2,W),(-10,-50)); pt('f','talk',(-20.0,-54.4,W),(-19,-53)); pt('m','cross',(6.6,-57.6,3.0),(-3,-62)); wk('f',(22.5,-43.,3.02),(11.5,-55.,3.02),K['Harbor mouth']-1,.8); wk('m',(21.9,-43.8,3.02),(10.9,-55.8,3.02),K['Harbor mouth']-1,.8)
     return o
 class Crowd:
     def __init__(s,S=None):
-        s.sp=spec(); s.P=[]; 
+        s.sp=spec(); s.gz(); s.P=[]; 
         for i,q in enumerate(s.sp): r=np.random.default_rng(500+i*13); P,J=mesh(q['k'],r); s.P.append((P,J,r.uniform(0,6.28),r.random()))
         s.me=bpy.data.objects['crowd'].data if S is not None and 'crowd' in bpy.data.objects else None
+    def gz(s):
+        """people on natural ground stand on it"""
+        import sea; H=np.load(sea.ROOT+'/out/shore.npz')['H']; from scipy.ndimage import map_coordinates; s.H=lambda x,y:float(map_coordinates(H,[[x-sea.X0-.5],[y-sea.Y0-.5]],order=1)[0])
     def where(s,q,t):
         if 'p' in q: return np.array(q['p']),q['h'],q['a'],None
-        d=q['B']-q['A']; Ln=np.linalg.norm(d); u=q['v']*(t-q['t'])+Ln/2; c=min(max(u,0),Ln); h=math.atan2(d[1],d[0])+math.pi/2; return q['A']+d*c/Ln,h,(q['a'] if 0<u<Ln else ('carry' if q['a']=='carryw' else 'idle')),c
+        d=q['B']-q['A']; Ln=np.linalg.norm(d); u=q['v']*(t-q['t'])+Ln/2; c=min(max(u,0),Ln); h=math.atan2(d[1],d[0])+math.pi/2; P=q['A']+d*c/Ln; P[2]=s.H(P[0],P[1]) if q['A'][0]>38 and q['A'][1]<-55 else P[2]; return P,h,(q['a'] if 0<u<Ln else ('carry' if q['a']=='carryw' else 'idle')),c
     def verts(s,t):
         X=[]
         for q,(P,J,ph,k) in zip(s.sp,s.P):

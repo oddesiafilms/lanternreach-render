@@ -72,8 +72,8 @@ def build(name,fn,box,h,seed,fr=((8.,.75),(3.2,.6),(1.3,.5)),lump=2.2):
     big=np.bincount(lab)>len(V)*.02; keep=big[lab[F[:,0]]]; F=F[keep]; used=np.unique(F); re=np.full(len(V),-1); re[used]=np.arange(len(used)); V=V[used];F=re[F]
     np.savez(f'out/rock_{name}.npz',v=V.astype(np.float32),f=F.astype(np.int32)); print(name,D.shape,len(V),len(F),'%.0fs'%(time.time()-t),flush=True)
 def entrance(X,Y,Z):
-    d=ridge(X,Y,Z,[(-78,-112,8,17),(-60,-116,14,33),(-36,-119,14,42),(-12,-119,13,45),(12,-118,14,42),(34,-114,16,33),(56,-104,15,24)])
-    d=smin(d,blob(X,Y,Z,-44,-103,0,12,10,12),5); d=smin(d,blob(X,Y,Z,15,-104,0,9,8,9),4); d=smin(d,blob(X,Y,Z,-42,-134,0,11,9,10),4); d=smin(d,blob(X,Y,Z,14,-134,-1,10,8,9),4)
+    d=ridge(X,Y,Z,[(-78,-112,8,17),(-60,-116,14,33),(-36,-119,14,42),(-12,-119,13,45),(11,-118,13.5,41),(22,-116,9.5,27)])
+    d=smin(d,blob(X,Y,Z,-44,-103,0,12,10,12),5); d=smin(d,blob(X,Y,Z,14,-105,0,8,7,8),4); d=smin(d,blob(X,Y,Z,33,-112,-1.5,8,6,6),4); d=smin(d,blob(X,Y,Z,-42,-134,0,11,9,10),4); d=smin(d,blob(X,Y,Z,14,-134,-1,10,8,9),4)
     d=np.maximum(d,tunnel(X,Y,Z,(-15,-118),0,19.5,28.,-4,.10)); return np.maximum(d,tunnel(X,Y,Z,(-66,-114),0,5.5,9,-3,.1))
 def west(X,Y,Z):
     d=ridge(X,Y,Z,[(-92,-70,9,14),(-96,-38,15,27),(-93,0,17,33),(-86,40,16,35),(-72,74,15,36),(-46,91,12.5,37),(-22,101,14,33),(-10,111,12,29.4)])

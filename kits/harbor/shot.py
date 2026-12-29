@@ -32,8 +32,8 @@ def setup_world():
     im=bpy.data.images.load(f'{A}/sky/sky.exr'); x=s.n('TexImage',image=im,extension='EXTEND',interpolation='Linear'); s.l(c.outputs[0],x.inputs[0]); col=x.outputs[0]
     sun=az=L.az(L.SKYSUN); dt=s.n('VectorMath',operation='DOT_PRODUCT'); s.l(n.outputs[0],dt.inputs[0]); dt.inputs[1].default_value=(sun[0],sun[1],.04); near=s.ss(dt.outputs[1],-.3,1.)
     # day look -> dusk look, by height and by closeness to the sun
-    day=s.mix(s.ss(v,.0,.45),s.mix(near,(1.08,1.0,.94),(1.22,1.0,.74)),(.86,.98,1.16)); dusk_h=s.mix(near,(1.20,.90,.92),(1.50,.98,.60)); dusk=s.mix(s.ss(v,.02,.52),dusk_h,(.90,.80,1.10)); g=s.mix(k,day,dusk); col=s.mix(1.,col,g,'MULTIPLY')
-    hs=s.n('HueSaturation'); s.put(hs.inputs['Color'],col); s.put(hs.inputs['Saturation'],s.mixf(k,1.18,1.32)); col=hs.outputs[0]
+    day=s.mix(s.ss(v,.0,.45),s.mix(near,(1.08,1.0,.94),(1.22,1.0,.74)),(.86,.98,1.16)); dusk_h=s.mix(near,(1.20,.88,.90),(1.34,.93,.68)); dusk=s.mix(s.ss(v,.02,.55),dusk_h,(.98,.80,1.06)); g=s.mix(k,day,dusk); col=s.mix(1.,col,g,'MULTIPLY')
+    hs=s.n('HueSaturation'); s.put(hs.inputs['Color'],col); s.put(hs.inputs['Saturation'],s.mixf(k,1.18,1.12)); col=hs.outputs[0]
     bg=s.n('Background'); s.put(bg.inputs[0],col); S=s.n('Value'); S.name='SKYGAIN'; S.outputs[0].default_value=1.; s.l(S.outputs[0],bg.inputs[1]); s.l(bg.outputs[0],s.out.inputs[0]); W.cycles.sampling_method='MANUAL'; W.cycles.sample_map_resolution=1024
 def setup(scene=None):
     S=bpy.context.scene; S.render.engine='CYCLES'; c=S.cycles; c.device='CPU'; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'; c.max_bounces=7; c.diffuse_bounces=2; c.glossy_bounces=3; c.transmission_bounces=5; c.transparent_max_bounces=10; c.volume_bounces=0; c.sample_clamp_indirect=3.; c.sample_clamp_direct=30.; c.caustics_reflective=False; c.caustics_refractive=False; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.adaptive_min_samples=8; c.blur_glossy=.8; c.use_light_tree=True; S.render.use_persistent_data=True; c.debug_bvh_type='DYNAMIC_BVH'; S.render.film_transparent=False; S.view_settings.view_transform='Raw' if 'Raw' in [i.name for i in S.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
@@ -72,14 +72,14 @@ def horizon(azm,dusk):
     global _H
     if _H is None:
         import OpenEXR; a=OpenEXR.File(f'{A}/sky/sky.exr').channels()['RGB'].pixels.astype(np.float32); n=a.shape[0]; r=np.minimum(a[int(n*.93):int(n*.99)],8).mean(0); r=r.reshape(512,-1,3).mean(1); r=gaussian_filter1d(r,9,axis=0,mode='wrap'); u=.6128+(np.radians(np.arange(720)*.5-180)-math.radians(L.SKYSUN))/(2*math.pi); x=(u%1)*512-.5; i=np.floor(x).astype(int); f=(x-i)[:,None]; _H=r[i%512]*(1-f)+r[(i+1)%512]*f
-    d=np.arange(720)*.5-180; c=np.cos(np.radians(d-L.SKYSUN)); q=np.clip((c+.3)/1.3,0,1); near=(q*q*(3-2*q))[:,None]; day=np.array([1.08,1.,.94])*(1-near)+np.array([1.22,1.,.74])*near; dk=np.array([1.20,.90,.92])*(1-near)+np.array([1.50,.98,.60])*near; C=_H*(day*(1-dusk)+dk*dusk); m=C.max(1,keepdims=True); C=m+(C-m)*(1.18*(1-dusk)+1.32*dusk); C=np.maximum(C,0); x=(np.degrees(azm)+180)*2; i=np.floor(x).astype(int); f=(x-i)[...,None]; return (C[i%720]*(1-f)+C[(i+1)%720]*f)*(1.-.02*dusk)
+    d=np.arange(720)*.5-180; c=np.cos(np.radians(d-L.SKYSUN)); q=np.clip((c+.3)/1.3,0,1); near=(q*q*(3-2*q))[:,None]; day=np.array([1.08,1.,.94])*(1-near)+np.array([1.22,1.,.74])*near; dk=np.array([1.20,.88,.90])*(1-near)+np.array([1.34,.93,.68])*near; C=_H*(day*(1-dusk)+dk*dusk); m=C.max(1,keepdims=True); C=m+(C-m)*(1.18*(1-dusk)+1.12*dusk); C=np.maximum(C,0); x=(np.degrees(azm)+180)*2; i=np.floor(x).astype(int); f=(x-i)[...,None]; return (C[i%720]*(1-f)+C[(i+1)%720]*f)*1.
 def finish(rgb,z,f,S,fw,sund,dusk,seed=0):
     """haze, glow, film curve, grain. rgb linear, z distance"""
     H,W=z.shape; o=S.camera; M=np.array(o.matrix_world)[:3,:3]; tx=math.tan(o.data.angle/2); ty=tx*H/W; X=(np.arange(W)+.5)/W*2-1; Y=1-(np.arange(H)+.5)/H*2; dx=X[None]*tx*np.ones((H,1)); dy=(Y*ty)[:,None]*np.ones((1,W)); n=np.sqrt(dx*dx+dy*dy+1); D=np.stack([dx/n,dy/n,-1/n],-1)@M.T; sky=z>2e4; dist=np.where(sky,1e5,z*n if False else z)
     g=L.az(L.SKYSUN); cs=np.clip(D@g,-1,1); toward=np.clip(cs*.5+.5,0,1)**3
-    ch=float(o.matrix_world[2][3]); hz=ch+D[...,2]*np.minimum(dist,6000); beta=1/2100.*(1+.25*dusk); hs=60.; dh=np.where(np.abs(hz-ch)<1.,1.,hz-ch); av=np.where(np.abs(hz-ch)<1.,np.exp(-ch/hs),hs*(np.exp(-ch/hs)-np.exp(-np.clip(hz,-5,None)/hs))/dh); fog=1-np.exp(-beta*np.minimum(dist,9000)*np.clip(av,.03,1.)); fog=np.where(sky,0,fog)
-    fc=horizon(np.arctan2(D[...,0],D[...,1]),dusk); rgb=rgb*(1-fog[...,None])+fc*fog[...,None]*.92
-    ex=1.30*(1-dusk)+1.42*dusk; x=np.clip(rgb*ex*.80,0,60)
+    ch=float(o.matrix_world[2][3]); hz=ch+D[...,2]*np.minimum(dist,6000); beta=1/2100.*(1+.25*dusk); hs=60.; dh=np.where(np.abs(hz-ch)<1.,1.,hz-ch); av=np.where(np.abs(hz-ch)<1.,np.exp(-ch/hs),hs*(np.exp(-ch/hs)-np.exp(-np.clip(hz,-5,None)/hs))/dh); fog=1-np.exp(-beta*np.minimum(dist,9000)*np.clip(av,.03,1.)); fog=np.where(sky,.94*np.exp(-np.clip(np.degrees(np.arcsin(np.clip(D[...,2],-1,1))),0,90)/1.7),fog)
+    fc=horizon(np.arctan2(D[...,0],D[...,1]),dusk); rgb=rgb*(1-fog[...,None])+fc*fog[...,None]
+    from scipy.interpolate import PchipInterpolator as _PI; ev=float(_PI([a for a,_ in L.EV],[b for _,b in L.EV])(np.clip(f/L.FPS,0,L.DUR))); ex=1.30*(1-dusk)+1.34*dusk; ex*=2**ev; x=np.clip(rgb*ex*.80,0,60)
     # glow from bright parts only
     import cv2
     L_=x.max(-1,keepdims=True); br=x*np.clip((L_-1.6)/np.maximum(L_,1e-4),0,1); br=np.minimum(br,8).astype(np.float32); s=cv2.resize(br,(W//4,H//4),interpolation=cv2.INTER_AREA); u=W/1920; gl=.55*cv2.GaussianBlur(s,(0,0),3.*u)+.30*cv2.GaussianBlur(s,(0,0),12*u)+.15*cv2.GaussianBlur(s,(0,0),42*u); x=x+cv2.resize(gl,(W,H))*.13

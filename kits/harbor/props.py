@@ -47,7 +47,7 @@ def build(coll):
     # lamp posts
     g=G('post'); im=MT.iron(); g.lathe([(.16,0),(.16,.12),(.10,.2),(.07,.5),(.09,.55),(.05,.62),(.04,3.1),(.07,3.15),(.03,3.25),(.0,3.45)],10,im); t=np.linspace(0,1,12); g.tube(np.c_[.72*t,0*t,3.0+.42*np.sin(t*np.pi*.75)],.022,6,im); g.tube([(0.03,0,2.55),(.25,0,2.75),(.42,0,3.28)],.014,5,im); e=(.72,0,3.0+.42*np.sin(np.pi*.75)); g.tube([e,(e[0],0,e[2]-.12)],.01,4,im); pm=g.obj(link=False).data; hz=e[2]-.12-.58*1.15
     PL=[(x,y,z,a) for (x,y,z),a in [((q[0],q[1],q[2]),q[3]) for q in R['lamps']]]
-    for s,d,z,a in((13.,-34.,L.QZ,0),(33.,-33.5,L.QZ,2.),(6.5,-11.,L.QZ,1.),(30.8,-2.2,L.QZ,.5),(-13.,-8.,L.QZ,0.),(-39.,3.5,L.TZ,-1.),(15.4,3.,L.TZ,-1.2),(47.,3.,L.TZ,0.),(-15.4,4.,L.TZ,-2.)): PL.append((*T(s,d),z,a))
+    for s,d,z,a in((9.6,-26.6,L.QZ,0),(35.,-33.5,L.QZ,2.),(6.5,-11.,L.QZ,1.),(30.8,-2.2,L.QZ,.5),(-13.,-8.,L.QZ,0.),(-39.,3.5,L.TZ,-1.),(15.4,3.,L.TZ,-1.2),(47.,3.,L.TZ,0.),(-15.4,4.,L.TZ,-2.)): PL.append((*T(s,d),z,a))
     for x,y,a in((-47,-38,0.),(-50,-8,0.),(-47,12,0.),(-60,-60,0.)): PL.append((x,y,L.WZ,a))
     for x,y,z,a in PL:
         o=bpy.data.objects.new('lpost',pm); coll.objects.link(o); o.location=(x,y,z); o.rotation_euler=(0,0,a); q=bpy.data.objects.new('lhead',lm); coll.objects.link(q); q.location=(x+.72*math.cos(a),y+.72*math.sin(a),z+hz); q.scale=(1.15,)*3; light(coll,(x+.72*math.cos(a),y+.72*math.sin(a),z+hz+.2),120)
@@ -86,6 +86,7 @@ BOATS=[('b_red',T_:=None)] if False else [
 def boats(coll):
     out=[]
     for i,(n,x,y,a,ln,sl,fu,cl) in enumerate(BOATS): o=town.boat('boat_'+n,(x,y,0),a,ln,SAIL[sl] if sl else None,cl,coll,fu,i,mast=bool(sl)); out.append(o)
+    import sea; H=np.load(sea.ROOT+'/out/shore.npz')['H']; bx,by=39.,-71.5; o=town.boat('beachboat',(bx,by,H[int(bx-sea.X0),int(by-sea.Y0)]+.22),2.5,5.2,None,'#5a7a86',coll,False,77,mast=False); o.rotation_euler=(.16,.05,2.5)
     town.boat('boat_hero',(0,0,0),np.pi/2,6.4,None,'#8a5d3d',coll,False,50,mast=False)
     # tall ship
     em=bpy.data.objects.new('ship',None); coll.objects.link(em); k='ship_pinnace'; cols=[MT.sail('#8fae6a','#e6b45c','#b56a9a',.45),MT.sail('#b56a9a','#e39a86','#7a6ab0',.45),MT.sail('#4f9fa0','#8fc0a0','#6f7fc0',.45)]; c=0

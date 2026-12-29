@@ -27,6 +27,7 @@ def height():
     b=np.hypot((GX-41)/1.25,(GY+72)); s=np.clip(1-b/30,0,1); H=np.where(~M|(b<40),np.maximum(H,-5+s**.8*9.5+n2*.18),H)
     # hillside behind the town
     s=(GX-22)*L.U[0]+(GY-22)*L.U[1]; d=(GX-22)*L.B[0]+(GY-22)*L.B[1]; hill=np.interp(d,[24,30,46,62,80,110],[4,12,17,23.5,30,40])*np.clip((62-s)/14,0,1)*np.clip((s+64)/14,0,1); k=(d>25)&(s>-62)&(s<60); H=np.where(k,np.maximum(H,hill+n*1.5-2.),H)
+    a0,b0=np.array(L.BR0),np.array(L.BR1); dv=(b0-a0)/np.linalg.norm(b0-a0); u=(GX-a0[0])*dv[0]+(GY-a0[1])*dv[1]; w=np.abs(-(GX-a0[0])*dv[1]+(GY-a0[1])*dv[0]); lim=29.2+np.clip(np.maximum(w-9,0)*.55,0,40)+np.clip(np.abs(u-92)-16,0,40)*.0; H=np.where((u>30)&(u<112)&(H>2),np.minimum(H,np.where(u<78,24+np.clip(w-5,0,99)*.8,lim)),H)
     # low ground behind the south-east corner
     b2=np.clip(1-np.hypot((GX-78)/34,(GY+52)/52),0,1); H=np.maximum(H,np.where(b2>0,-2+b2**.6*13+n*1.2,-99)); 
     # headland tops inside the west cliff
@@ -36,6 +37,12 @@ def bake():
     wet=np.where(H>0,0,do); wet=np.minimum(wet,distance_transform_edt(~((H>-.15)|M))); a=np.clip(wet/24,0,1).astype(np.float32); a=gaussian_filter(a,.7)
     import OpenEXR; OpenEXR.File({'compression':OpenEXR.ZIP_COMPRESSION,'type':OpenEXR.scanlineimage},{'Y':a.T[::-1].astype(np.float32).copy()}).write(f'{ROOT}/out/shore.exr')
     return H,M
+def column(s,c,dep):
+    """what the water does to anything under it: red goes first, then everything turns to the color of the sea"""
+    ex=s.n('CombineXYZ'); [s.put(ex.inputs[i],s.math('EXPONENT',s.mul(dep,-q))) for i,q in enumerate((.95,.165,.150))]; deep=s.ss(dep,4.6,13.); S=s.mix(deep,'#11ada2','#07477a'); inv=s.n('CombineXYZ'); [s.put(inv.inputs[i],s.sub(1.,s.math('EXPONENT',s.mul(dep,-q)))) for i,q in enumerate((.9,.42,.40))]
+    return s.mix(1.,s.mix(1.,c,ex.outputs[0],'MULTIPLY'),s.mix(1.,S,inv.outputs[0],'MULTIPLY'),'ADD')
+def coral_mat(k,cols):
+    s=MT.N('coral'); r=s.attr('rnd'); p=s.obj(); z=s.sep(s.geo('Position'))[2]; dep=s.math('MAXIMUM',s.mul(z,-1.),0.); c=s.ramp(r,[(0,cols[0]),(.5,cols[1]),(1,cols[2])]); c=s.mix(s.ss(s.noise(p,7.,4,.65),.42,.66,0,.7),c,'#6f6a4c'); c=s.mix(s.ss(s.noise(p,26.,3),.45,.7,0,.5),c,s.mix(1.,c,(.45,.42,.42),'MULTIPLY')); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],column(s,c,dep)); s.l(s.bump(s.noise(p,18.,4,.7),.03,.9),d.inputs[2]); m=s.done(d.outputs[0]); m.name='coral%d'%k; return m
 def floor_mat():
     s=MT.N('seafloor'); p=s.obj(); z=s.sep(s.geo('Position'))[2]; dep=s.math('MAXIMUM',s.mul(z,-1.),0.)
     sand=s.tint('t/coast_sand_01_diff.jpg',s.scale(p,1/3.),'#d8c39a',True); rk=s.tint('t/rocks_ground_02_diff.jpg',s.scale(p,1/4.),'#6d6b50',True)
@@ -46,10 +53,8 @@ def floor_mat():
     # caustic net
     t=s.n('Value'); t.name=t.label='TIME'; r1=s.noise(p,.62,0,.5,1.4,s.mul(t.outputs[0],.22)); r2=s.noise(p,1.25,0,.5,1.,s.mul(t.outputs[0],.33)); cau=s.add(.80,s.add(s.mul(s.math('EXPONENT',s.mul(s.math('ABSOLUTE',s.sub(r1,.5)),-34.)),.95),s.mul(s.math('EXPONENT',s.mul(s.math('ABSOLUTE',s.sub(r2,.5)),-34.)),.5)))
     cx=s.n('CombineXYZ'); [s.put(cx.inputs[i],cau) for i in range(3)]; k=s.mul(s.ss(dep,.05,.6),s.ss(dep,8.,2.)); c=s.mix(k,c,s.mix(1.,c,cx.outputs[0],'MULTIPLY'))
-    # color of the water column
-    ex=s.n('CombineXYZ'); [s.put(ex.inputs[i],s.math('EXPONENT',s.mul(dep,-q))) for i,q in enumerate((.95,.165,.150))]
-    deep=s.ss(dep,5.5,17.); S=s.mix(deep,'#12b3a6','#0a5a90'); inv=s.n('CombineXYZ'); [s.put(inv.inputs[i],s.sub(1.,s.math('EXPONENT',s.mul(dep,-q)))) for i,q in enumerate((.9,.42,.40))]
-    c=s.mix(1.,s.mix(1.,c,ex.outputs[0],'MULTIPLY'),s.mix(1.,S,inv.outputs[0],'MULTIPLY'),'ADD'); lp=s.n('LightPath'); c=s.mix(lp.outputs['Is Diffuse Ray'],c,(.05,.10,.10)); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],c); s.l(s.bump(s.noise(p,1.6,5,.65),.18,.7),d.inputs[2]); return s.done(d.outputs[0])
+    c=column(s,c,dep)
+    lp=s.n('LightPath'); c=s.mix(lp.outputs['Is Diffuse Ray'],c,(.05,.10,.10)); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],c); s.l(s.bump(s.noise(p,1.6,5,.65),.18,.7),d.inputs[2]); return s.done(d.outputs[0])
 def floor(coll):
     H,M=bake(); nx,ny=H.shape; xs=X0+(np.arange(nx)+.5)*R; ys=Y0+(np.arange(ny)+.5)*R; GX,GY=np.meshgrid(xs,ys,indexing='ij')
     from geo import G

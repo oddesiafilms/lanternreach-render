@@ -166,7 +166,7 @@ def bridge(coll):
         if abs(x-gx)<3: continue
         REG['lamps'].append((*wpt(x,(w-.75)*(1 if i%2 else -1),z,loc,an),an+(np.pi/2 if i%2 else -np.pi/2)))
     # small temple at the far end
-    e=wpt(D+11,0,z,loc,an); t=G('temple'); ra=4.0; t.skirt(octa(ra+1.2),-6,.3,MT.blocks()); octdisc(t,ra+1.2,.3,MT.paving()); hb=5.4; octwall(t,ra,.3,hb+.3,MT.trim('#dccbb0'),lambda i,S:[dict(x=S/2,z=.3,w=S-.9,h=hb-1.1,fit='none',trim=.24,vous=9)],.5,tm,back=True)
+    e=wpt(D+1.5,0,z,loc,an); t=G('temple'); ra=4.0; t.skirt(octa(ra+1.2),-9,.3,MT.blocks()); octdisc(t,ra+1.2,.3,MT.paving()); hb=5.4; octwall(t,ra,.3,hb+.3,MT.trim('#dccbb0'),lambda i,S:[dict(x=S/2,z=.3,w=S-.9,h=hb-1.1,fit='none',trim=.24,vous=9)],.5,tm,back=True)
     for p in octa(ra+.12): t.lathe([(.3,.3),(.3,.6),(.2,.7),(.18,3.2),(.3,3.4),(.32,3.65)],12,tm,(p[0],p[1],0))
     octmold(t,ra+.05,hb+.65,tm,1.5); octdisc(t,ra+.3,hb+.6,tm); octband(t,ra+.03,hb-.55,hb+.1,MT.mosaic('frieze'),1.); domeroof(t,ra-.05,hb+.65,ra*.9); t.obj(coll,tuple(e),an); REG['hang'].append((e[0],e[1],e[2]+4.2,1.6)); return D
 def fountain(coll):
@@ -282,12 +282,12 @@ def lane(g):
     for y,s,ln in((33.6,1,3.0),(38.4,-1,2.6),(40.6,1,3.4),(45.0,-1,2.8)): REG['ivy'].append((*wpt(x0+.03 if s>0 else x1-.03,y,11.6 if y<38 else 14.2,(*L.O,L.TZ),TR),TR+(np.pi/2 if s>0 else -np.pi/2),ln+.01))
 def corals(coll):
     """reef in the shallows by the beach"""
-    d=np.load(__import__('os').environ.get('HARBOR','/home/claude/harbor')+'/out/shore.npz')['H']; r=np.random.default_rng(31); g=G('reef'); C=[('#b0528a','#d98ab0','#8a3a78'),('#e08a3c','#f0b060','#c8602c'),('#6aa85a','#9ccf70','#3f8060'),('#7a6ac0','#a59adf','#5a4aa0'),('#d9c06a','#efe0a0','#b89a48'),('#4aa0b0','#86cfd0','#2f7a92'),('#d0584c','#ee8a70','#a83a3c')]
+    import sea; d=np.load(sea.ROOT+'/out/shore.npz')['H']; r=np.random.default_rng(31); g=G('reef'); C=[('#94506e','#b98298','#6e3a5c'),('#b87a48','#cfa068','#94603c'),('#67885a','#92aa72','#46684c'),('#74699a','#9a90b8','#54487c'),('#a89668','#c4b48a','#7e6e4a'),('#5a8c92','#86aeb0','#3f6c78'),('#a85a50','#c88272','#7e4038')]; CM=[sea.coral_mat(i,q) for i,q in enumerate(C)]; PC=np.c_[r.uniform(0,33,26),r.uniform(-94,-64,26)]
     n=0
-    while n<330:
-        x,y=r.uniform(-2,34),r.uniform(-96,-62); i,j=int(x+260),int(y+300); z=d[i,j]
+    while n<430:
+        q=PC[r.integers(26)]; x,y=q+r.normal(0,2.3,2); i,j=int(x+260),int(y+300); z=d[i,j]
         if not -4.2<z<-.95: continue
-        c=MT.rnd_ramp('coral_'+str(r.integers(7)),*C[r.integers(7)]) if False else None; k=r.integers(7); c=MT.rnd_ramp(f'coral{k}',*C[k]); s=r.uniform(.35,1.15); t=r.random(); n+=1; g.push((x,y,z-.06),r.uniform(0,6.28),s)
+        c=CM[r.integers(7)]; s=r.lognormal(-.65,.38); t=r.random(); n+=1; g.push((x,y,z-.06),r.uniform(0,6.28),s)
         if t<.30: # lettuce plates
             for q in range(r.integers(3,6)):
                 a=np.linspace(0,2*np.pi,19); R=(.75-.11*q)*(1+.13*np.sin(a*5+q)+.06*np.sin(a*11)); zz=.10+q*.12; o=r.normal(0,.09,2); g.sheet(np.array([np.c_[o[0]+R*f*np.cos(a),o[1]+R*f*np.sin(a),zz+.14*f**2+.045*np.sin(a*7+q)*f] for f in(.05,.5,1.)]),c,rnd=r.random())
@@ -338,7 +338,7 @@ def build(coll):
     house('wy',(-64.,-47.,L.WZ),np.pi/2+.10,12,10,[4.2,3.6],[OCHRE],('hip','clay',.42),0,seed=41,coll=coll,awn=[(2.6,3.3,2.8,dict(c1='#e08a34')),(-2.8,3.3,2.8,dict(c1='#2f9f9c'))]); house('wb',(-63.,-14.,L.WZ),np.pi/2-.06,12,9,[4.0,3.6],[BLUE],('hip','clay',.42),1,seed=42,coll=coll,awn=[(2.4,3.2,2.6,dict(c1='#e08a34'))]); house('wo',(-66.,3.,L.WZ),np.pi/2,9,8,[3.8,3.2],[ORANGE],('hip','clay',.42),0,seed=43,coll=coll); house('wp',(-62.,-31.,L.WZ),np.pi/2+.02,14,8,[3.9,3.],[ROSE],('hip','clay',.40),2,seed=44,coll=coll,awn=[(0,3.1,3.0,dict(c1='#7b4a94'))]); house('wc',(-70.,18.,L.WZ+0),np.pi/2-.2,8,8,[3.8,3.4,3.],[CORAL],('hip','clay',.42),0,seed=45,coll=coll)
     tower('towerC',(L.BR0[0]-1.,L.BR0[1]+11.0,29.0),.25,3.3,-8,8.5,('#d8bfa0','#e2c4aa'),coll=coll,seed=8)
     L.BRL=bridge(coll); fountain(coll); posts(coll)
-    ST=[((9.,-6.5),0.0,'#d9792f','#efdcae','fruit'),((15.4,-5.6),0.0,'#3f93b5','#e9e1cc','fruit'),((21.8,-5.4),0.0,'#e0a83a','#c65a2e','rug'),((27.6,-6.2),0.05,'#6a4f8c','#8a78a8','fruit'),((10.6,-26.5),2.0,'#c84a35','#e8b98c','fruit'),((12.6,-31.5),2.45,'#3a9a94','#ead9b2','rug'),((32.,-32.),3.35,'#e0882f','#c94f33','fruit'),((25.5,-33.4),3.14,'#b83a4c','#7d3f86','fruit'),((-9.,-4.6),0.,'#6f4a8a','#c9b7cf','fruit'),((3.,-5.0),0.,'#46a19b','#e8dcc0','rug')]
+    ST=[((9.,-6.5),0.0,'#d9792f','#efdcae','fruit'),((15.4,-5.6),0.0,'#3f93b5','#e9e1cc','fruit'),((21.8,-5.4),0.0,'#e0a83a','#c65a2e','rug'),((27.6,-6.2),0.05,'#6a4f8c','#8a78a8','fruit'),((10.6,-26.5),2.0,'#c84a35','#e8b98c','fruit'),((39.5,-32.5),3.35,'#3a9a94','#ead9b2','rug'),((32.,-32.),3.35,'#e0882f','#c94f33','fruit'),((25.5,-33.4),3.14,'#b83a4c','#7d3f86','fruit'),((-9.,-4.6),0.,'#6f4a8a','#c9b7cf','fruit'),((3.,-5.0),0.,'#46a19b','#e8dcc0','rug')]
     for i,(p,a,c1,c2,k) in enumerate(ST): stall(f'stall{i}',(*T(*p),L.QZ),TR+a,c1,c2,3.2 if i%3 else 3.8,2.0,i,coll,k)
     stall('stallw1',(-52,-36,L.WZ),np.pi/2,'#d9792f','#efdcae',3.4,2.,31,coll); stall('stallw2',(-53,-22,L.WZ),np.pi/2,'#7b4a94','#b79ac4',3.,2.,32,coll)
 def rosette(r):
