@@ -39,7 +39,7 @@ jobs:
           lscpu | grep -E "Model name|^CPU\(s\)"
       - run: |
           mkdir -p $HARBOR/out && cd $HARBOR
-          ln -s $GITHUB_WORKSPACE/$K kit; time python kit/rocks.py; time python kit/build.py rock,scan,town,sea,plants 2>&1 | grep -E "tris|rror|line|plants"
+          ln -s $GITHUB_WORKSPACE/$K kit; time python kit/rocks.py; time python kit/build.py all 2>&1 | grep -E "tris|rror|line|plants"
       - env: { F: "${{ matrix.j.f }}", X: "${{ matrix.j.x }}", I: "${{ matrix.j.i }}", W: "${{ needs.plan.outputs.w }}", S: "${{ needs.plan.outputs.spp }}", TAG: "${{ needs.plan.outputs.tag }}", MODE: "${{ needs.plan.outputs.mode }}" }
         run: |
           cd $HARBOR && mkdir -p res && T0=$(date +%s)

@@ -42,14 +42,14 @@ def floor_mat():
     pat=s.ss(s.add(s.noise(p,.10,4,.6),s.mul(s.sub(s.noise(p,.5,3),.5),.25)),.47,.56); c=s.mix(pat,sand,rk)
     cor=s.ss(s.noise(p,.33,2),.60,.64); cc=s.ramp(s.noise(p,.9,2),[(.3,'#a9527c'),(.45,'#d98a4a'),(.55,'#5f9a5a'),(.7,'#7a6ab0')]); c=s.mix(s.mul(cor,s.ss(dep,.6,1.4)),c,cc)
     wet=s.ss(z,.55,.10); c=s.mix(wet,c,s.mix(1.,c,(.62,.56,.48),'MULTIPLY'))
-    gr=s.mul(s.ss(z,3.2,5.2),1.); g=s.mix(s.noise(p,2.2,5,.7),'#46561f','#7f8840'); g=s.mix(s.ss(s.noise(p,.3,4),.52,.66),g,'#a68c66'); c=s.mix(gr,c,g)
+    gr=s.mul(s.ss(z,3.2,5.2),1.); g=s.mix(s.noise(p,2.2,5,.7),'#565a29','#948e54'); g=s.mix(s.ss(s.noise(p,.3,4),.46,.62),g,'#b0946c'); g=s.mix(.5,g,s.tint('t/rocks_ground_02_diff.jpg',s.scale(p,1/2.6),g,True)); c=s.mix(gr,c,g)
     # caustic net
     t=s.n('Value'); t.name=t.label='TIME'; r1=s.noise(p,.62,0,.5,1.4,s.mul(t.outputs[0],.22)); r2=s.noise(p,1.25,0,.5,1.,s.mul(t.outputs[0],.33)); cau=s.add(.80,s.add(s.mul(s.math('EXPONENT',s.mul(s.math('ABSOLUTE',s.sub(r1,.5)),-34.)),.95),s.mul(s.math('EXPONENT',s.mul(s.math('ABSOLUTE',s.sub(r2,.5)),-34.)),.5)))
     cx=s.n('CombineXYZ'); [s.put(cx.inputs[i],cau) for i in range(3)]; k=s.mul(s.ss(dep,.05,.6),s.ss(dep,8.,2.)); c=s.mix(k,c,s.mix(1.,c,cx.outputs[0],'MULTIPLY'))
     # color of the water column
     ex=s.n('CombineXYZ'); [s.put(ex.inputs[i],s.math('EXPONENT',s.mul(dep,-q))) for i,q in enumerate((.95,.165,.150))]
     deep=s.ss(dep,5.5,17.); S=s.mix(deep,'#12b3a6','#0a5a90'); inv=s.n('CombineXYZ'); [s.put(inv.inputs[i],s.sub(1.,s.math('EXPONENT',s.mul(dep,-q)))) for i,q in enumerate((.9,.42,.40))]
-    c=s.mix(1.,s.mix(1.,c,ex.outputs[0],'MULTIPLY'),s.mix(1.,S,inv.outputs[0],'MULTIPLY'),'ADD'); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],c); s.l(s.bump(s.noise(p,1.6,5,.65),.18,.7),d.inputs[2]); return s.done(d.outputs[0])
+    c=s.mix(1.,s.mix(1.,c,ex.outputs[0],'MULTIPLY'),s.mix(1.,S,inv.outputs[0],'MULTIPLY'),'ADD'); lp=s.n('LightPath'); c=s.mix(lp.outputs['Is Diffuse Ray'],c,(.05,.10,.10)); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],c); s.l(s.bump(s.noise(p,1.6,5,.65),.18,.7),d.inputs[2]); return s.done(d.outputs[0])
 def floor(coll):
     H,M=bake(); nx,ny=H.shape; xs=X0+(np.arange(nx)+.5)*R; ys=Y0+(np.arange(ny)+.5)*R; GX,GY=np.meshgrid(xs,ys,indexing='ij')
     from geo import G

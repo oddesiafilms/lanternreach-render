@@ -48,8 +48,10 @@ def clump(name,kind,n,size,shape,seed,flower=None,ff=0.,asp=.6,trans=.4):
 def strand(name,seed,length=2.4,kind='ivy',flower=None,ff=0.,w=.35):
     """hanging curtain of vines, origin at the top"""
     rng=np.random.default_rng(seed); g=G(name); 
-    for i in range(9):
-        x=rng.uniform(-w,w); ln=length*rng.uniform(.35,1.); k=int(ln/.05); z=-np.linspace(0,ln,k); xx=x+.05*np.sin(z*3+i)+np.cumsum(rng.normal(0,.008,k)); yy=-.05-.08*np.sin(np.linspace(0,3,k))*rng.uniform(.3,1.2)+rng.normal(0,.02,k); P=np.c_[xx,yy,z]; P=np.repeat(P,3,0)+rng.normal(0,.045,(3*k,3)); n=np.tile([0,-1,.35],(3*k,1))+rng.normal(0,.5,(3*k,3)); f=rng.random(3*k)<ff; tone=np.clip(rng.normal(.5,.2,3*k),0,1); s=rng.uniform(.06,.115,3*k); leaves(g,P[~f],n[~f],s[~f],MT.leaf(kind,.3),tone[~f],.8,.2,rng)
+    if w>.6: # a bushy head so the curtain grows out of something
+        n=520; q=rng.normal(size=(n,3)); q/=np.linalg.norm(q,axis=1,keepdims=True); P=q*rng.uniform(.3,1.,(n,1))*np.array([w*1.05,.34,.30])+np.array([0,.05,.05]); leaves(g,P,q+np.array([0,-.3,.6]),rng.uniform(.08,.14,n),MT.leaf(kind,.3),np.clip(.5+.3*q[:,2]+rng.normal(0,.15,n),0,1),.8,.2,rng)
+    for i in range(9 if w<=.6 else 13):
+        x=rng.uniform(-w,w) if w<=.6 else np.clip(rng.normal(0,.5),-1,1)*w; ln=length*(rng.uniform(.35,1.) if w<=.6 else rng.uniform(.12,1.)**1.5); k=int(ln/.05); z=-np.linspace(0,ln,k); xx=x+.05*np.sin(z*3+i)+np.cumsum(rng.normal(0,.008,k)); yy=-.05-.08*np.sin(np.linspace(0,3,k))*rng.uniform(.3,1.2)+rng.normal(0,.02,k); P=np.c_[xx,yy,z]; P=np.repeat(P,3,0)+rng.normal(0,.045,(3*k,3)); n=np.tile([0,-1,.35],(3*k,1))+rng.normal(0,.5,(3*k,3)); f=rng.random(3*k)<ff; tone=np.clip(rng.normal(.5,.2,3*k),0,1); s=rng.uniform(.06,.115,3*k); leaves(g,P[~f],n[~f],s[~f],MT.leaf(kind,.3),tone[~f],.8,.2,rng)
         if f.any(): leaves(g,P[f],n[f],s[f],MT.leaf(flower,.4),tone[f],.9,.4,rng)
     return g.obj(link=False).data
 def tops(coll,LIB,rng):
@@ -74,14 +76,14 @@ def tops(coll,LIB,rng):
             s=rng.uniform(.8,2.1)*sc; j=rng.random(); inst('sh',LIB['shrub'][rng.integers(len(LIB['shrub']))] if j<.90 else LIB['fshrub'][rng.integers(len(LIB['fshrub']))],coll,(p[0],p[1],p[2]+.1),rng.uniform(0,6.28),(s,s,s*rng.uniform(.7,1.1))); n['shrub']+=1
         # curtains over the edges
         k3=np.where((N[:,2]<.45)&(N[:,2]>-.15)&(V[:,2]>12))[0]; k3=k3[V[k3,2]>np.percentile(V[k3,2],35)]
-        for i in rng.choice(k3,min(int(sn*.42),len(k3)),replace=False):
+        for i in rng.choice(k3,min(int(sn*.26),len(k3)),replace=False):
             p,q=V[i],N[i]
             if not path_clear(*p[:2]): continue
             inst('vi',LIB['cvine'][rng.integers(len(LIB['cvine']))],coll,p+q*1.1*sc,np.arctan2(q[1],q[0])+np.pi/2,rng.uniform(1.3,3.0)*sc); n['vine']+=1
     return n
 def build(coll,REG,ground=None):
     rng=np.random.default_rng(77); LIB=dict(tree=[tree('tree',i,8.+i%2) for i in range(4)],flame=[tree('flame',i,7.5) for i in range(3)],palm=[palm(i,5.5+i*.9) for i in range(4)],shrub=[clump(f'shrub{i}','shrub',1500,.17,(.62,.62,.42),i) for i in range(4)],fshrub=[clump(f'fshrub{i}','shrub',1500,.16,(.6,.6,.42),20+i,'pink' if i else 'violet',.55) for i in range(2)],
-        boug=[clump(f'boug{i}','ivy',2100,.085,(.62,.34,.34),40+i,'pink',.74) for i in range(4)],bstr=[strand(f'bstr{i}',i,1.7,'ivy','pink',.62,.45) for i in range(3)],ivy=[strand(f'ivy{i}',30+i,2.2,'ivy',None,0,.4) for i in range(4)],ivyf=[strand(f'ivyf{i}',50+i,2.6,'ivy','violet',.22,.22) for i in range(2)],cvine=[strand(f'cvine{i}',60+i,2.6,'ivy',None,0,.7) for i in range(3)])
+        boug=[clump(f'boug{i}','ivy',2100,.085,(.62,.34,.34),40+i,'pink',.74) for i in range(4)],bstr=[strand(f'bstr{i}',i,1.7,'ivy','pink',.62,.45) for i in range(3)],ivy=[strand(f'ivy{i}',30+i,2.2,'ivy',None,0,.4) for i in range(4)],ivyf=[strand(f'ivyf{i}',50+i,2.6,'ivy','violet',.22,.22) for i in range(2)],cvine=[strand(f'cvine{i}',60+i,2.8,'ivy',None,0,.9) for i in range(5)])
     n=tops(coll,LIB,rng)
     for x,y,z,rot,den in REG['boug']:
         d=np.array([np.sin(rot),-np.cos(rot)]); 
@@ -98,16 +100,17 @@ def build(coll,REG,ground=None):
     for x,y,k,sc in((-43.,-61.5,'palm',.9),(-40.5,-63.8,'palm',.7),(-57.5,-62.,'palm',.85),(-56.5,-41,'palm',.7),(-49.5,21.5,'palm',.8),(-51.5,29.5,'palm',.95),(-58,24,'flame',.7),(-72,-58,'palm',1.),(-75,-38,'flame',.8),(-74,-22,'tree',.8),(-73,-4,'palm',1.),(-76,8,'tree',.9),(-74,28,'flame',.9),(-57.5,-4.5,'palm',.7)): inst('t_'+k,LIB[k][rng.integers(len(LIB[k]))],coll,(x,y,L.WZ),rng.uniform(0,6.28),sc)
     # hillsides from the ground height map
     import sea; H=ground
-    for _ in range(900):
+    for _ in range(2600):
         x,y=rng.uniform(-40,125),rng.uniform(-105,135); i,j=int((x-sea.X0)/sea.R),int((y-sea.Y0)/sea.R); z=H[i,j]; s=(x-22)*L.U[0]+(y-22)*L.U[1]; d=(x-22)*L.B[0]+(y-22)*L.B[1]
         if z<3.6: continue
         inb=(-58<s<56 and d<66) ; 
-        if inb and (d<31 or rng.random()<.55 or (int(d)%19>9)): continue
+        if inb and (d<31 or rng.random()<.75 or (int(d)%19>9)): continue
+        if -13<s<-8 and 28<d<50: continue
         r=rng.random(); q=(x,y,z-.15)
-        if r<.17: inst('t',LIB['tree'][rng.integers(4)],coll,q,rng.uniform(0,6.28),rng.uniform(.5,1.))
-        elif r<.24: inst('t',LIB['flame'][rng.integers(3)],coll,q,rng.uniform(0,6.28),rng.uniform(.6,1.))
-        elif r<.30: inst('t',LIB['palm'][rng.integers(4)],coll,q,rng.uniform(0,6.28),rng.uniform(.8,1.2))
-        else: sc=rng.uniform(.9,2.1); inst('t',LIB['shrub'][rng.integers(4)] if r<.93 else LIB['fshrub'][rng.integers(2)],coll,(x,y,z+.15),rng.uniform(0,6.28),sc)
+        if r<.10: inst('t',LIB['tree'][rng.integers(4)],coll,q,rng.uniform(0,6.28),rng.uniform(.5,1.))
+        elif r<.14: inst('t',LIB['flame'][rng.integers(3)],coll,q,rng.uniform(0,6.28),rng.uniform(.6,1.))
+        elif r<.165: inst('t',LIB['palm'][rng.integers(4)],coll,q,rng.uniform(0,6.28),rng.uniform(.8,1.2))
+        else: sc=rng.uniform(.9,2.1); inst('t',LIB['shrub'][rng.integers(4)] if r<.90 else LIB['fshrub'][rng.integers(2)],coll,(x,y,z+.15),rng.uniform(0,6.28),sc)
     for o in [q for q in bpy.data.objects if q.name.startswith('isle')]: # trees on the far islands
         me=o.data; V=np.zeros(len(me.vertices)*3); me.vertices.foreach_get('co',V); V=V.reshape(-1,3); N=np.zeros(len(me.vertices)*3); me.vertices.foreach_get('normal',N); N=N.reshape(-1,3); small=V[:,2].max()<22; k=np.where((N[:,2]>.6)&(V[:,2]>(9 if small else 6)))[0]
         for i in rng.choice(k,min(10 if small else 70,len(k)),replace=False): p=o.matrix_world@Matrix.Translation(V[i].tolist()); r=rng.random(); inst('ti',LIB['tree'][rng.integers(4)] if r<.45 else LIB['shrub'][rng.integers(4)],coll,p.translation,rng.uniform(0,6.28),rng.uniform(.6,1.1) if small else rng.uniform(1.,2.))

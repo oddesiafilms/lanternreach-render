@@ -88,7 +88,11 @@ class N:
         if n is not None: s.l(n,x.inputs['Normal'])
         for a,b in k.items(): s.put(x.inputs[a.replace('_',' ')],b)
         return x.outputs[0]
-    def done(s,sh): s.l(sh,s.out.inputs[0]); return s.m
+    def done(s,sh,cheap=None):
+        """cheap: plain color used when the surface is only seen in bounced light or reflections"""
+        if cheap is not None and not os.environ.get('NOCHEAP'):
+            lp=s.n('LightPath'); d=s.n('BsdfDiffuse'); s.put(d.inputs[0],cheap); m=s.n('MixShader'); s.l(lp.outputs['Is Camera Ray'],m.inputs[0]); s.l(d.outputs[0],m.inputs[1]); s.l(sh,m.inputs[2]); sh=m.outputs[0]
+        s.l(sh,s.out.inputs[0]); return s.m
 M={}
 def mat(f):
     def g(*a,**k):
@@ -114,13 +118,13 @@ def rock(kind='near'):
     grass=s.mix(s.noise(p,1.7,4,.7),'#4c5a24','#8a8a42'); grass=s.mix(s.ss(s.noise(p,.35,3),.5,.68),grass,'#9b8560'); col=s.mix(g,col,grass)
     b=s.bump(h,.42 if not far else .9,.9); b=s.bump(s.noise(p,3.2,5,.65),.10,.5,b)
     sh=s.bsdf(col,s.mixf(wet,.88,.35),b,.35)
-    if far: return s.done(sh)
+    if far: return s.done(sh,'#b89a7a')
     # sunlight thrown up from the water, dancing under the arches
     t=s.n('Value'); t.name=t.label='TIME'; r1=s.noise(p,.34,0,.5,1.2,s.mul(t.outputs[0],.16)); rd=s.math('ABSOLUTE',s.sub(r1,.5))
-    net=s.math('EXPONENT',s.mul(rd,-28.)); gn=s.sep(s.geo('Normal'))[2]; low=s.mul(s.math('EXPONENT',s.mul(q[2],-1/20.)),s.ss(gn,.45,-.75)); k=s.mul(low,s.add(.20,s.mul(net,.55))); e=s.n('Emission'); s.put(e.inputs[0],s.mix(1.,col,(1.,.93,.74),'MULTIPLY')); s.put(e.inputs[1],k); ad=s.n('AddShader'); s.l(sh,ad.inputs[0]); s.l(e.outputs[0],ad.inputs[1]); return s.done(ad.outputs[0])
+    net=s.math('EXPONENT',s.mul(rd,-28.)); gn=s.sep(s.geo('Normal'))[2]; low=s.mul(s.math('EXPONENT',s.mul(q[2],-1/20.)),s.ss(gn,.45,-.75)); k=s.mul(low,s.add(.20,s.mul(net,.55))); e=s.n('Emission'); s.put(e.inputs[0],s.mix(1.,col,(1.,.93,.74),'MULTIPLY')); s.put(e.inputs[1],k); ad=s.n('AddShader'); s.l(sh,ad.inputs[0]); s.l(e.outputs[0],ad.inputs[1]); return s.done(ad.outputs[0],'#b89a7a')
 @mat
 def ground():
-    s=N('ground'); p=s.obj(); mid=s.noise(p,.3,4); g=s.mix(s.noise(p,2.2,5,.7),'#43531f','#7c8540'); d=s.tint('t/rocks_ground_02_diff.jpg',s.scale(p,1/3.),'#a08a68',True)
+    s=N('ground'); p=s.obj(); mid=s.noise(p,.3,4); g=s.mix(s.noise(p,2.2,5,.7),'#5a5c2c','#98905a'); d=s.tint('t/rocks_ground_02_diff.jpg',s.scale(p,1/3.),'#a08a68',True)
     col=s.mix(s.ss(mid,.45,.6),g,d); return s.done(s.bsdf(col,.95,s.bump(s.noise(p,3,6,.7),.15,.8),.2))
 @mat
 def stucco(col='#d07a5e',col2=None,under='#d3bb9c',peel=.5,seed=0):
@@ -136,13 +140,13 @@ def stucco(col='#d07a5e',col2=None,under='#d3bb9c',peel=.5,seed=0):
     v=s.sep(uv)[1]; streak=s.noise(s.scale(p,(2.6,.16,1.)),1.,4,.6); col_=s.mix(s.ss(streak,.53,.74,0,.40),col_,s.mix(1.,col_,(.52,.47,.42),'MULTIPLY'))
     foot=s.ss(s.add(v,s.mul(s.sub(s.noise(p,1.2,4),.5),1.6)),1.3,.05); col_=s.mix(s.mul(foot,.55),col_,s.mix(1.,col_,(.45,.42,.36),'MULTIPLY'))
     h=s.add(s.mul(s.img('t/red_plaster_weathered_disp.jpg',s.scale(uv,1/3.2),data=True),.35),s.mul(pm,-.55)); b=s.bump(h,.02,.8); b=s.bump(s.noise(p,.9,4),.05,.35,b)
-    return s.done(s.bsdf(col_,s.mixf(pm,s.mixf(s.noise(p,2.,3),.62,.86),.93),b,.3))
+    return s.done(s.bsdf(col_,s.mixf(pm,s.mixf(s.noise(p,2.,3),.62,.86),.93),b,.3),tuple(.5*a+.5*b for a,b in zip(lin(col),lin(col2))))
 @mat
 def trim(col='#d8c6a8',rough=.8):
     s=N('trim'); p=s.obj(); n1=s.noise(p,.7,4); c=s.tint('t/rock_boulder_cracked_diff.jpg' if False else 't/white_plaster_rough_01_diff.jpg',s.scale(p,1/2.3),s.mix(s.ss(n1,.35,.7),col,'#b9a488'),True)
     c=s.mix(.45,c,s.mix(s.ss(n1,.35,.7),col,'#bba78c')); c=s.mix(s.ss(s.noise(s.scale(p,(2.2,2.2,.25)),1.,4),.54,.76,0,.5),c,s.mix(1.,c,(.46,.42,.36),'MULTIPLY'))
     ao=s.n('AmbientOcclusion',samples=3) if False else None
-    return s.done(s.bsdf(c,rough,s.bump(s.noise(p,9,5,.7),.012,.8),.35))
+    return s.done(s.bsdf(c,rough,s.bump(s.noise(p,9,5,.7),.012,.8),.35),tuple(.9*q for q in lin(col)))
 @mat
 def blocks(c1='#cdb497',c2='#d59a84',bw=.95,bh=.42,seed=0,green=1.):
     """dressed stone wall for quays. UV in meters."""
@@ -156,7 +160,7 @@ def blocks(c1='#cdb497',c2='#d59a84',bw=.95,bh=.42,seed=0,green=1.):
     z=s.sep(s.geo('Position'))[2]; wz=s.add(z,s.mul(s.sub(s.noise(uv,.8,4),.5),1.1)); wet=s.mul(s.ss(wz,1.15,.35),green); col=s.mix(wet,col,s.mix(s.noise(uv,2.,3),'#4d4a2a','#6e6338'))
     st=s.noise(s.scale(uv,(1.8,.14,1.)),1.,4); col=s.mix(s.ss(st,.55,.75,0,.45),col,s.mix(1.,col,(.45,.43,.38),'MULTIPLY'))
     h=s.add(s.mul(mort,-1.),s.add(s.mul(rnd,.25),s.mul(s.img('t/worn_rock_natural_01_disp.jpg',s.scale(uv,1/2.7),data=True),.7)))
-    return s.done(s.bsdf(col,s.mixf(wet,.86,.42),s.bump(h,.03,.9),.35))
+    return s.done(s.bsdf(col,s.mixf(wet,.86,.42),s.bump(h,.03,.9),.35),tuple(.45*a+.45*b for a,b in zip(lin(c1),lin(c2))))
 @mat
 def paving(col='#cbb491',sc=3.4,seed=0):
     s=N('paving'); uv=s.uv(); n=s.noise(uv,.13,4); c=s.mix(s.ss(n,.35,.65),col,'#b89a78'); c=s.mix(s.ss(s.noise(uv,.35,4),.55,.7,0,.6),c,'#c9a48a')
@@ -166,14 +170,14 @@ def paving(col='#cbb491',sc=3.4,seed=0):
     c=s.mix(s.mul(rnd,.7),c,s.mix(1.,c,(.70,.66,.62),'MULTIPLY')); c=s.tint('t/worn_rock_natural_01_diff.jpg',s.scale(uv,1/2.3),c); c=s.mix(.35,c,s.tint('t/patio_tiles_diff.jpg',s.scale(uv,1/5.1),c)) if False else c
     c=s.mix(mort,c,s.mix(1.,c,(.38,.34,.29),'MULTIPLY')); m=s.mul(mort,s.ss(s.noise(uv,.4,3),.52,.66)); c=s.mix(m,c,'#5c5f30')
     h=s.add(s.mul(mort,-1.),s.add(s.mul(rnd,.35),s.mul(s.img('t/worn_rock_natural_01_disp.jpg',s.scale(uv,1/2.3),data=True),.45)))
-    return s.done(s.bsdf(c,s.mixf(s.noise(uv,1.1,4),.55,.85),s.bump(h,.022,.9),.4))
+    return s.done(s.bsdf(c,s.mixf(s.noise(uv,1.1,4),.55,.85),s.bump(h,.022,.9),.4),tuple(.8*q for q in lin(col)))
 @mat
 def tiles(kind='clay'):
     s=N('tiles'); r=s.attr('rnd'); p=s.obj(); n=s.noise(p,.5,4)
     if kind=='clay': c=s.ramp(r,[(0,'#9c4a2c'),(.25,'#c06238'),(.55,'#d27a48'),(.8,'#dd9562'),(1,'#a8573a')]); c=s.mix(s.ss(n,.5,.72,0,.55),c,'#8a6a4c'); ro=s.mixf(s.noise(p,6,3),.62,.9)
     else: c=s.ramp(r,[(0,'#1f5a72'),(.3,'#2f7d92'),(.6,'#3f93a4'),(.85,'#2a6b8e'),(1,'#5aa7ac')]); c=s.mix(s.ss(n,.54,.74,0,.5),c,'#7c8b7c'); ro=s.mixf(s.noise(p,5,3),.28,.62)
     c=s.mix(s.ss(s.noise(p,7,4,.7),.45,.75,0,.4),c,s.mix(1.,c,(.5,.45,.4),'MULTIPLY'))
-    return s.done(s.bsdf(c,ro,s.bump(s.noise(p,22,3),.006,.6),.4))
+    return s.done(s.bsdf(c,ro,s.bump(s.noise(p,22,3),.006,.6),.4),'#b8683f' if kind=='clay' else '#33809a')
 @mat
 def dome():
     s=N('dome'); uv=s.uv(); p=s.obj(); k=s.n('TexBrick',offset=0.); s.l(uv,k.inputs['Vector']); k.inputs['Scale'].default_value=1.; k.inputs['Brick Width'].default_value=.5; k.inputs['Row Height'].default_value=.42; k.inputs['Mortar Size'].default_value=.012; k.inputs['Mortar Smooth'].default_value=.4; s.put(k.inputs[1],(0,0,0)); s.put(k.inputs[2],(1,1,1)); s.put(k.inputs[3],(.5,.5,.5))
@@ -219,7 +223,7 @@ def sail(a='#c8452c',b='#e2893a',c='#8a2c4a',trans=.5):
     d=s.n('BsdfDiffuse'); s.put(d.inputs[0],col); t=s.n('BsdfTranslucent'); s.put(t.inputs[0],col); bm=s.bump(s.add(s.mul(seam,.6),s.noise(uv,.9,3)),.05,.5); s.l(bm,d.inputs[2]); m=s.n('MixShader'); m.inputs[0].default_value=trans; s.l(d.outputs[0],m.inputs[1]); s.l(t.outputs[0],m.inputs[2]); return s.done(m.outputs[0])
 @mat
 def leaf(kind='green',trans=.35):
-    P=dict(green=[(0,'#2f4a18'),(.4,'#4d6d24'),(.75,'#71882f'),(1,'#93993f')],shrub=[(0,'#2b4a1c'),(.5,'#52702a'),(1,'#8b9a48')],red=[(0,'#a81f12'),(.35,'#d23418'),(.7,'#e85526'),(1,'#f2803c')],pink=[(0,'#a5124f'),(.35,'#cf1f6a'),(.7,'#e24386'),(1,'#f07fae')],palm=[(0,'#365722'),(.5,'#5f7f2d'),(1,'#a3a04a')],ivy=[(0,'#24431a'),(.5,'#44682a'),(1,'#7d9440')],violet=[(0,'#7a2f8c'),(.5,'#a950b0'),(1,'#d08ad0')])[kind]
+    P=dict(green=[(0,'#3f5f20'),(.4,'#63862f'),(.75,'#8aa33c'),(1,'#b0b452')],shrub=[(0,'#3a5c24'),(.5,'#678836'),(1,'#a3b058')],red=[(0,'#c02412'),(.35,'#e43c1a'),(.7,'#f4602a'),(1,'#fb9044')],pink=[(0,'#a5124f'),(.35,'#cf1f6a'),(.7,'#e24386'),(1,'#f07fae')],palm=[(0,'#365722'),(.5,'#5f7f2d'),(1,'#a3a04a')],ivy=[(0,'#345722'),(.5,'#5a8034'),(1,'#94aa4c')],violet=[(0,'#7a2f8c'),(.5,'#a950b0'),(1,'#d08ad0')])[kind]
     s=N('leaf'); r=s.attr('rnd'); c=s.ramp(r,P); 
     d=s.n('BsdfPrincipled'); s.put(d.inputs['Base Color'],c); d.inputs['Roughness'].default_value=.5; d.inputs['Specular IOR Level'].default_value=.35 if kind not in('red','pink','violet') else .15; t=s.n('BsdfTranslucent'); s.put(t.inputs[0],s.mix(.35,c,s.mix(1.,c,(1.5,1.35,.6) if kind not in('red','pink','violet') else (1.5,1.1,1.1),'MULTIPLY'))); m=s.n('MixShader'); m.inputs[0].default_value=trans; s.l(d.outputs[0],m.inputs[1]); s.l(t.outputs[0],m.inputs[2]); return s.done(m.outputs[0])
 @mat

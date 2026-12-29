@@ -214,7 +214,8 @@ def arcade(coll):
     for i in range(n): x=x0+(i+.5)*sp; REG['hang'].append((*wpt(x,.35,ah-.05-.95,(*L.T(0,12),L.TZ),TR),.95)); 
     cornice(g,x0,-x0,0,D+.7,H+.25,tm,1.5); g.poly([(x0,0),(-x0,0),(-x0,D+.7),(x0,D+.7)],H+.2,MT.paving()); balustrade(g,[(x0+.2,.2),(-x0-.2,.2)],H+.25,h=.95)
     # courtyard steps behind
-    steps(g,-6,6,9.5,17.5,0,4.2,MT.trim('#cdb99b')); g.box(x0,-6.4,9.5,17.5,0,4.2,MT.blocks()); g.box(6.4,-x0,9.5,17.5,0,4.2,MT.blocks()); g.poly([(x0,17.5),(-x0,17.5),(-x0,30),(x0,30)],4.2,MT.paving()); g.poly([(x0,9.5),(-6.4,9.5),(-6.4,17.5),(x0,17.5)],4.21,MT.paving()); g.poly([(6.4,9.5),(-x0,9.5),(-x0,17.5),(6.4,17.5)],4.21,MT.paving())
+    steps(g,-6,6,9.5,17.5,0,5.0,MT.trim('#cdb99b')); g.box(x0,-6.4,9.5,17.5,0,5.0,MT.blocks()); g.box(6.4,-x0,9.5,17.5,0,5.0,MT.blocks()); g.poly([(x0,9.5),(-6.4,9.5),(-6.4,17.5),(x0,17.5)],5.01,MT.paving()); g.poly([(6.4,9.5),(-x0,9.5),(-x0,17.5),(6.4,17.5)],5.01,MT.paving()); balustrade(g,[(x0+.3,9.8),(-6.7,9.8)],5.0); balustrade(g,[(6.7,9.8),(-x0-.3,9.8)],5.0)
+    for y0 in(10.,): [REG['boug'].append((*wpt(u,9.5,5.6,(*L.T(0,12),L.TZ),TR),TR,.7)) for u in np.r_[np.linspace(-13,-7.5,6),np.linspace(7.5,13,6)]]
     g.obj(coll,(*L.T(0,12),L.TZ),TR)
     for u in np.linspace(-14,14,30): REG['boug'].append((*wpt(u,-.12,H+.25,(*L.T(0,12),L.TZ),TR),TR,1.0 if (u<-5 or u>2) else .45))
 def boat(name,loc,rot,Lh=6.,sail=None,cl='#7b4f33',coll=None,furl=False,seed=0,mast=True,static=True):
@@ -263,6 +264,42 @@ def posts(coll):
         if last is not None and i%4: q=np.linspace(0,1,9)[:,None]; w=last*(1-q)+top*q; w[:,2]-=.42*np.sin(np.pi*q[:,0]); g.tube(w,.025,5,rp)
         last=top; REG['moor'].append(tuple(top))
     g.obj(coll)
+def lane(g):
+    """back street climbing between two houses: steps, an arch overhead, washing lines, wall lamps"""
+    x0,x1=-12.05,-8.95; st=MT.trim('#c9b493'); steps(g,x0,x1,37.6,45.1,5.0,10.0,st,rail=False); r=np.random.default_rng(8)
+    for y,ht in((36.2,5.2),): 
+        g.push((x0-.1,y,0)); W=x1-x0+.2; wall(g,W,5.0,5.0+ht,[dict(x=W/2,z=5.0,w=2.55,h=3.7,fit='none',trim=.22,vous=9)],MT.stucco('#d9b083','#e6cda4',seed=61),.7,MT.trim(),back=True); g.box(-.05,W+.05,-.1,.8,5+ht,5+ht+.16,MT.trim()); g.pop()
+        REG['boug']+= [(*wpt(u,y-.1,5+ht+.15,(*L.O,L.TZ),TR),TR,.8) for u in np.linspace(x0+.2,x1-.2,5)]; REG['hang'].append((*wpt((x0+x1)/2,y+.35,8.0,(*L.O,L.TZ),TR),.8))
+    C=['#e8e0cf','#c8574a','#e5b04a','#4f9aa0','#ddd3bf','#8a5a92','#d9865a','#f0e8d8']
+    for k,(y,z) in enumerate(((33.9,9.4),(38.9,10.6),(41.2,11.8),(43.4,12.6))): # washing
+        t=np.linspace(0,1,9); P=np.c_[x0+(x1-x0)*t,np.full(9,y),z-.22*np.sin(np.pi*t)]; g.tube(P,.008,4,MT.flat('#c8bda6')); u=.10
+        while u<.86:
+            w=r.uniform(.14,.24); h=r.uniform(.5,1.0); q=np.linspace(u,min(u+w,.94),6); X=np.array([[(x0+(x1-x0)*a,y+.05*np.sin(a*30+k+v*3)*v,z-.22*np.sin(np.pi*a)-v*h) for v in np.linspace(0,1,7)] for a in q]); g.sheet(X,MT.cloth(C[r.integers(len(C))],None,trans=.4)); u+=w+r.uniform(.02,.05)
+    for x,y,z,s in((x0+.02,35.0,7.6,1),(x1-.02,40.0,9.9,-1),(x0+.02,44.0,12.4,1)): # lamps on brackets
+        g.tube([(x,y,z+.55),(x+s*.25,y,z+.72),(x+s*.42,y,z+.62)],.018,5,MT.iron()); g.tube([(x,y,z+.25),(x+s*.3,y,z+.66)],.012,4,MT.iron()); REG['hang'].append((*wpt(x+s*.42,y,z+.02,(*L.O,L.TZ),TR),.72))
+    for i,(y,s) in enumerate(((33.2,1),(34.6,-1),(35.6,1),(37.2,-1),(39.4,1),(41.4,-1),(42.8,1),(44.8,-1),(46.4,1),(46.6,-1))): # pots on the steps
+        zz=5.0+max(0,min(1,(y-37.6)/7.5))*5.0; REG['pots'].append((*wpt((x0+.34) if s>0 else (x1-.34),y,zz+.04,(*L.O,L.TZ),TR),.8))
+    for y,s,ln in((33.6,1,3.0),(38.4,-1,2.6),(40.6,1,3.4),(45.0,-1,2.8)): REG['ivy'].append((*wpt(x0+.03 if s>0 else x1-.03,y,11.6 if y<38 else 14.2,(*L.O,L.TZ),TR),TR+(np.pi/2 if s>0 else -np.pi/2),ln+.01))
+def corals(coll):
+    """reef in the shallows by the beach"""
+    d=np.load(__import__('os').environ.get('HARBOR','/home/claude/harbor')+'/out/shore.npz')['H']; r=np.random.default_rng(31); g=G('reef'); C=[('#b0528a','#d98ab0','#8a3a78'),('#e08a3c','#f0b060','#c8602c'),('#6aa85a','#9ccf70','#3f8060'),('#7a6ac0','#a59adf','#5a4aa0'),('#d9c06a','#efe0a0','#b89a48'),('#4aa0b0','#86cfd0','#2f7a92'),('#d0584c','#ee8a70','#a83a3c')]
+    n=0
+    while n<330:
+        x,y=r.uniform(-2,34),r.uniform(-96,-62); i,j=int(x+260),int(y+300); z=d[i,j]
+        if not -4.2<z<-.95: continue
+        c=MT.rnd_ramp('coral_'+str(r.integers(7)),*C[r.integers(7)]) if False else None; k=r.integers(7); c=MT.rnd_ramp(f'coral{k}',*C[k]); s=r.uniform(.35,1.15); t=r.random(); n+=1; g.push((x,y,z-.06),r.uniform(0,6.28),s)
+        if t<.30: # lettuce plates
+            for q in range(r.integers(3,6)):
+                a=np.linspace(0,2*np.pi,19); R=(.75-.11*q)*(1+.13*np.sin(a*5+q)+.06*np.sin(a*11)); zz=.10+q*.12; o=r.normal(0,.09,2); g.sheet(np.array([np.c_[o[0]+R*f*np.cos(a),o[1]+R*f*np.sin(a),zz+.14*f**2+.045*np.sin(a*7+q)*f] for f in(.05,.5,1.)]),c,rnd=r.random())
+        elif t<.52: # brain
+            a=np.linspace(0,np.pi/2,8); g.lathe(np.c_[.55*np.cos(a)*(1+.05*np.sin(a*14)),.42*np.sin(a)],16,c,rnd=r.random())
+        elif t<.80: # branching
+            for q in range(r.integers(9,17)):
+                a,e=r.uniform(0,6.28),r.uniform(.5,1.3); v=np.array([np.cos(a)*np.cos(e),np.sin(a)*np.cos(e),np.sin(e)]); p=v*.12; h=r.uniform(.4,.85); w=v+r.normal(0,.25,3); g.tube([p*0,p+v*h*.5,p+v*h*.5+w*h*.45],[.05,.04,.022],5,c,rnd=r.random())
+        else: # sea grass
+            for q in range(14): a=r.uniform(0,6.28); h=r.uniform(.6,1.2); o=r.normal(0,.16,2); X=np.array([[(o[0]+w*np.cos(a)+.2*v*v*np.sin(q),o[1]+w*np.sin(a)+.15*v*v,h*v) for w in(-.03*(1-v),.03*(1-v)+.004)] for v in np.linspace(0,1,5)]); g.sheet(X,MT.leaf('shrub'),rnd=r.random())
+        g.pop()
+    g.obj(coll)
 def build(coll):
     ground_parts(coll); T=L.T; Z=L.TZ
     tower('bell',(*L.BELL,L.QZ),TR+np.pi/8*0,3.2,-9,7.2,('#cf6a55','#e09a7c'),coll=coll,seed=1)
@@ -291,8 +328,8 @@ def build(coll):
     for i,(nm,s,d,w,dd,dz,fl,co,ro,k) in enumerate(R): house(nm,(*T(s,d),Z+dz),TR+np.random.default_rng(i).normal(0,.04),w,dd,fl,co,ro,k,seed=20+i,coll=coll,base=6,detail=1 if i<8 else 0)
     # upper back terraces so nothing floats
     g=G('backwalls'); 
-    for (s0,s1,d0,d1,z) in((-46,48,29.5,46,5.0),(-38,56,45,60,10.),(4,46,62,80,16.)): g.box(s0,s1,d0,d1,z-8,z,MT.blocks(),'u'); g.poly([(s0,d0),(s1,d0),(s1,d1),(s0,d1)],z,MT.paving('#bfa583')); balustrade(g,[(s0,d0+.3),(-6.5,d0+.3)] if z==5. else [(s0,d0+.3),(s1,d0+.3)],z); 
-    balustrade(g,[(6.5,29.8),(48,29.8)],5.0); g.obj(coll,(*L.O,Z),TR)
+    for (s0,s1,d0,d1,z) in((-46,48,29.5,46,5.0),(-38,56,45,60,10.),(4,46,62,80,16.)): g.box(s0,s1,d0,d1,z-8,z,MT.blocks(),'u'); g.poly([(s0,d0),(s1,d0),(s1,d1),(s0,d1)],z,MT.paving('#bfa583')); [balustrade(g,q,z) for q in ([[(s0,d0+.3),(-6.5,d0+.3)]] if z==5. else [[(s0,d0+.3),(-12.4,d0+.3)],[(-8.8,d0+.3),(s1,d0+.3)]] if z==10. else [[(s0,d0+.3),(s1,d0+.3)]])]; 
+    balustrade(g,[(6.5,29.8),(48,29.8)],5.0); lane(g); g.obj(coll,(*L.O,Z),TR)
     # ---- west quay
     g=G('westquay'); P=L.WEST; n=len(P); g.poly(P,L.WZ,MT.paving('#c8ae8a',seed=6)); g.skirt(P,-8,L.WZ-.25,MT.blocks('#d0b89a','#d59c86')); g.molding(P,[(0,L.WZ-.30),(.12,L.WZ-.28),(.18,L.WZ-.05),(.12,L.WZ+.02),(-.42,L.WZ+.02)],MT.trim()); g.molding(P,[(0,.0),(.25,.1),(.25,.75),(.05,.9),(0,.95)],MT.blocks('#8f8a66','#8a7a5a',1.4,.7)); balustrade(g,[(-52,-65.6),(-27,-62.1)],L.WZ); balustrade(g,[(-27,-52.0),(-40.3,-49.3)],L.WZ) if False else None; g.obj(coll)
     pier('pier1',(-30,-57),tuple(L.BAST1+np.array([6,0])),9.4,L.WZ+.02,5.6,coll,2); pier('pier2',(-30,21),tuple(L.BAST2),7.4,L.WZ+.02,4.6,coll,2)

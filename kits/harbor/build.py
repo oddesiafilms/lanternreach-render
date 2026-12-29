@@ -19,7 +19,10 @@ if __name__=='__main__':
     if 'rock' in parts: rocks(C['rock'])
     if 'scan' in parts: import scans; scans.build(C['rock'])
     if 'town' in parts: import town; town.build(C['town'])
-    if 'sea' in parts: import sea; sea.floor(C['rock'])
+    if 'sea' in parts: import sea,town; sea.floor(C['rock']); town.corals(C['rock'])
     if 'plants' in parts: import plants,town; plants.build(C['plants'],town.REG,np.load(f'{ROOT}/out/shore.npz')['H'])
+    if 'props' in parts: import props; props.build(C['props']); props.boats(C['boats'])
+    if 'life' in parts:
+        import life; life.build(C['life']); S['banners']=np.array([q[:3] for q in life.banner_spec()]).ravel().tolist()
     print('tris',sum(len(m.loops)-2*len(m.polygons) for m in bpy.data.meshes),'objs',len(bpy.data.objects),'%.0fs'%(time.time()-t0))
     bpy.ops.wm.save_as_mainfile(filepath=f'{ROOT}/out/scene.blend',compress=False); print('saved %.0fs'%(time.time()-t0))
