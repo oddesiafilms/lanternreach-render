@@ -60,6 +60,7 @@ class Anim:
             if v: wakes.append((xx,yy,a,ln,.5))
         # the boat we ride in: camera sits at the stern; it glides on and moors while we lift off
         o=ob.get('boat_hero')
+        if o and not L.HERO: o.hide_render=True; o=None
         if o:
             T0=shot.TL-1.5; p,_,_=shot.cam(min(t,T0)*L.FPS); p2,_,_=shot.cam((min(t,T0)+.5)*L.FPS); a=math.atan2(p2[1]-p[1],p2[0]-p[0]); e=max(t-T0,0.); dist=2.7*3.2*(1-math.exp(-e/3.2))+.22*e; ahead=3.3; d0=np.array([math.cos(a),math.sin(a)]); x,y=p[0]+d0[0]*(ahead+dist),p[1]+d0[1]*(ahead+dist); s.float_(o,x,y,a,6.4,t,W,0.02,.7); wakes.append((x,y,a,6.4,.15+.6*math.exp(-e/2.5)))
         o=ob.get('ship')

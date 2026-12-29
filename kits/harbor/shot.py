@@ -22,7 +22,7 @@ def cam(f):
     P,Q,F=path(); i=np.clip(f,0,L.NF-1); a=int(i); b=min(a+1,L.NF-1); w=i-a; return P[a]*(1-w)+P[b]*w,Q[a]*(1-w)+Q[b]*w,float(F[a][0]*(1-w)+F[b][0]*w)
 def sway(t,p):
     """tiny living movement: boat rocking first, later a slow drift"""
-    b=np.clip((TL+4-t)/9,0,1); n=lambda s,f:np.sin(t*f*6.283+s)*.6+np.sin(t*f*1.73*6.283+s*2.1)*.4
+    b=np.clip((TL+4-t)/9,0,1 if L.HERO else (TL+4-845/24)/9); n=lambda s,f:np.sin(t*f*6.283+s)*.6+np.sin(t*f*1.73*6.283+s*2.1)*.4
     return np.array([n(1,.09)*.05,n(2,.07)*.04,n(3,.16)*.07*b+n(4,.08)*.025]),math.radians(n(5,.115)*1.15*b+n(6,.05)*.25),math.radians(n(7,.14)*.55*b)
 def setup_world():
     W=bpy.data.worlds.new('sky'); bpy.context.scene.world=W; W.use_nodes=True; nt=W.node_tree; nt.nodes.clear()

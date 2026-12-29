@@ -23,7 +23,7 @@ def lay(a,db,g,pan=0.):
 K={w[0]:k[0] for w,k in zip(L.WALK,L.K) if w[0]}; E=L.DUR
 def build():
     o=np.zeros((N,2)); hi=np.clip((P[:,2]-14)/25,0,1); wat=np.clip(1.15-P[:,2]/16,0,1)
-    o+=lay(rd('small_waves_lapping'),-31,keys((0,1),(K['Lifting off the boat'],1),(K['Lifting off the boat']+9,.35),(K['West quay and pavilion'],.55),(K['Across the basin']+6,.5),(K['Fountain square']+4,.12),(K['The grand stairs'],0),(E,0)))
+    gw=keys((0,1),(K['Lifting off the boat'],1),(K['Lifting off the boat']+9,.35),(K['West quay and pavilion'],.55),(K['Across the basin']+6,.5),(K['Fountain square']+4,.12),(K['The grand stairs'],0),(E,0)); o+=lay(rd('Tiny_waves'),-33,gw,.15); CREAK=float(os.environ.get('CREAK','.12')); o+=lay(rd('small_waves_lapping'),-31,CREAK*keys((0,1),(K['Lifting off the boat'],1),(K['Lifting off the boat']+9,.35),(K['West quay and pavilion'],.55),(K['Across the basin']+6,.5),(K['Fountain square']+4,.12),(K['The grand stairs'],0),(E,0)))
     ug=K['Under the arch']; o+=lay(rd('echoing_water'),-34,keys((0,.12),(ug-5,.35),(ug+3,1),(ug+11,.35),(ug+17,0),(E,0)))
     o+=lay(rd('seagulls'),-37,keys((0,1),(K['Fountain square'],.8),(K['Arcade'],.35),(K['Back street'],.12),(K['Over the roofs']+4,.9),(E-14,1.1),(E,1.)))
     g,p=src((36,-76,0),9,1.2,40); o+=lay(rd('Tiny_waves'),-29,g+keys((0,0),(K['The long pull back']+14,0),(E-20,.30),(E,.42)),p)

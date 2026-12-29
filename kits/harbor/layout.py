@@ -90,3 +90,5 @@ RAW=_times(); K=[(float(t*DUR/RAW[-1]),w[1],w[2],w[3]) for t,w in zip(RAW,WALK)]
 # exposure along the way, in stops, like an eye getting used to shade
 _K={w[0]:k[0] for w,k in zip(WALK,K) if w[0]}
 EV=[(0,.0),(_K['Under the arch']-6,.10),(_K['Under the arch']+3,.38),(_K['Lifting off the boat']-4,.0),(_K['Harbor mouth'],.05),(_K['West quay and pavilion']+2,.50),(_K['Across the basin']-6,.45),(_K['Across the basin']+6,.05),(_K['Terrace']+4,.10),(_K['Arcade']-1,.25),(_K['Arcade']+4,.75),(_K['Courtyard steps']+2,.55),(_K['Back street']-1,.95),(_K['Back street']+5,2.0),(_K['Over the roofs']-2,1.05),(_K['Over the roofs']+6,.20),(_K['The high bridge'],.12),(_K['The long pull back'],.10),(DUR,.22)]
+
+HERO=False # the small boat under the lens at the start (taken out: the film floats from the first second)
