@@ -99,7 +99,7 @@ def set_living(door_open=1.25):
     cb0,cb1=2.0,3.5;x=W-.34;split_wall((W,cb0),(x,cb0),H,RL,dam,pl,thick=.02);split_wall((x,cb0),(x,cb1),H,RL,dam,pl,[(.42,1.08,0,.72)],.05);split_wall((x,cb1),(W,cb1),H,RL,dam,pl,thick=.02)
     trim((x,cb0),(x,cb1),RL,'pic',okh,ext=.03);trim((x,cb0),(x,cb1),H,'crown',okh,ext=.1);trim((W,cb0),(x,cb0),H,'crown',okh);trim((x,cb1),(W,cb1),H,'crown',okh)
     e,fw=fireplace(x,(cb0+cb1)/2,PI/2)
-    top=lambda a,b=.13:fw@V((a,b,1.165));ph('mantel_clock_01',top(.02),-PI/2,1.15);ph('brass_vase_03',top(.45),0,1.0);ph('brass_vase_04',top(-.62),1.,1.);candlestick(top(-.42,.12),.24);candlestick(top(-.52,.17),.19);ph('standing_picture_frame_01',top(.26,.12),-1.05,.62)
+    top=lambda a,b=.13:fw@V((a,b,1.165));ph('mantel_clock_01',top(.02),-PI/2,1.15);ph('brass_vase_03',top(.45),0,1.0);ph('brass_vase_04',top(-.62),1.,1.);candlestick(top(-.42,.12),.24);candlestick(top(-.52,.17),.19);ph('standing_picture_frame_01',top(.27,.12),2.85,.62)
     ph('pocket_watch',top(-.24,.18),0,1,rot=(PI/2-.25,0,PI/2))
     mir=T('mirror');mir.bsdf(Base_Color=(.62,.60,.55),Metallic=1,Roughness=.05);picture((x-.03,(cb0+cb1)/2,1.95),(-1,0,0),.62,.62,None,None,'brass_old',.075,mir.m,0,.42)
     ph('vintage_oil_lamp',(W-.32,4.35,.79),0,.62)
@@ -123,7 +123,7 @@ def set_living(door_open=1.25):
     noshadow(lathe([(.17,.0),(.165,.02),(.13,.075),(.07,.115),(.03,.13)],shade_mat('green',1.4),lp+V((0,0,.36)),seg=32));light('POINT',lp+V((0,0,.40)),7,WHITE,.04,flick=.03);flame(lp+V((0,0,.36)),1,None,40)
     paper((W-.42,3.98,dz+.004),.21,.29,1.4);paper((W-.55,4.10,dz+.006),.21,.29,1.8);books((W-.09,3.90,dz),-PI/2,.26,.22)
     # chairs, table, glasses, coat
-    ph('ArmChair_01',(1.05,2.55,0),1.15,1.05,mul=(.13,.115,.115),sat=.5);ph('ArmChair_01',(1.15,3.75,0),2.05,1.05,mul=(.13,.115,.115),sat=.5);ph('side_table_tall_01',(.95,3.15,0),.4,.82);tt=V((.95,3.15,.625));tumbler(tt+V((.075,-.07,0)),.75);tumbler(tt+V((-.06,.085,0)),.0);decanter(tt+V((-.07,-.05,0)),.45)
+    ph('ArmChair_01',(1.08,2.52,0),1.97,1.05,mul=(.13,.115,.115),sat=.5);ph('ArmChair_01',(1.12,3.78,0),1.13,1.05,mul=(.13,.115,.115),sat=.5);ph('side_table_tall_01',(.95,3.15,0),.4,.82);tt=V((.95,3.15,.625));tumbler(tt+V((.075,-.07,0)),.75);tumbler(tt+V((-.06,.085,0)),.0);decanter(tt+V((-.07,-.05,0)),.45)
     box(tt+V((.02,.05,0)),tt+V((.15,.15,.03)),solid('redbook',(.10,.025,.02),.5),.004,rot=None)
     rug(2.55,2.75,2.75,1.85,PI/2);chandelier((2.35,2.6,H),15)
     coat((.03,2.05,1.75));picture((.02,2.65,1.75),(1,0,0),.34,.46,f'{AS}/night.jpg',None,'mahog',.035);ph('fancy_picture_frame_01',(.02,1.25,1.70),PI/2,1.0,rot=(0,0,PI/2));ph('hanging_picture_frame_03',(3.55,D-.03,1.55),0,.9,rot=(0,0,0))

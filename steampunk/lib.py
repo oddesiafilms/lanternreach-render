@@ -314,7 +314,9 @@ def light(kind,loc,energy,color=(1,.62,.30),size=.04,rot=(0,0,0),flick=0,name='L
         if spread: l.spread=spread
     else: l.shadow_soft_size=size
     if kind=='SPOT' and spread: l.spot_size=spread;l.spot_blend=.8
-    o=bpy.data.objects.new(name,l);o.location=loc;o.rotation_euler=rot;link(o);LIGHTS.append((o,energy,flick,R.random()*99));return o
+    o=bpy.data.objects.new(name,l);o.location=loc;o.rotation_euler=rot;link(o);LIGHTS.append((o,energy,flick,R.random()*99))
+    if kind=='AREA': o.visible_glossy=name in ('undergap','gap24','gapspill');o.visible_camera=False
+    return o
 WARM=(1,.70,.43);AMBER=(1,.58,.27);WHITE=(1,.78,.54);MOON=(.42,.58,1)
 def shade_mat(kind,s):
     k=('shade',kind,s)

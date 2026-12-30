@@ -84,8 +84,8 @@ def passage(o,yaw,L=4.06,hw=.75,H=2.5,near=True,far=True,dim=1.):
     before=set(bpy.data.objects);b=brick('in');bd=pbr('dark_wood',(.34,.27,.22),.95,.62,.9,.08,1.3,1.1,0,dirt=.55);okh=M('oakh');ok=M('oak');cu='copper';I=M('iron_rust')
     wall((hw,0),(hw,L),H,b,thick=.05);wall((-hw,L),(-hw,0),H,b,thick=.05);slab(-hw,0,hw,L,H,plaster('ceil'),False);boards(-hw,0,hw,L,'y');rug(0,L*.47,L*.80,.92,PI/2)
     panelling((hw,0),(hw,L),1.0,bd,board=True);panelling((-hw,L),(-hw,0),1.0,bd,board=True)
-    if far: wall((hw,L),(-hw,L),H,plaster('old'),[(hw-.5,hw+.5,0,2.1)],.01)
-    if near: wall((-hw,0),(hw,0),H,plaster('old'),[(hw-.5,hw+.5,0,2.1)],.01)
+    if far: wall((hw,L-.004),(-hw,L-.004),H,plaster('old'),[(hw-.5,hw+.5,0,2.1)],.01)
+    if near: wall((-hw,.004),(hw,.004),H,plaster('old'),[(hw-.5,hw+.5,0,2.1)],.01)
     # peeling plaster left on the brick
     for x,y,z,w,h,sd in ((-hw+.002,.75,1.55,.26,.62,1),(-hw+.002,1.75,2.15,.30,.55,2),(hw-.002,2.55,1.75,.20,.80,3),(-hw+.002,2.9,1.18,.5,.22,4),(hw-.002,.7,1.25,.34,.28,5)):
         rr=random.Random(sd);N=26;bm=bmesh.new();c=bm.verts.new((0,0,.004));P=[bm.verts.new((w/2*math.cos(a)*(1+rr.uniform(-.28,.28)),h/2*math.sin(a)*(1+rr.uniform(-.28,.28)),rr.uniform(.001,.004))) for a in [2*PI*i/N for i in range(N)]];uv=bm.loops.layers.uv.verify()
@@ -101,7 +101,7 @@ def passage(o,yaw,L=4.06,hw=.75,H=2.5,near=True,far=True,dim=1.):
     for x in (-.42,-.32,.34,.46): tube([(x,.0,H-.07-.02*(x>0)),(x,L,H-.07-.02*(x>0))],.024 if x>0 else .018,M('copper'),0)
     tube([(-hw,3.2,H-.13),(hw,3.2,H-.13)],.024,M('copper'),0);tube([(-hw,1.7,H-.13),(hw,1.7,H-.13)],.016,M('copper'),0)
     if far: pipe([(-hw,L-.05,2.36),(.12,L-.05,2.36),(.20,L-.05,2.28),(hw-.07,L-.05,2.28),(hw-.07,L-.05,.05)],.024,cu,cu)
-    sconce((-hw,3.05,1.62),(1,0,0),10*dim,'white',s=.95,pipeup=.7)
+    sconce((-hw,3.05,1.62),(1,0,0),6*dim,'white',s=.95,pipeup=.7)
     light('AREA',(0,.06,1.7),4.5*dim,(1,.72,.45),.8,(PI/2,0,0),name='passagein',sizey=1.4).visible_glossy=False
     return group(o,yaw,before,'passage')
 def plate(path,w,h,loc,rot,e=1.):
@@ -125,7 +125,7 @@ def set_lobby(open_=0):
     casing((dx0,0,0),0,dx1-dx0,dh+th+.06,ok,.3);box((dx0,-.18,dh),(dx1,-.06,dh+.10),ok,.006);e=link(bpy.data.objects.new('tr',None));leaded(dx1-dx0-.16,th-.14,dh+.13,dx0+.08,-.12,e,12,4);
     for i in (.25,.75): pass
     dl=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);dl.location=(dx0+.025,-.10,.012);d2=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);d2.location=(dx1-.025,-.10,.012);d2.rotation_euler=(0,0,PI);dl.rotation_euler.z=-open_;d2.rotation_euler.z=PI+open_
-    noshadow(plane(14,7.9,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),2.2,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
+    noshadow(plane(14,7.9,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),1.0,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
     mailbox((-.0,1.05+1.55,1.12),(1,0,0),10,2,1) if False else None
     mailbox((.0,2.75,1.15),(1,0,0),6,2,13,.17,.30,24);mailbox((.0,4.25,1.15),(1,0,0),6,2,1,.17,.30)
     mailbox((3.85,0,1.12),(0,1,0),5,2,25,.12,.24)
@@ -337,7 +337,7 @@ def set_bedroom():
     for p,q in (((W,0),(W,D)),((W,D),(0,D)),((0,D),(0,0))): trim(p,q,0,'basebig',okh)
     casing((dx0,0,0),0,dx1-dx0,2.1,ok);dr=door(dx1-dx0-.05,2.07,ok,4);dr.location=(dx0+.025,-.02,.012);dr.rotation_euler.z=1.52
     # hall side: brick over dark panelling, as in the reference
-    wall((W+1,-.24),(-1.5,-.24),1.0,plaster('green'),[(W+1-dx1,W+1-dx0,0,1.0)],.01);wall((W+1,-.24),(-1.5,-.24),H-1.0,paperwall(),[(W+1-dx1,W+1-dx0,0,1.1)],.01,z=1.0);trim((W+1,-.24),(dx1+.14,-.24),1.0,'chair',okh);trim((dx0-.14,-.24),(-1.5,-.24),1.0,'chair',okh);light('POINT',(1.0,-2.9,2.2),16,WARM,.1)
+    wall((W+1,-.244),(-1.5,-.244),1.0,plaster('green'),[(W+1-dx1,W+1-dx0,0,1.0)],.01);wall((W+1,-.244),(-1.5,-.244),H-1.0,paperwall(),[(W+1-dx1,W+1-dx0,0,1.1)],.01,z=1.0);trim((W+1,-.24),(dx1+.14,-.24),1.0,'chair',okh);trim((dx0-.14,-.24),(-1.5,-.24),1.0,'chair',okh);light('POINT',(1.0,-2.9,2.2),16,WARM,.1)
     sash((wx1,D,wz0),PI,wx1-wx0,wz1-wz0,M('green'),3,(2,2),.10,view(),.62,vz=-.1);cm=cloth_mat('drape',(.022,.026,.030),.9,.10);tube([(wx0-.35,D-.13,2.66),(wx1+.35,D-.13,2.66)],.016,M('mahog'),0);[lathe([(.0,-.035),(.03,-.015),(.03,.015),(.0,.035)],M('mahog'),(q,D-.13,2.66),(0,PI/2,0),16) for q in (wx0-.37,wx1+.37)]
     curtain((wx0-.30,D-.13,.45),0,.70,2.20,cm,7,.04,.42,.33,1);curtain((wx1-.40,D-.13,.45),0,.70,2.20,cm,7,.04,.42,.33,-1);radiator(((wx0+wx1)/2+.15,D-.17,0),0,13,.70);light('AREA',((wx0+wx1)/2,D-.30,1.7),1.5,MOON,1.2,(-PI/2,0,0),name='moon',sizey=1.6)
     pipe([(.72,D-.05,H),(.72,D-.05,2.6),(.50,D-.05,2.5),(.50,D-.05,2.0)],.028);pipe([(.76,D-.05,H),(.76,D-.05,2.0)],.013);pipe([(W-.10,D-.06,0),(W-.10,D-.06,H)],.02);pipe([(W-.18,D-.06,0),(W-.18,D-.06,H)],.02);pipe([(1.0,D-.08,.14),(1.75,D-.08,.14),(1.75,D-.08,0)],.018);pipe([(1.0,D-.08,.32),(1.9,D-.08,.32),(1.9,D-.08,0)],.018)

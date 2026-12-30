@@ -200,7 +200,7 @@ def set_workshop():
     for a in range(5):
         x,y=R.uniform(3.8,5.0),R.uniform(1.2,4.4);pts=[(x+.3*math.cos(k*1.3+a)*(1+.1*k),y+.22*math.sin(k*1.3+a)*(1+.15*k),.006) for k in range(7)];tube(pts,.004,M('black') if a%2 else solid('redcab',(.22,.02,.015),.5),.18)
     # lamps
-    p1=pendant((3.15,3.75,H-.2),.42,21);p2=pendant((W-.95,2.65,H-.2),.40,11,.17);light('AREA',(1.4,.10,2.5),1.6,MOON,1.2,(PI/2-.5,0,PI),name='fill',sizey=.5);light('AREA',(3.,2.6,H-.3),1.5,(1,.74,.5),2.2,(0,0,0),name='bounce');S1.ANIM.append(lambda s:setattr(p1,'rotation_euler',(.012*math.sin(s*1.1),.018*math.sin(s*.9+1),0)))
+    p1=pendant((3.15,3.75,H-.2),.42,21);p2=pendant((W-.95,2.65,H-.2),.40,11,.17);light('AREA',(1.4,.12,2.5),1.0,(.62,.72,1),1.2,(PI/2-.5,0,0),name='fill',sizey=.5);light('AREA',(3.,2.6,H-.3),1.5,(1,.74,.5),2.2,(0,0,0),name='bounce');S1.ANIM.append(lambda s:setattr(p1,'rotation_euler',(.012*math.sin(s*1.1),.018*math.sin(s*.9+1),0)))
     # desk chair, pushed back
     chair((3.55,1.62,0),.5)
     return dict(P=P,door=dr,W=W,D=D,H=H,body=(3.95,2.75,0))

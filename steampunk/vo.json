@@ -1,7 +1,7 @@
 {
 "R03": {
-"text": "Entirely. Every doorstep on this street has boot prints. Except one.",
-"dur": 5.55,
+"text": "It was in Benjamin Thorne's diary. The last thing he wrote before someone killed him.",
+"dur": 4.9,
 "who": "rook"
 },
 "R04": {
@@ -15,13 +15,13 @@
 "who": "rook"
 },
 "R07b": {
-"text": "With his lamp lit?",
-"dur": 1.07,
+"text": "No, he's at home. He's just stopped going out.",
+"dur": 2.61,
 "who": "rook"
 },
 "R10": {
-"text": "Who builds a machine... that needs its makers dead.",
-"dur": 3.34,
+"text": "What he told Thorne. Whatever it was, someone killed for it.",
+"dur": 4.12,
 "who": "rook"
 },
 "R14": {
@@ -35,8 +35,8 @@
 "who": "rook"
 },
 "R15b": {
-"text": "It's an excellent sign. Just not for him.",
-"dur": 2.64,
+"text": "No. A man too frightened to fetch his post does not forget to lock his door.",
+"dur": 4.64,
 "who": "rook"
 },
 "R18": {
@@ -55,8 +55,8 @@
 "who": "rook"
 },
 "R27b": {
-"text": "No. He never left.",
-"dur": 1.08,
+"text": "Nor, perhaps, did his guest.",
+"dur": 2.1,
 "who": "rook"
 },
 "R35a": {
@@ -74,24 +74,14 @@
 "dur": 2.9,
 "who": "rook"
 },
-"R39": {
-"text": "Sterling. Commended.",
-"dur": 2.4,
-"who": "rook"
-},
 "R40": {
-"text": "Thorne. Murdered.",
-"dur": 1.35,
+"text": "So that's why he stopped going out. He was working on our case.",
+"dur": 3.68,
 "who": "rook"
 },
 "R41": {
-"text": "Penn.",
-"dur": 1.36,
-"who": "rook"
-},
-"R44a": {
-"text": "I haven't the faintest idea.",
-"dur": 1.77,
+"text": "Horace Sterling. Engineer.",
+"dur": 2.08,
 "who": "rook"
 },
 "R44b": {
@@ -101,87 +91,117 @@
 },
 "T03": {
 "text": "You're certain this is the address?",
-"dur": 2.56,
-"who": "tess"
-},
-"T04": {
-"text": "And if he won't see us?",
-"dur": 1.72,
+"dur": 1.94,
 "who": "tess"
 },
 "T07": {
 "text": "Perhaps he's away.",
-"dur": 1.6,
+"dur": 1.05,
 "who": "tess"
 },
 "T10": {
 "text": "What do we even ask him?",
-"dur": 2.01,
+"dur": 1.6,
 "who": "tess"
 },
 "T13": {
 "text": "Professor? We only want to talk.",
-"dur": 2.34,
+"dur": 1.84,
 "who": "tess"
 },
 "T15": {
 "text": "That's not a good sign.",
-"dur": 1.62,
+"dur": 1.39,
 "who": "tess"
 },
 "T17": {
 "text": "The fire's still burning.",
-"dur": 1.7,
+"dur": 1.48,
 "who": "tess"
 },
 "T20": {
 "text": "Is that necessary?",
-"dur": 1.33,
+"dur": 1.27,
 "who": "tess"
 },
 "T22": {
 "text": "Kettle's boiled dry.",
-"dur": 1.42,
+"dur": 1.27,
 "who": "tess"
 },
 "T23": {
 "text": "Empty.",
-"dur": 0.69,
+"dur": 0.66,
 "who": "tess"
 },
 "T27": {
 "text": "So he never left.",
-"dur": 1.51,
+"dur": 1.43,
 "who": "tess"
 },
 "T28": {
 "text": "There. Under the door.",
-"dur": 1.51,
+"dur": 1.32,
 "who": "tess"
 },
 "T33": {
 "text": "Rook.",
-"dur": 0.77,
+"dur": 0.69,
 "who": "tess"
 },
 "T35": {
 "text": "We just missed it.",
-"dur": 1.35,
+"dur": 1.25,
 "who": "tess"
 },
 "T37": {
 "text": "Rook, look at this.",
-"dur": 1.41,
-"who": "tess"
-},
-"T42": {
-"text": "All engineers.",
-"dur": 1.59,
+"dur": 1.33,
 "who": "tess"
 },
 "T43": {
-"text": "Who is he?",
-"dur": 0.93,
+"text": "And Thorne. Rook. All three of them are engineers.",
+"dur": 4.46,
 "who": "tess"
+},
+"T04a": {
+"text": "It's nearly three in the morning, Rook.",
+"dur": 2.01,
+"who": "tess"
+},
+"T04b": {
+"text": "And if he won't see us?",
+"dur": 1.4,
+"who": "tess"
+},
+"T44": {
+"text": "Then everyone on this board is in danger.",
+"dur": 2.2,
+"who": "tess"
+},
+"T45": {
+"text": "Who is he?",
+"dur": 0.98,
+"who": "tess"
+},
+"R04a": {
+"text": "Yes. And his lamp is lit.",
+"dur": 2.45,
+"who": "rook"
+},
+"R42": {
+"text": "Arthur Penn. Engineer.",
+"dur": 1.83,
+"who": "rook"
+},
+"R43": {
+"text": "Sterling invents a valve. Penn finds one filed through. Thorne is murdered, and the drawings vanish.",
+"dur": 6.06,
+"who": "rook"
+},
+"R45": {
+"text": "Five hundred pounds' worth of trouble. Beyond that, I haven't the faintest idea.",
+"dur": 4.48,
+"who": "rook"
 }
 }
