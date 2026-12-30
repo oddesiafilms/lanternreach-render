@@ -201,7 +201,7 @@ def _(s,S):
 # ================================================================= WORKSHOP. The body lies just inside, between us and the door. One take
 BX=(3.02,.98,.10)
 def body(s):
-    light('AREA',(3.55,1.35,2.55),5.0,(1,.74,.46),.35,(-.10,.05,0),flick=.03,name='benchlamp');s.corpse(*BX);bl=sets2.blood((BX[0]+.66,BX[1]+.10,.003),3);bl.rotation_euler.z=.15;bl.scale=(1.22,1.25,1.)
+    light('AREA',(3.55,1.35,2.55),5.0,(1,.74,.46),.35,(-.10,.05,0),flick=.03,name='benchlamp');s.corpse(*BX);bl=sets2.blood((BX[0]+.66,BX[1]+.10,.003),3);bl.rotation_euler.z=.15;bl.scale=(1.08,1.12,1.)
     for o in bpy.data.objects:
         if o.name.startswith('chair') and o.type=='EMPTY': o.location=(2.1,3.15,0);o.rotation_euler.z=2.7
 def shopback():
@@ -237,7 +237,7 @@ def _(s,S):
 def _(s,S): s.cam([(0,(2.80,3.62,1.34),(2.75,5.38,1.335)),(7,(2.78,4.12,1.32),(2.75,5.38,1.315))],50,fstop=5.6,focus=(2.75,5.38,1.255),hand=.5)
 # ================================================================= build and render
 def build(name,w=1920,h=1080,spp=32,noise=.03,bounces=5):
-    sh=SH[name];reset();sets.ANIM.clear();R.seed(11);S=getattr(sets3,'set_'+sh['set'])();scans.dress(sh['set']);s=Stage(sh);s._w={};sh['fn'](s,S);s.finish();c=setup(w,h,spp,bounces,noise=noise,world=(.004,.006,.012) if sh['set']=='street' else (.0008,.0009,.0012));bpy.context.scene.camera=s.camo;c.frame_start=1;c.frame_end=s.n;c.render.use_motion_blur=True;c.render.motion_blur_shutter=.5
+    sh=SH[name];reset();sets.ANIM.clear();R.seed(11);S=getattr(sets3,'set_'+sh['set'])();scans.dress(sh['set']);s=Stage(sh);s._w={};NOD[0]={'06':-34,'08':-40,'13':-40}.get(name);sh['fn'](s,S);s.finish();c=setup(w,h,spp,bounces,noise=noise,world=(.004,.006,.012) if sh['set']=='street' else (.0008,.0009,.0012));bpy.context.scene.camera=s.camo;c.frame_start=1;c.frame_end=s.n;c.render.use_motion_blur=True;c.render.motion_blur_shutter=.5
     vl=bpy.context.view_layer;vl.use_pass_z=True;vl.use_pass_combined=True
     c.render.image_settings.media_type='MULTI_LAYER_IMAGE' if hasattr(c.render.image_settings,'media_type') else c.render.image_settings.media_type
     c.render.image_settings.file_format='OPEN_EXR_MULTILAYER';c.render.image_settings.color_depth='16';c.render.image_settings.exr_codec='DWAA';s.scene=c;return s

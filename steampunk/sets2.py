@@ -113,16 +113,22 @@ def bookshelf(x,y0,y1,H,d=.34,bays=2):
         z=zs[-1]+.006;ph('vintage_suitcase',(x+.18,a+.35,H+.04),PI/2,.62,('suitcase_01','suitcase_02')[i%2:i%2+1],(.55,.22,.14),.6,recenter=True)
         books((x+.05,b-.05,z),-PI/2,.5,.26)
 def blood(c,seed=3):
-    """still, dark pool with a real thickness at its edge"""
-    rr=random.Random(seed);bm=bmesh.new();N=96;ph_=[rr.random()*6.28 for _ in range(6)];am=[.16,.10,.07,.05,.035,.03]
-    def rad(a): return 1+sum(am[k]*math.sin((k+2)*a+ph_[k]) for k in range(6))
-    pr=[(1.0,.0),(.996,.0012),(.985,.0021),(.96,.0026),(.85,.0028),(.0,.0028)];R_=[]
-    for s,z in pr[:-1]: R_.append([bm.verts.new((.62*s*rad(2*PI*i/N)*math.cos(2*PI*i/N),.44*s*rad(2*PI*i/N)*math.sin(2*PI*i/N),z)) for i in range(N)])
-    ce=bm.verts.new((0,0,.0028))
+    """still, dark pool with a real thickness at its edge, thin runs along the floorboards and a few drops around it"""
+    rr=random.Random(seed);bm=bmesh.new();N=420;ph_=[rr.random()*6.28 for _ in range(26)];am=[.17,.11,.08,.055,.04,.035]+[.026/(1+.16*k) for k in range(20)]
+    run=[(b+d+rr.uniform(-.05,.05),h,w_) for b in (0.,PI) for d,h,w_ in ((-.42,.15,.060),(-.10,.27,.040),(.20,.12,.070),(.47,.19,.045))]
+    def rad(a): return 1+sum(am[k]*math.sin((k+2)*a+ph_[k]) for k in range(26))+sum(h*math.exp(-((math.remainder(a-b,2*PI))/w_)**2) for b,h,w_ in run)
+    RA=[rad(2*PI*i/N) for i in range(N)];pr=[(1.0,.0),(.994,.0010),(.982,.0018),(.95,.0023),(.80,.0025)];R_=[]
+    for s,z in pr: R_.append([bm.verts.new((.56*(s if s>.9 else s*min(1,1.12/RA[i]))*RA[i]*math.cos(2*PI*i/N),.42*(s if s>.9 else s*min(1,1.12/RA[i]))*RA[i]*math.sin(2*PI*i/N),z)) for i in range(N)])
+    ce=bm.verts.new((0,0,.0025))
     for a,b in zip(R_,R_[1:]):
         for i in range(N): bm.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
     for i in range(N): bm.faces.new((R_[-1][i],R_[-1][(i+1)%N],ce))
-    t=T('blood');n=t.noise(6,4);t.bsdf(Base_Color=t.mix(t.ramp(n,.3,.7),(.026,.0010,.0008),(.048,.0020,.0014)),Roughness=t.math('MULTIPLY_ADD',n,.07,.035),Coat_Weight=.5,IOR=1.40);return done(bm,t.m,'blood',c,smooth=True,uv=False)
+    for _ in range(26):                                                                # drops
+        a=rr.random()*6.28;q=1.12+rr.random()**1.6*.75;r_=.003+.013*rr.random()**2.4;x,y=.60*q*math.cos(a),.46*q*math.sin(a);el=1+rr.random()*.9;A_=[[bm.verts.new((x+r_*f*(math.cos(a)*el*math.cos(u)-math.sin(a)*math.sin(u)),y+r_*f*(math.sin(a)*el*math.cos(u)+math.cos(a)*math.sin(u)),z)) for u in (2*PI*k/14 for k in range(14))] for f,z in ((1,0),(.86,.0008),(.5,.0013))]
+        for g,h in zip(A_,A_[1:]):
+            for k in range(14): bm.faces.new((g[k],g[(k+1)%14],h[(k+1)%14],h[k]))
+        bm.faces.new(A_[-1])
+    t=T('blood');n=t.noise(5,5);t.bsdf(Base_Color=t.mix(t.ramp(n,.32,.72),(.010,.0004,.0003),(.030,.0012,.0008)),Roughness=t.math('MULTIPLY_ADD',n,.10,.03),Coat_Weight=.6,IOR=1.40);return done(bm,t.m,'blood',c,smooth=True,uv=False)
 def set_workshop():
     W,D,H=6.0,5.4,3.0;b=brick('dark');dx0,dx1=.95,1.85   # door in the front wall
     wall((0,0),(W,0),H,b,[(dx0,dx1,0,2.08)]);wall((W,0),(W,D),H,b);wall((W,D),(0,D),H,b);wall((0,D),(0,0),H,b)

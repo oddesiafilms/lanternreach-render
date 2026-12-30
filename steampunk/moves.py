@@ -142,9 +142,24 @@ class Mover:
                 t0,t1,tg=q_[:3];ww=(q_[3] if len(q_)>3 else 1.)*ease((tt-t0)/.55)*(1-ease((tt-t1)/.6))
                 if ww>0: gaze(r,M,tg(tt) if callable(tg) else tg,ww)
             for f in s.layers: f(r,M,tt)
+            if level(r,M): s.eased=getattr(s,'eased',[])+[k-s.PAD+1]
             F[k-s.PAD+1]=(V((xy[k,0],xy[k,1],z[k])),float(yw[k]),r.bake(M))
         r.set_keys(F);s.frames=F;return s
 USED=set()
+NOD=[None]
+def level(r,M):
+    """a neck only bends so far: past the scene's nod limit and past 8 degrees sideways the rest is taken out. below that nothing changes"""
+    ax=lambda:M[B+'Head'].to_3x3().normalized()@r.rest[B+'Head'].to_3x3().normalized().inverted();done=False
+    if NOD[0] is not None:
+        f=ax()@V((1,0,0));p=math.asin(max(-1,min(1,f.z)));L_=math.radians(NOD[0])
+        if p<L_:
+            done=True;e=(L_+(p-L_)*.22)-p;sd=Matrix.Rotation(math.atan2(f.y,f.x),3,'Z')@V((0,-1,0))
+            for n,k in (('Neck',.45),('Head',.55)): r.turn(M,B+n,Q(sd,e*k))
+    R_=ax();f=R_@V((1,0,0));a=math.asin(max(-1,min(1,(R_@V((0,1,0))).z)));L_=math.radians(8)
+    if abs(a)>L_:
+        done=True;e=(math.copysign(L_+(abs(a)-L_)*.12,a)-a)/max(.5,math.cos(math.asin(max(-1,min(1,f.z)))))
+        for n,k in (('Neck',.45),('Head',.55)): r.turn(M,B+n,Q(f,e*k))
+    return done
 def girth(r):
     """half width of the body with clothes at hand height, read from the mesh standing with its arms out"""
     if not hasattr(r,'_g'):
