@@ -111,7 +111,7 @@
 },
 "T04": {
 "text": "So I'm to leave YOU to do all the discovering?",
-"dur": 3.25,
+"dur": 3.55,
 "who": "tess"
 },
 "T05": {
@@ -210,8 +210,8 @@
 "who": "rook"
 },
 "R03c": {
-"text": "Hmph.",
-"dur": 0.85,
+"text": "Suit yourself.",
+"dur": 1.0,
 "who": "rook"
 }
 }
