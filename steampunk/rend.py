@@ -32,7 +32,7 @@ def still_mix(P,CAM,N=5):
             ok=cv2.GaussianBlur(cv2.erode(ok.astype(np.uint8),np.ones((3,3),np.uint8)).astype(np.float32),(0,0),.7)*inside;k=(1-abs(j-i)/(N+1.))*ok*np.exp(-(dl/.10)**2);S+=b*k[...,None];W_+=k
         st_=np.expm1(np.maximum(S/W_[...,None],0))/12;m=cv2.GaussianBlur(MK[i],(0,0),2.)[...,None];yield st_*(1-m)+fl[i][0]*m,z
 for n,a,b,st in J['parts']:
-    t=time.time();s=build(n,w,h,spp,J.get('noise',.03))
+    t=time.time();s=build(n,w,h,spp,J.get('noise',.03),heads=tuple(J['heads']) if J.get('heads') else None)
     if J.get('persist',1): s.scene.render.use_persistent_data=True
     fr=[f for f in range(a,b+1,st)] if st>0 else [max(1,min(s.n,round(k*s.n))) for k in J['at']]
     say('BUILT',n,round(time.time()-t,1));P=[]

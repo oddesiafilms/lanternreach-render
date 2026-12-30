@@ -3,6 +3,14 @@ import numpy as np,cv2,os,json
 FOG=dict(street=(.013,(.020,.022,.030)),lobby=(.012,(.050,.036,.025)),stairs=(.012,(.036,.024,.015)),hallway=(.016,(.045,.032,.020)),living=(.010,(.040,.025,.014)),kitchen=(.011,(.040,.028,.018)),bathroom=(.010,(.040,.034,.025)),bedroom=(.011,(.024,.024,.028)),workshop=(.016,(.028,.020,.013)))
 EXP=dict(street=1.42,lobby=.95,stairs=1.15,hallway=1.15,living=1.0,kitchen=1.15,bathroom=.95,bedroom=1.35,workshop=1.15)
 def load(p):
+    a,z=load1(p)
+    if os.path.exists(p+'.heads'):
+        h,w=a.shape[:2];y,x=np.mgrid[0:h,0:w].astype(np.float32);F_=12.*w/1920
+        for i,q in enumerate(json.load(open(p+'.heads'))):
+            m=np.clip(np.minimum(np.minimum(x-q[0]*w-2,q[1]*w-3-x),np.minimum(y-(1-q[3])*h-2,(1-q[2])*h-3-y))/F_,0,1)
+            if m.max()>0: b=load1(p+f'.h{i}.exr')[0];m=(m*m*(3-2*m))[...,None];a=a*(1-m)+b*m
+    return a,z
+def load1(p):
     os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR","1");import OpenEXR
     with OpenEXR.File(p) as f:
         C={}

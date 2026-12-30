@@ -55,6 +55,28 @@ def mouth(r):
         if w>0: d=V((x,y,z))-hz;d=Matrix.Rotation(ang*w,3,'Y')@d;j[i]=(hz+d)[:]
         if abs(z-zm)<.012 and i not in IN and x>xl-.03: k=ss((.012-abs(z-zm))/.012)*ss((hw*1.9-abs(y-yc))/(hw*.9));o[i,1]=yc+(y-yc)*(1-.26*k);o[i,0]+=.0022*k
     J.data.foreach_set('co',j.ravel());W.data.foreach_set('co',o.ravel());r.face=(J,W);return r
+NEAT=[False]                                                          # True: strands get real hair colour and stay clear of his eyes, his hair catches a little light
+def strands(r,z0=.846,z1=.955):
+    """how much each vertex belongs to a loose strand: something of the head lies a little way behind it"""
+    from mathutils.bvhtree import BVHTree
+    me=r.mesh[0].data;bm=bmesh.new();bm.from_mesh(me);tr=BVHTree.FromBMesh(bm);bm.free();o=np.zeros(len(me.vertices),np.float32)
+    for v in me.vertices:
+        x,y,z=v.co
+        if not(z0<z<z1 and x>.012 and abs(y)<.060) or (abs(y)<.019 and z<.890) or (abs(y)<.017 and z<.925): continue      # not the mouth, not the nose
+        n=0
+        for d in (V((-1,0,0)),V((-x-.01,-y,0)).normalized()):
+            p=v.co+d*.0006;L_=.034
+            for _ in range(4):
+                h,nn,i,t=tr.ray_cast(p,d,L_)
+                if h is None: break
+                if nn.dot(d)<-.15 and (h-v.co).length>.0016: n+=1;break
+                p=h+d*.0004;L_-=t+.0004
+                if L_<=0: break
+        o[v.index]=n/2
+    E=np.array([e.vertices[:] for e in me.edges]);
+    for _ in range(3):                                                # even out single wrong points
+        s=np.zeros(len(o));c=np.zeros(len(o));np.add.at(s,E[:,0],o[E[:,1]]);np.add.at(c,E[:,0],1);np.add.at(s,E[:,1],o[E[:,0]]);np.add.at(c,E[:,1],1);o=(.5*o+.5*s/np.maximum(c,1)).astype(np.float32)
+    return np.clip((o-.22)/.30,0,1)
 def life(r):
     """skin that lets light in, cloth with a weave and a soft edge, both read from the character's own colour texture"""
     for m in list(r.mesh[0].data.materials)[:1]:
@@ -69,7 +91,10 @@ def life(r):
         sh=new('Math',operation='FRACT');ad=add(hs.outputs[0],.5);L.new(ad,sh.inputs[0]);skin=mul(mul(band(sh.outputs[0],.46,.49,.590,.625),band(hs.outputs[1],.13,.24,.66,.80)),band(hs.outputs[2],.16,.34,2.,3.));cloth=add(1.,skin,'SUBTRACT')
         if r.key=='rook':                                                              # his hair is black: the painted texture carries a grey shine that lamps turn white
             me=r.mesh[0].data;q=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',q);at=me.attributes.new('headtop','FLOAT','POINT');at.data.foreach_set('value',np.clip((q[2::3]-.848)/.012,0,1).astype(np.float32));an=new('Attribute',attribute_name='headtop')
-            hair=mul(mul(mul(an.outputs['Fac'],band(hs.outputs[2],-2.,-1.,.32,.52)),add(1.,skin,'SUBTRACT')),band(hs.outputs[1],-2.,-1.,.30,.48));mx=new('Mix',data_type='RGBA',blend_type='MULTIPLY');L.new(hair,mx.inputs[0]);L.new(col,mx.inputs[6]);mx.inputs[7].default_value=(.20,.18,.175,1);cloth=add(cloth,hair,'SUBTRACT',True);L.new(mx.outputs[2],b.inputs['Base Color']);L.new(add(.5,mul(hair,.46),'SUBTRACT'),b.inputs['Specular IOR Level'])
+            hair=mul(mul(mul(an.outputs['Fac'],band(hs.outputs[2],-2.,-1.,.32,.52)),add(1.,skin,'SUBTRACT')),band(hs.outputs[1],-2.,-1.,.30,.48));shine=.46
+            if NEAT[0]:
+                w=strands(r);at=me.attributes.new('strand','FLOAT','POINT');at.data.foreach_set('value',w);st=new('Attribute',attribute_name='strand').outputs['Fac'];dk=new('Mix',data_type='RGBA');L.new(st,dk.inputs[0]);L.new(col,dk.inputs[6]);dk.inputs[7].default_value=(.040,.035,.034,1);tc=new('TexCoord');mp=new('Mapping');mp.inputs['Scale'].default_value=(420,420,26);L.new(tc.outputs['Object'],mp.inputs[0]);sn=new('TexNoise');sn.inputs['Scale'].default_value=1.;sn.inputs['Detail'].default_value=3;L.new(mp.outputs[0],sn.inputs['Vector']);sr=new('MapRange');L.new(sn.outputs[0],sr.inputs[0]);sr.inputs[1].default_value=.35;sr.inputs[2].default_value=.65;sr.inputs[3].default_value=.35;sr.inputs[4].default_value=1.7;sm=new('Mix',data_type='RGBA',blend_type='MULTIPLY');L.new(st,sm.inputs[0]);L.new(dk.outputs[2],sm.inputs[6]);L.new(sr.outputs[0],sm.inputs[7]);col=sm.outputs[2]      # fine hairs, light and dark;q_=new('Math',operation='MAXIMUM');L.new(hair,q_.inputs[0]);L.new(st,q_.inputs[1]);hair=q_.outputs[0];skin=mul(skin,add(1.,st,'SUBTRACT'));shine=.12
+            mx=new('Mix',data_type='RGBA',blend_type='MULTIPLY');L.new(hair,mx.inputs[0]);L.new(col,mx.inputs[6]);mx.inputs[7].default_value=(.20,.18,.175,1) if not NEAT[0] else (.42,.38,.36,1);cloth=add(cloth,hair,'SUBTRACT',True);L.new(mx.outputs[2],b.inputs['Base Color']);L.new(add(.5,mul(hair,shine),'SUBTRACT'),b.inputs['Specular IOR Level'])
         if r.key=='tess':                                                              # loose strands on her right side came out bare and beige: give them her hair colour, and calm the grey shine
             me=r.mesh[0].data;q=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',q);X,Y,Z=q[0::3],q[1::3],q[2::3];top=np.clip((Z-.862)/.006,0,1);va=(top*np.clip(np.maximum((-Y-.026)/.006,(.012-X)/.006),0,1),top*np.clip((.052-X)/.006,0,1));A_=[]
             for nm,v in zip(('strand','headtop'),va): at=me.attributes.new(nm,'FLOAT','POINT');at.data.foreach_set('value',v.astype(np.float32));A_.append(new('Attribute',attribute_name=nm).outputs['Fac'])
