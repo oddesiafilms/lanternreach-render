@@ -93,7 +93,7 @@ def set_living(door_open=1.25):
     for a,b in (((0,0),(W,0)),((W,0),(W,D)),((W,D),(wx1+.1,D)),((wx0-.1,D),(0,D)),((0,D),(0,0))): trim(a,b,RL,'pic',okh)
     for a,b in (((0,0),(dx0-.13,0)),((dx1+.13,0),(W,0)),((W,0),(W,ky0-.13)),((W,ky1+.13),(W,2.0)),((W,3.5),(W,D)),((W,D),(0,D)),((0,D),(0,0))): trim(a,b,0,'basebig',okh)
     casing((dx0,0,0),0,dx1-dx0,2.1,ok);casing((W,ky0,0),PI/2,ky1-ky0,2.1,ok);S3=sys.modules['sets3'];S3.passage((W+.24,(ky0+ky1)/2,0),-PI/2);S3.plate(f'{AS}/kitchen_plate.jpg',3.6,2.7,(W+7.6,(ky0+ky1)/2,1.35),(PI/2,0,-PI/2),1.3);light('AREA',(W+5.0,(ky0+ky1)/2,1.7),6,(1,.77,.50),1.0,(0,PI/2,0),name='kglow',sizey=1.4)
-    dr=door(dx1-dx0-.05,2.07,ok);dr.location=(dx0+.025,-.20,.012);dr.rotation_euler=(0,0,0);dr.name='door24'
+    dr=door24(dx1-dx0-.05,2.07);dr.location=(dx0+.025,-.20,.012);dr.rotation_euler=(0,0,0);dr.name='door24'
     wall((W+.5,-1.9),(-.5,-1.9),H,brick('in'));slab(-.5,-1.9,W+.5,-.24,0,pbr('rectangular_parquet',(.40,.27,.19),.95,.85,1.,.14,2.2,1.0,0,dirt=.5));light('POINT',(3.3,-1.1,2.1),13,WARM,.08,flick=.04)   # corridor outside
     # chimney breast and fire
     cb0,cb1=2.0,3.5;x=W-.34;split_wall((W,cb0),(x,cb0),H,RL,dam,pl,thick=.02);split_wall((x,cb0),(x,cb1),H,RL,dam,pl,[(.42,1.08,0,.72)],.05);split_wall((x,cb1),(W,cb1),H,RL,dam,pl,thick=.02)
@@ -123,8 +123,8 @@ def set_living(door_open=1.25):
     noshadow(lathe([(.17,.0),(.165,.02),(.13,.075),(.07,.115),(.03,.13)],shade_mat('green',1.4),lp+V((0,0,.36)),seg=32));light('POINT',lp+V((0,0,.40)),7,WHITE,.04,flick=.03);flame(lp+V((0,0,.36)),1,None,40)
     paper((W-.42,3.98,dz+.004),.21,.29,1.4);paper((W-.55,4.10,dz+.006),.21,.29,1.8);books((W-.09,3.90,dz),-PI/2,.26,.22)
     # chairs, table, glasses, coat
-    ph('ArmChair_01',(1.08,2.52,0),1.97,1.05,mul=(.13,.115,.115),sat=.5);ph('ArmChair_01',(1.12,3.78,0),1.13,1.05,mul=(.13,.115,.115),sat=.5);ph('side_table_tall_01',(.95,3.15,0),.4,.82);tt=V((.95,3.15,.625));tumbler(tt+V((.075,-.07,0)),.75);tumbler(tt+V((-.06,.085,0)),.0);decanter(tt+V((-.07,-.05,0)),.45)
-    box(tt+V((.02,.05,0)),tt+V((.15,.15,.03)),solid('redbook',(.10,.025,.02),.5),.004,rot=None)
+    ph('ArmChair_01',(1.08,2.52,0),1.97,1.05,mul=(.13,.115,.115),sat=.5);ph('ArmChair_01',(1.12,3.78,0),1.13,1.05,mul=(.13,.115,.115),sat=.5);ph('side_table_tall_01',(.95,3.15,0),.4,.82);tt=V((.95,3.15,.625));tumbler(tt+V((-.115,.045,0)),.85,.095,.038);tumbler(tt+V((-.015,.125,0)),.0,.095,.038);decanter(tt+V((.045,-.075,0)),.45)
+    box(tt+V((.05,.03,0)),tt+V((.18,.13,.03)),solid('redbook',(.10,.025,.02),.5),.004,rot=None)
     rug(2.55,2.75,2.75,1.85,PI/2);chandelier((2.35,2.6,H),15)
     coat((.03,2.05,1.75));picture((.02,2.65,1.75),(1,0,0),.34,.46,f'{AS}/night.jpg',None,'mahog',.035);ph('fancy_picture_frame_01',(.02,1.25,1.70),PI/2,1.0,rot=(0,0,PI/2));ph('hanging_picture_frame_03',(3.55,D-.03,1.55),0,.9,rot=(0,0,0))
     umbrella((.22,2.02,0));ph('vintage_grandfather_clock_01',(.24,.38,0),PI/2,1.);light('AREA',(2.35,D-.30,1.9),.55,MOON,1.1,(-PI/2,0,0),name='moon',sizey=1.7)

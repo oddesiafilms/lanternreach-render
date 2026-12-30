@@ -1,0 +1,55 @@
+"""Mouths that open: the lips are cut along their real line, a dark mouth with teeth sits behind, and the jaw follows the recorded voice"""
+from rig import *
+import bmesh
+MP=dict(rook=dict(z=.8655,y0=-.0115,y1=.0120,chin=.842,xl=.0590),tess=dict(z=.8843,y0=-.0130,y1=.0140,chin=.859,xl=.0750))
+ss=lambda x:max(0.,min(1.,x))**2*(3-2*max(0.,min(1.,x)))
+def mouth(r):
+    p=MP[r.key];me=r.mesh[0].data;zm=p['z'];yc=(p['y0']+p['y1'])/2;hw=(p['y1']-p['y0'])/2;bm=bmesh.new();bm.from_mesh(me);bm.verts.ensure_lookup_table();xl=max((v.co.x for v in bm.verts if abs(v.co.y-yc)<.006 and abs(v.co.z-zm)<.004),default=p['xl']);p['x']=xl
+    near=lambda c,ry,rz:abs(c.y-yc)<ry and abs(c.z-zm)<rz and c.x>xl-.035
+    for _ in range(2):
+        E=[e for e in bm.edges if near((e.verts[0].co+e.verts[1].co)/2,.022,.018) and e.calc_length()>.0022]
+        if E: bmesh.ops.subdivide_edges(bm,edges=E,cuts=1,use_grid_fill=True)
+    G=[f for f in bm.faces if near(f.calc_center_median(),hw*1.5,.012) and f.normal.x>-.2];g=set(G)|{e for f in G for e in f.edges}|{v for f in G for v in f.verts};bmesh.ops.bisect_plane(bm,geom=list(g),dist=1e-6,plane_co=(0,0,zm),plane_no=(0,0,1))
+    cut=[e for e in bm.edges if all(abs(v.co.z-zm)<2e-6 and v.co.x>xl-.022 for v in e.verts) and all(abs(v.co.y-yc)<hw*.97 for v in e.verts)]
+    r_=bmesh.ops.split_edges(bm,edges=cut);bm.verts.ensure_lookup_table()
+    low={v for f in bm.faces if f.calc_center_median().z<zm and near(f.calc_center_median(),.03,.02) for v in f.verts if abs(v.co.z-zm)<2e-6};up={v for f in bm.faces if f.calc_center_median().z>=zm and near(f.calc_center_median(),.03,.02) for v in f.verts if abs(v.co.z-zm)<2e-6}
+    both=low&up;LOW={v.index for v in low-both};n0=len(bm.verts);bm.verts.index_update();LOW={v.index for v in low-both}
+    # the inside: a dark hollow and a strip of teeth, moving with the head (lower teeth with the jaw)
+    dl=bm.verts.layers.deform.verify();hi=r.mesh[0].vertex_groups[B+'Head'].index;mi=len(me.materials);tag=[]
+    def add(V_,F_,m):
+        vs=[bm.verts.new(v) for v in V_]
+        for v in vs: v[dl][hi]=1.
+        for f in F_: q=bm.faces.new([vs[i] for i in f]);q.material_index=m;q.smooth=True
+        return vs
+    c=V((xl-.0125,yc,zm-.0045));A=[];N1,N2=10,14
+    for i in range(N1+1):
+        for j in range(N2): th=PI*i/N1;a=2*PI*j/N2;sy=math.sin(th)*math.sin(a);A.append(c+V((-.0085*sy*sy+(-abs(math.sin(th))*math.cos(a)*.011 if math.cos(a)>0 else -math.sin(th)*math.cos(a)*.0015),sy*hw*.93,math.cos(th)*.0125)))
+    cav=add(A,[(i*N2+j,i*N2+(j+1)%N2,(i+1)*N2+(j+1)%N2,(i+1)*N2+j) for i in range(N1) for j in range(N2)],mi)
+    def teeth(z0,z1,ins):
+        P=[];K=12
+        for i in range(K+1): u=-1+2*i/K;y=yc+u*hw*.72;x=xl-ins-.0075*u*u;P+= [V((x,y,z0)),V((x-.0004,y,z1))]
+        return add(P,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(K)],mi+1)
+    tu=teeth(zm+.0035,zm-.0006,.0058);tl=teeth(zm-.0062,zm-.0030,.0066);bm.verts.index_update();LT={v.index for v in tl};IN={v.index for v in cav}|{v.index for v in tu}|LT
+    bm.to_mesh(me);bm.free();me.materials.append(solid('mouthin',(.010,.0028,.0026),.6,0));me.materials.append(solid('teeth',(.30,.255,.20),.4,0));me.update()
+    ob=r.mesh[0];ob.shape_key_add(name='rest',from_mix=False);J=ob.shape_key_add(name='jaw',from_mix=False);W=ob.shape_key_add(name='round',from_mix=False);hz=V((xl-.062,0,zm+.022));ang=math.radians(11.5);co=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',co);co=co.reshape(-1,3);j=co.copy();o=co.copy();cb=p['chin']
+    for i in np.where((np.abs(co[:,1]-yc)<.05)&(co[:,2]<zm+.012)&(co[:,2]>cb-.012)&(co[:,0]>xl-.06))[0]:
+        x,y,z=co[i];u=(y-yc)/hw;prof=max(0,1-u*u)**.6;w=0.
+        if i in IN:
+            if i in LT: w=.92
+            elif z<zm-.004: w=.75*ss((zm-.004-z)/.006)
+        elif i in LOW or z<zm-1e-6: d=zm-z;w=lerp(prof,1.,ss(d/.017))*ss((x-(xl-.050))/.030)*ss((z-(cb-.011))/.008);w=w if abs(y-yc)<.030 else w*ss((.044-abs(y-yc))/.014)
+        elif z<zm+.007: j[i,2]+=.0010*prof*ss((zm+.007-z)/.007);
+        if w>0: d=V((x,y,z))-hz;d=Matrix.Rotation(ang*w,3,'Y')@d;j[i]=(hz+d)[:]
+        if abs(z-zm)<.012 and i not in IN and x>xl-.03: k=ss((.012-abs(z-zm))/.012)*ss((hw*1.9-abs(y-yc))/(hw*.9));o[i,1]=yc+(y-yc)*(1-.26*k);o[i,0]+=.0022*k
+    J.data.foreach_set('co',j.ravel());W.data.foreach_set('co',o.ravel());r.face=(J,W);return r
+LIPS=json.load(open(ROOT+'/lips.json')) if os.path.exists(ROOT+'/lips.json') else {}
+def speak(r,n,lines):
+    """lines: [(id,start)] spoken by this person in this shot"""
+    a=np.zeros(n+4);b=np.zeros(n+4)
+    for k,t in lines:
+        for i,(x,y) in enumerate(LIPS[k]):
+            f=int(round(t*FPS))+i+1
+            if 0<=f<len(a): a[f]=max(a[f],x);b[f]=max(b[f],y)
+    ky=r.mesh[0].data.shape_keys;act=bpy.data.actions.new('lips');sl=act.slots.new('KEY','lips');cb=act.layers.new('l').strips.new(type='KEYFRAME').channelbag(sl,ensure=True);ad=ky.animation_data_create();ad.action=act;ad.action_slot=sl
+    for nm,v in (('jaw',a),('round',b)):
+        ky.key_blocks[nm].slider_max=1.5;f=cb.fcurves.new(f'key_blocks["{nm}"].value');f.keyframe_points.add(len(v));co=np.empty(len(v)*2);co[0::2]=np.arange(len(v));co[1::2]=v;f.keyframe_points.foreach_set('co',co);f.keyframe_points.foreach_set('interpolation',[1]*len(v));f.update()

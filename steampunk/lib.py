@@ -356,6 +356,29 @@ def door(w,h,mat,style=6,t=.045,number=None,brass=True,glazed=False,both=True):
             box((.03,s*t/2,.03),(w-.03,s*(t/2+.002),.19),M('brass_old'),.001,e);box((w-.085,s*t/2,.90),(w-.035,s*(t/2+.004),1.12),M('brass_old'),.002,e);knob((w-.06,s*(t/2+.004),1.03),(0,s,0),'brass',e)
         for z in (.25,h/2,h-.25): box((-.006,-t/2-.004,z-.05),(.012,t/2+.004,z+.05),M('brass_old'),.002,e)
     return e
+def door24(w,h,t=.045):
+    """the front door of number 24, drawn from the reference: six panels, brass 24, peephole, dial, letter slot, locks, kick plate. hinge at x=0, number side at y=-t/2"""
+    e=link(bpy.data.objects.new('door24',None));wv=pbr('rosewood_veneer_02',(.30,.30,.25),1.,.80,.8,.04,1.,.9,0,dirt=.5);wd=pbr('rosewood_veneer_02',(.20,.19,.155),1.,.80,.8,.08,1.,.9,0,dirt=.45);br=M('brass_old');sw,mw=.125,.085;k=h/2.07
+    rows=[(.19*k,.70*k),(.885*k,1.595*k),(1.70*k,1.955*k)];rail=[(0,rows[0][0]),(rows[0][1],rows[1][0]),(rows[1][1],rows[2][0]),(rows[2][1],h)]
+    box((0,-t/2,0),(sw,t/2,h),wv,.004,e,uvrot=True);box((w-sw,-t/2,0),(w,t/2,h),wv,.004,e,uvrot=True)
+    for a,b in rail: box((sw-.001,-t/2+.0006,a),(w-sw+.001,t/2-.0006,b),wv,.002,e)
+    for a,b in rows:
+        box((w/2-mw/2,-t/2+.0003,a-.001),(w/2+mw/2,t/2-.0003,b+.001),wv,.002,e,uvrot=True)
+        for x0,x1 in ((sw,w/2-mw/2),(w/2+mw/2,w-sw)):
+            box((x0,-t*.16,a),(x1,t*.16,b),wd,0,e,uvrot=True)
+            for sg in (-1,1):
+                y1=sg*t*.5;y0=sg*t*.16
+                for q,r_ in ((.0,.013),(.013,.024)):                             # stepped moulding around each panel
+                    d=y0+(y1-y0)*(.86 if q==0 else .45);lo,hi=min(y0,d),max(y0,d)
+                    for A,B_ in (((x0+q,lo,a+q),(x0+r_,hi,b-q)),((x1-r_,lo,a+q),(x1-q,hi,b-q)),((x0+r_,lo,a+q),(x1-r_,hi,a+r_)),((x0+r_,lo,b-r_),(x1-r_,hi,b-q))): box(A,B_,wd,.0025,e,uvrot=True)
+                lo,hi=min(y0,y1*.80),max(y0,y1*.80);box((x0+.046,lo,a+.046),(x1-.046,hi,b-.046),wv,.013,e,uvrot=True)
+    f=-t/2;text('24',.125,M('brass'),(w/2,f-.004,1.648*k),(PI/2,0,0),e,.005)
+    lathe([(.030,0),(.030,.006),(.024,.012),(.018,.010),(.016,.006)],br,(w/2,f,1.435*k),(PI/2,0,0),28,e);lathe([(.016,.004),(.010,.009),(0,.010)],M('black'),(w/2,f,1.435*k),(PI/2,0,0),20,e);gauge((w/2,f-.022,1.12*k),(0,-1,0),.040,e,ang=215)
+    z=.79*k;box((w/2-.105,f-.004,z-.036),(w/2+.105,f+.001,z+.036),br,.002,e);box((w/2-.082,f-.0065,z-.018),(w/2+.082,f-.003,z+.018),solid('slot',(.10,.065,.025),.35,.8,.3,.1,8),.0015,e);[lathe([(.004,0),(.003,.0015),(0,.002)],M('brass'),(w/2+a*.095,f-.004,z+b*.026),(PI/2,0,0),8,e) for a in (-1,1) for b in (-1,1)]
+    for z in (1.24*k,1.10*k): lathe([(.021,0),(.021,.007),(.013,.011),(.012,.018),(0,.019)],br,(w-.055,f,z),(PI/2,0,0),24,e);box((w-.0565,f-.0205,z-.008),(w-.0535,f-.018,z+.004),M('black'),0,e)
+    for s in (-1,1): box((w-.078,s*t/2 if s>0 else f-.004,.86*k),(w-.032,s*t/2+.004 if s>0 else f,1.05*k),br,.0018,e);knob((w-.055,s*(t/2+.004),.965*k),(0,s,0),'brass_old',e,.029);box((.045,s*t/2 if s>0 else f-.0022,.025),(w-.045,s*t/2+.0022 if s>0 else f,.165*k),br,.001,e);[lathe([(.005,0),(.004,.002),(0,.0026)],M('brass'),(.06+i*(w-.12)/4,s*(t/2+.002),zz),(-s*PI/2 if s>0 else PI/2,0,0),8,e) for i in range(5) for zz in (.04,.15*k)]
+    for z in (.27,h/2+.02,h-.25): box((-.010,-t/2-.005,z-.055),(.026,-t/2+.002,z+.055),M('brass'),.0015,e);lathe([(.0065,-.058),(.0065,.058),(0,.062)],M('brass'),(-.004,-t/2-.008,z),(0,0,0),12,e)
+    return e
 def text(s,size,mat,loc,rot,parent=None,ext=.004,font=None):
     c=bpy.data.curves.new('txt','FONT');c.body=s;c.size=size;c.extrude=ext;c.bevel_depth=ext*.3;c.align_x='CENTER';c.align_y='CENTER';c.materials.append(mat)
     f='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'

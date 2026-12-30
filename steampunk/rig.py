@@ -190,7 +190,7 @@ def carry(rig,e,bone,W):
 def frame(o,x,z):
     """matrix with local +y along x-direction argument (barrel, blade) and +z towards z"""
     y=V(x).normalized();z=V(z);z=(z-y*z.dot(y)).normalized();return Matrix.Translation(V(o))@Matrix((y.cross(z),y,z)).transposed().to_4x4()
-def pistol(length=.375):
+def pistol(length=.319):
     """the user's own pistol. empty at the grip, barrel along +y, sights towards +z"""
     g=glb(f'{AS}/chars/gun.glb','gunsrc');ms=[o for o in g.children_recursive if o.type=='MESH'];P=[o.matrix_world@V(c) for o in ms for c in o.bound_box];lo=V([min(p[i] for p in P) for i in range(3)]);hi=V([max(p[i] for p in P) for i in range(3)]);c=(lo+hi)/2;k=length/(hi.y-lo.y);grip=c+V((0,-17.6,-5.4))*((hi.y-lo.y)/55.555)
     e=link(bpy.data.objects.new('pistol',None));e.rotation_mode='QUATERNION';W=Matrix.Scale(k,4)@Matrix.Translation(-grip)
@@ -216,7 +216,7 @@ def grip(side,target,fdir,adir,r,a=-9,b=99,i=.5,o=.5,kind='rod',along=0.,palm=.0
     def f(rg,M,t):
         w=win(t,a,b,i,o)
         if w<=0: return
-        H=rg.H;RI=rg.wrot.transposed();tg=fz(target,t)/H if loc else rg.to_model(fz(target,t));F=(fz(fdir,t) if loc else RI@fz(fdir,t)).normalized();A=fz(adir,t) if loc else RI@fz(adir,t);A=(A-F*A.dot(F)).normalized();N=A.cross(F) if side=='Right' else F.cross(A)
+        H=rg.H;RI=rg.wrot.transposed();cd=(M[B+'Spine2'].translation-rg.rest[B+'Spine2'].translation) if loc else None;tg=fz(target,t)/H+V((cd.x,cd.y,cd.z))*.9 if loc else rg.to_model(fz(target,t));F=(fz(fdir,t) if loc else RI@fz(fdir,t)).normalized();A=fz(adir,t) if loc else RI@fz(adir,t);A=(A-F*A.dot(F)).normalized();N=A.cross(F) if side=='Right' else F.cross(A)
         for fg in FN+('Thumb',):                                                       # straighten the walk's half-closed fingers first
             for k in (1,2,3,4):
                 n=f'{B}{side}Hand{fg}{k}'

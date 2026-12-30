@@ -1,207 +1,212 @@
 {
+"R01": {
+"text": "I've never had much luck with decent people.",
+"dur": 2.16,
+"who": "rook"
+},
+"R02": {
+"text": "No. But Thorne wrote this address in his diary an hour before he was murdered, and he smudged the ink. He shut the book in a hurry. He was frightened.",
+"dur": 9.03,
+"who": "rook"
+},
 "R03": {
-"text": "It was in Benjamin Thorne's diary. The last thing he wrote before someone killed him.",
-"dur": 4.9,
+"text": "That we are to visit the Professor... at three in the morning.",
+"dur": 3.45,
 "who": "rook"
 },
-"R04": {
-"text": "He'll see us. A man awake at three in the morning wants someone to talk to.",
-"dur": 4.35,
+"R05": {
+"text": "Number twenty-four. A week of letters, and nobody has touched them.",
+"dur": 3.88,
 "who": "rook"
 },
-"R07a": {
-"text": "Twenty-four. A week of post, uncollected.",
-"dur": 3.1,
-"who": "rook"
-},
-"R07b": {
-"text": "The light's on upstairs. He's home. He's just stopped going out.",
-"dur": 3.97,
-"who": "rook"
-},
-"R10": {
-"text": "What he told Thorne. Whatever it was, someone killed for it.",
-"dur": 4.12,
-"who": "rook"
-},
-"R14": {
-"text": "No footsteps. No breath. Not even the courtesy of a lie.",
-"dur": 4.48,
-"who": "rook"
-},
-"R15a": {
-"text": "Unlocked.",
-"dur": 0.75,
-"who": "rook"
-},
-"R15b": {
-"text": "No. A man too frightened to fetch his post does not forget to lock his door.",
-"dur": 4.64,
-"who": "rook"
-},
-"R18": {
-"text": "Two chairs, drawn close. One glass untouched. His guest didn't come to drink.",
-"dur": 5.57,
-"who": "rook"
-},
-"R20": {
-"text": "I sincerely hope to be embarrassed by it.",
-"dur": 2.44,
-"who": "rook"
-},
-"R27a": {
-"text": "Bed made. Coat on its hook. Hat beside it.",
-"dur": 3.56,
-"who": "rook"
-},
-"R27b": {
-"text": "Nor, perhaps, did his guest.",
-"dur": 2.1,
-"who": "rook"
-},
-"R35a": {
-"text": "Still warm. Less than an hour.",
-"dur": 2.37,
-"who": "rook"
-},
-"R35b": {
-"text": "I rather think we were meant to.",
-"dur": 1.7,
-"who": "rook"
-},
-"R38": {
-"text": "Every thread runs to one man.",
-"dur": 2.9,
-"who": "rook"
-},
-"R40": {
-"text": "So that's why he stopped going out. He was working on our case.",
-"dur": 3.68,
-"who": "rook"
-},
-"R41": {
-"text": "Horace Sterling. Engineer.",
-"dur": 2.08,
-"who": "rook"
-},
-"R44b": {
-"text": "How refreshing.",
-"dur": 1.12,
-"who": "rook"
-},
-"T03": {
-"text": "You're certain this is the address?",
-"dur": 1.94,
-"who": "tess"
-},
-"T07": {
-"text": "Perhaps he's away.",
-"dur": 1.05,
-"who": "tess"
-},
-"T10": {
-"text": "What do we even ask him?",
-"dur": 1.6,
-"who": "tess"
-},
-"T13": {
-"text": "Professor? We only want to talk.",
-"dur": 2.44,
-"who": "tess"
-},
-"T15": {
-"text": "That's not a good sign.",
-"dur": 1.39,
-"who": "tess"
-},
-"T17": {
-"text": "The fire's still burning.",
-"dur": 1.48,
-"who": "tess"
-},
-"T20": {
-"text": "Is that necessary?",
-"dur": 1.27,
-"who": "tess"
-},
-"T22": {
-"text": "Kettle's boiled dry.",
-"dur": 1.27,
-"who": "tess"
-},
-"T23": {
-"text": "Empty.",
-"dur": 0.66,
-"who": "tess"
-},
-"T27": {
-"text": "So he never left.",
-"dur": 1.43,
-"who": "tess"
-},
-"T28": {
-"text": "There. Under the door.",
-"dur": 1.32,
-"who": "tess"
-},
-"T33": {
-"text": "Rook.",
-"dur": 0.69,
-"who": "tess"
-},
-"T35": {
-"text": "We just missed it.",
-"dur": 1.25,
-"who": "tess"
-},
-"T37": {
-"text": "Rook, look at this.",
-"dur": 1.33,
-"who": "tess"
-},
-"T43": {
-"text": "And Thorne. Rook. All three of them are engineers.",
-"dur": 4.46,
-"who": "tess"
-},
-"T04a": {
-"text": "It's nearly three in the morning, Rook.",
-"dur": 2.01,
-"who": "tess"
-},
-"T04b": {
-"text": "And if he won't see us?",
-"dur": 1.4,
-"who": "tess"
-},
-"T44": {
-"text": "Then everyone on this board is in danger.",
-"dur": 2.2,
-"who": "tess"
-},
-"T45": {
-"text": "Who is he?",
-"dur": 0.98,
-"who": "tess"
-},
-"R04a": {
-"text": "Yes. And his lamp is lit.",
+"R06": {
+"text": "With the light on? No. He's upstairs.",
 "dur": 2.45,
 "who": "rook"
 },
-"R42": {
-"text": "Arthur Penn. Engineer.",
-"dur": 1.83,
+"R07": {
+"text": "What Thorne told him. Somebody killed Thorne for it.",
+"dur": 3.18,
 "who": "rook"
 },
-"R43": {
-"text": "Sterling invents a valve. Penn finds one sabotaged. Thorne is murdered, and the drawings vanish.",
-"dur": 6.65,
+"R08": {
+"text": "Then he's either dead, or colossally idiotic. Not sure which is worse.",
+"dur": 4.55,
 "who": "rook"
 },
-"R45": {
-"text": "Five hundred pounds' worth of trouble. Beyond that, I haven't the faintest idea.",
-"dur": 4.48,
+"R09": {
+"text": "It's open.",
+"dur": 0.7,
+"who": "rook"
+},
+"R10": {
+"text": "He would. Somebody else left it open.",
+"dur": 2.35,
+"who": "rook"
+},
+"R12": {
+"text": "A friend would have finished his drink.",
+"dur": 1.73,
+"who": "rook"
+},
+"R13": {
+"text": "I hope not. I'd hate to be rude to our host.",
+"dur": 2.75,
+"who": "rook"
+},
+"R14": {
+"text": "Then somebody interrupted him. You look in there. I'll take the bedroom.",
+"dur": 4.14,
+"who": "rook"
+},
+"R15": {
+"text": "His coat is on the hook, and his hat.",
+"dur": 2.34,
+"who": "rook"
+},
+"R17": {
+"text": "That's the Professor. He's still warm. This was less than an hour ago.",
+"dur": 4.16,
+"who": "rook"
+},
+"R18": {
+"text": "They left every lamp burning. They wanted this room to be found.",
+"dur": 3.75,
+"who": "rook"
+},
+"R19": {
+"text": "He was working on our case.",
+"dur": 1.57,
+"who": "rook"
+},
+"R20": {
+"text": "Sterling invents a valve. Penn finds one that's been sabotaged. Then Thorne is killed and the drawings are stolen. It was never about the men. It's about the valve.",
+"dur": 9.22,
+"who": "rook"
+},
+"R21": {
+"text": "I have no idea. I've never seen him before.",
+"dur": 2.53,
+"who": "rook"
+},
+"R22": {
+"text": "Unfortunately.",
+"dur": 1.32,
+"who": "rook"
+},
+"T01": {
+"text": "It's three in the morning, Rook. Decent people are asleep.",
+"dur": 3.61,
+"who": "tess"
+},
+"T02": {
+"text": "Do you think this Professor killed Benjamin Thorne?",
+"dur": 2.66,
+"who": "tess"
+},
+"T03": {
+"text": "So that suggests... what?",
+"dur": 2.95,
+"who": "tess"
+},
+"T04": {
+"text": "So I'm to leave YOU to do all the discovering?",
+"dur": 3.25,
+"who": "tess"
+},
+"T05": {
+"text": "Maybe he's gone away.",
+"dur": 1.32,
+"who": "tess"
+},
+"T06": {
+"text": "So what do we ask him?",
+"dur": 1.47,
+"who": "tess"
+},
+"T07": {
+"text": "And if he won't open the door?",
+"dur": 1.67,
+"who": "tess"
+},
+"T08": {
+"text": "Professor? We only want to talk.",
+"dur": 2.33,
+"who": "tess"
+},
+"T09": {
+"text": "He's not answering.",
+"dur": 1.2,
+"who": "tess"
+},
+"T10": {
+"text": "A frightened man would lock his door.",
+"dur": 2.04,
+"who": "tess"
+},
+"T12": {
+"text": "So he had a friend over.",
+"dur": 1.7,
+"who": "tess"
+},
+"T13": {
+"text": "Do you need that?",
+"dur": 1.03,
+"who": "tess"
+},
+"T14": {
+"text": "The kettle's boiled dry. He put it on and never came back.",
+"dur": 3.73,
+"who": "tess"
+},
+"T15": {
+"text": "Nothing in here.",
+"dur": 1.22,
+"who": "tess"
+},
+"T17": {
+"text": "Rook. There's a light under that door.",
+"dur": 2.1,
+"who": "tess"
+},
+"T18": {
+"text": "By God. Is that... Rook, is that him?",
+"dur": 3.87,
+"who": "tess"
+},
+"T19": {
+"text": "Then we only just missed them.",
+"dur": 2.02,
+"who": "tess"
+},
+"T20": {
+"text": "Rook. Come and look at this wall.",
+"dur": 1.99,
+"who": "tess"
+},
+"T21": {
+"text": "Horace Sterling, engineer. Arthur Penn, engineer. And there's Thorne. All three of them are engineers.",
+"dur": 7.32,
+"who": "tess"
+},
+"T22": {
+"text": "And who's he?",
+"dur": 1.22,
+"who": "tess"
+},
+"T23": {
+"text": "You? You know everybody.",
+"dur": 2.24,
+"who": "tess"
+},
+"T04a": {
+"text": "You're so insufferable.",
+"dur": 1.84,
+"who": "tess"
+},
+"R03b": {
+"text": "I didn't ask you to come.",
+"dur": 1.33,
 "who": "rook"
 }
 }

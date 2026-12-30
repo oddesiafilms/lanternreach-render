@@ -179,7 +179,8 @@ def set_hallway(ajar=0):
     trim((0,D),(0,2.3),0,'basebig',okh);trim((W,0),(W,D),H,'crown',plaster('grey'));trim((0,D),(0,2.3),H,'crown',plaster('grey'))
     D_={}
     for i,y in enumerate(dy):
-        casing((W,y,0),PI/2,dw,2.1,ok);d=door(dw-.05,2.07,ok);d.location=(W+.13,y+dw-.025,.012);d.rotation_euler=(0,0,-PI/2);num=24+i*(1);text(str(num),.105,M('brass'),(dw/2-.025,-.0245,1.66),(PI/2,0,0),d,.004);box((dw/2-.125,-.031,.90),(dw/2+.075,-.0225,.975),M('brass_old'),.003,d);box((dw/2-.105,-.0325,.925),(dw/2+.055,-.031,.95),M('black'),0,d);lathe([(.018,0),(.018,.006),(.008,.008)],M('brass'),(dw/2-.025,-.023,1.48),(PI/2,0,0),16,d);D_[num]=d
+        casing((W,y,0),PI/2,dw,2.1,ok if i else pbr('rosewood_veneer_02',(.20,.19,.155),1.,.80,.8,.08,1.,.9,0,dirt=.45));num=24+i*(1);d=door(dw-.05,2.07,ok) if i else door24(dw-.05,2.07);d.location=(W+.13,y+dw-.025,.012);d.rotation_euler=(0,0,-PI/2);D_[num]=d
+        if i: text(str(num),.105,M('brass'),(dw/2-.025,-.0245,1.66),(PI/2,0,0),d,.004);box((dw/2-.125,-.031,.90),(dw/2+.075,-.0225,.975),M('brass_old'),.003,d);box((dw/2-.105,-.0325,.925),(dw/2+.055,-.031,.95),M('black'),0,d);lathe([(.018,0),(.018,.006),(.008,.008)],M('brass'),(dw/2-.025,-.023,1.48),(PI/2,0,0),16,d)
     for x0,x1,yy in ((-.05,W+.05,3.55),(-.05,W+.05,5.75),(-.05,W+.05,7.9)):   # plaster arches across the corridor
         N_=20;bm=bmesh.new();fr=[]
         for y in (yy-.16,yy+.16):
