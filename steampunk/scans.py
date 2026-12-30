@@ -23,6 +23,8 @@ def street():
     for x,y,z,a in ((3.62,25.6,7.6,-PI/2),(-4.02,23.4,7.6,PI/2),(3.62,38.0,7.6,-PI/2)): ph('modular_fire_escape',(x,y,z),a,1,hide=('ladder',),mul=(.5,.48,.46))
     for y in (6.72,9.28): box((4.12,y-.20,.15),(4.52,y+.20,.62),M('stone'),.02);put('lion_head',4.32,y,-PI/2,1.15,z=.62,mul=(.75,.65,.5))
     for y in (6.2,9.75): put('planter_pot_clay',4.42,y,R.random()*6,1.3,z=w,mul=(.6,.55,.5))
+    put('wooden_barrels_01',-3.45,47.6,2.1,1,z=w,mul=(.6,.52,.46));put('wine_barrel_01',-2.1,49.2,.5,1,z=0,mul=(.6,.5,.45));put('wine_barrel_01',-1.35,49.3,1.9,1,z=0,mul=(.55,.46,.42));put('wooden_crate_02',-3.45,43.6,.2,1,z=w,mul=(.6,.5,.42));put('wooden_crate_01',2.2,49.2,.3,1.1,z=0,mul=(.6,.5,.42));put('old_military_crate',3.1,45.2,PI/2,1.,z=w,mul=(.42,.36,.30));put('metal_jug',1.35,49.4,1.,1.9,z=0,mul=(.55,.53,.50));put('hand_truck',.35,49.5,.2,1,z=0,mul=(.45,.40,.38))
+    sys.modules['sets3'].lantern((-.05,49.62,4.6),60)
     for a,b,y in ((-4.1,-4.7,30),(4.7,4.3,17),(4.3,3.4,31)): wall((a,y),(b,y),14.7,sys.modules['sets'].brick('out'))      # return walls where the house fronts step in
 def lobby():
     put('gallinera_chair',1.25,.46,PI,1.,mul=(.6,.52,.46));ph('side_table_tall_01',(4.56,.52,0),.3,.95);put('antique_ceramic_vase_01',4.56,.52,.4,.72,top=1.2,mul=(.75,.72,.66));put('wooden_bucket_02',.45,.62,.2,.8,mul=(.6,.52,.45))

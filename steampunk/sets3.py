@@ -173,7 +173,8 @@ def set_stairs():
 def set_hallway(ajar=0):
     """corridor along +y. door 24 is in the right wall"""
     W,D,H=2.15,10.5,3.0;b=brick('in');ok,okh=M('oak'),M('oakh');dd=plaster('dado');pg=plaster('grey');dy=[1.15,4.15,6.35,8.3];dw=.95;RL=1.02
-    op=[(y,y+dw,0,2.1) for y in dy];a=[(o[0],o[1],0,RL) for o in op];hi=[(o[0],o[1],0,o[3]-RL) for o in op];wall((W,0),(W,D),RL,dd,a);wall((W,0),(W,D),H-RL,b,hi,z=RL);wall((0,D),(0,2.3),H,pg);wall((W,D),(0,D),H,pg);wall((0,-1),(W,-1),H,pg)
+    op=[(y,y+dw,0,2.1) for y in dy];a=[(o[0],o[1],0,RL) for o in op];hi=[(o[0],o[1],0,o[3]-RL) for o in op];lw=wall((W,0),(W,D),RL,dd,a);wall((W,0),(W,D),H-RL,b,hi,z=RL);bm=bmesh.new();bm.from_mesh(lw.data);bmesh.ops.delete(bm,geom=[f for f in bm.faces if all(abs(v.co.z-RL)<1e-4 for v in f.verts)],context='FACES');bm.to_mesh(lw.data);bm.free()   # no ledge across the open doorways
+    wall((0,D),(0,2.3),H,pg);wall((W,D),(0,D),H,pg);wall((0,-1),(W,-1),H,pg)
     rp=pbr('rectangular_parquet',(.40,.27,.19),.95,.85,1.,.14,2.2,1.0,0,dirt=.5);slab(0,-1,W,D,0,rp);slab(-4.6,-1,W,D,H,plaster('ceil'),False)
     for y0,y1 in zip([0]+[y+dw+.13 for y in dy],[y-.13 for y in dy]+[D]): trim((W,y0),(W,y1),RL,'chair',okh);trim((W,y0),(W,y1),0,'basebig',okh)
     trim((0,D),(0,2.3),0,'basebig',okh);trim((W,0),(W,D),H,'crown',plaster('grey'));trim((0,D),(0,2.3),H,'crown',plaster('grey'))
@@ -468,7 +469,7 @@ def steam(c,s=1,h=2.2,dens=.5,n=3,tint_=(.72,.66,.58)):
     S1.ANIM.append(lambda q,m=mp:setattr(m.inputs['Location'],'default_value',(q*.05,-q*.26,q*.05)));O=[]
     for i in range(n): o=noshadow(plane(s*(1+.25*i),h*(.8+.15*i),t.m,V(c)+V((R.uniform(-.1,.1)*s,(i-1)*.18,h*(.4+.075*i))),(PI/2,0,R.uniform(-.25,.25))));O.append(o)
     return O
-def setts(x0,x1,y0,y1,w=.205,h=.125):
+def setts(x0,x1,y0,y1,w=.205,h=.125,pools=((.15,-1.7,.62,.30),(1.9,1.2,.42,.25),(-1.75,1.9,.55,.26),(1.25,5.6,.6,.35),(-1.1,8.5,.8,.4),(-2.3,-3.4,.4,.5))):
     """granite setts as real stones, wet, each with its own height, tilt and tone"""
     bm=bmesh.new();uv=bm.loops.layers.uv.verify();cl=bm.loops.layers.color.new('tone');rows=int((y1-y0)/h)
     for j in range(rows):
@@ -488,15 +489,18 @@ def setts(x0,x1,y0,y1,w=.205,h=.125):
     fine=t.noise(55,5,.6);big=t.noise(.5,4,.55);med=t.noise(2.6,4);wet=t.math('MULTIPLY',t.ramp(big,.30,.62,.35,1.),t.ramp(med,.2,.6,.6,1.));c=t.mix(t.math('MULTIPLY',wet,.65),c,t.mix(1.,c,(.42,.42,.45),'MULTIPLY'));r=t.math('SUBTRACT',t.math('ADD',.52,t.math('MULTIPLY',fine,.18)),t.math('MULTIPLY',wet,.36),clamp=True)
     t.bsdf(Base_Color=c,Roughness=r,Normal=t.bump(fine,.42,.004));done(bm,t.m,'setts',uv=False)
     pd=T('puddle');pd.bsdf(Base_Color=(.006,.006,.007),Roughness=.02,IOR=1.33,Normal=pd.bump(pd.noise(3,2),.02,.002))
-    for x,y,a,b in ((.15,-1.7,.62,.30),(1.9,1.2,.42,.25),(-1.75,1.9,.55,.26),(1.25,5.6,.6,.35),(-1.1,8.5,.8,.4),(-2.3,-3.4,.4,.5)):   # water standing in the low spots
+    for x,y,a,b in pools:   # water standing in the low spots
         q=bmesh.new();n=40;ph1,ph2=R.random()*6,R.random()*6;q.faces.new([q.verts.new((x+a*math.cos(2*PI*i/n)*(1+.22*math.sin(3*2*PI*i/n+ph1)+.12*math.sin(5*2*PI*i/n+ph2)),y+b*math.sin(2*PI*i/n)*(1+.18*math.sin(2*2*PI*i/n+ph2)+.12*math.sin(7*2*PI*i/n+ph1)),.0015)) for i in range(n)]);done(q,pd.m,'puddle',uv=False)
 def set_street():
     """street along +y, 9.4 m wide between fronts, bending right in the distance"""
     xl,xr=-4.7,4.7;co=pbr('square_cobblestone',(.42,.38,.34),.62,.45,.72,-.10,1.7,.95,0,wet=1.,dirt=.5);pv=pbr('stone_pavers',(.52,.47,.42),.62,.5,.8,-.05,1.4,1.,0,wet=.9,dirt=.5)
-    slab(-3.0,-12,3.0,70,-.035,solid('joint',(.018,.016,.014),.55,0,.3,.3,30));setts(-2.86,2.86,-11,34);slab(-3.0,34,3.0,70,-.006,co)
+    slab(-3.0,-12,3.0,70,-.035,solid('joint',(.018,.016,.014),.55,0,.3,.3,30));setts(-2.86,2.86,-11,34);slab(-3.0,50,3.0,70,-.006,co)
     for a,b in ((xl-.4,-2.85),(2.85,xr+.4)): slab(a,-12,b,70,.15,pv);k=a if a>0 else b;[box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48)]
     st=solid('railtop',(.30,.25,.20),.30,1,.35,.05,9,(.05,.035,.025));rs=solid('railside',(.10,.07,.05),.62,.6,.4,.1,14,(.03,.02,.015))
     for x in (-.72,.72): box((x-.034,-12,-.01),(x+.034,60,.006),rs,.003);box((x-.017,-12,.0),(x+.017,60,.0085),st,.003);box((x-.075,-12,.001),(x-.045,60,.006),M('iron'),0);box((x+.045,-12,.001),(x+.075,60,.006),M('iron'),0)
+    st_=R.getstate();R.seed(77);setts(-2.86,2.86,34,50,pools=((-1.55,36.2,.50,.24),(1.95,33.2,.42,.22),(.35,39.5,.55,.26)))                       # the far end, where the film begins
+    for k in (-2.85,2.85): [box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48,72)]
+    R.setstate(st_)
     facade(xl,-9,3.2,1,4,3,(-1.4,2.0,.30),{(1,1)},5,balcony=(-.6,4.35));facade(xl-2.2,5.2,16,1,4,5,None,{(2,3)},4);facade(xl,16,30,1,4,8,(19,23,.5),{(1,2),(3,4)},6);facade(xl+.6,30,46,1,3,9,None,{(1,1)},6)
     wall((xl-2.4,3.2),(xl,3.2),14.7,brick('out'));wall((xl,16),(xl-2.4,16),14.7,brick('out'));slab(xl-2.6,3.2,xl,16,.15,pv)
     facade(xr,-9,4.0,-1,4,13,(-.4,3.2,.26),{(1,3)},5);facade(xr,4.0,17,-1,5,14,None,{(3,1),(1,3)},5,front=8.0);facade(xr-.4,17,31,-1,4,15,(18,21.5,.6),{(1,3)},6);facade(xr-1.3,31,46,-1,4,16,None,{(2,2)},6)
