@@ -23,7 +23,9 @@ for n,a,b,st in J['parts']:
     for f in fr:
         t1=time.time();p=f'{T}/{n}_{f:04d}.exr';render(s,f,p);P.append(p);say('FRAME',n,f,round(time.time()-t1,1))
     fade=lambda f:1. if not SH[n].get('fade') else 1-ease((f/FPS-(SH[n]['dur']-SH[n]['fade']))/SH[n]['fade'])
-    if mode=='sheet':
+    if mode=='anim':
+        for f,p in zip(fr,P): cv2.imwrite(f'{O}/{n}_{f:04d}.jpg',grade.grade_exr(p,SH[n]['set'],OFF[n]+f,fade(f),look=SH[n].get('look')),[1,90]);os.remove(p)
+    elif mode=='sheet':
         os.makedirs(O+'/exr',exist_ok=True)
         for f,p in zip(fr,P): cv2.imwrite(f'{O}/{n}_{f:04d}.jpg',grade.grade_exr(p,SH[n]['set'],OFF[n]+f,1.,look=SH[n].get('look')),[1,93]);os.replace(p,O+'/exr/'+os.path.basename(p))
     else:

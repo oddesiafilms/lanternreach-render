@@ -29,7 +29,7 @@ def lens(a,z,st):
 def tone(a,P):
     """film curve and colour for one place"""
     v1,I=agx(a*np.array([P['r'],1.,P['b']],np.float32)*P['e']);v0,_=agx(a*P['e']);v1=np.clip(v1@I.T,0,1);v0=np.clip(v0@I.T,0,1);W=np.array([.2126,.7152,.0722],np.float32)
-    l=(v0@W)[...,None];k=np.clip((l-.22)/.42,0,1);k=k*k*(3-2*k);v=(v1*(1-k)+v0*k)*(1-k+k*np.array([1.03,.985,.73],np.float32));v=np.clip(v,0,1);l=(v@W)[...,None]   # lamplight stays golden, the brown walls stay brown
+    l=(v0@W)[...,None];k=np.clip((l-.22)/.42,0,1);k=k*k*(3-2*k);v=(v1*(1-k)+v0*k)*(1-k+k*np.array([1.055,.962,.74],np.float32));v=np.clip(v,0,1);l=(v@W)[...,None]   # lamplight stays golden, the brown walls stay brown
     c=np.clip(l+(v-l)*P['sat'],0,1)**P['gam'];c=c+(c*c*(3-2*c)-c)*P['con'];c=c-P['hi']*c**3*(1-c**8)
     sh=(1-np.clip(l*3.0,0,1));c=c+sh*np.array([-.004,.002,.010],np.float32)+.006*(1-c)*np.array([.8,.95,1.1],np.float32);return c,l
 def grade(a,z,st,frame=1,fade=1.,grain=1.,look=None):

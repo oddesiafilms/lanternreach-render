@@ -5,8 +5,8 @@
 "who": "rook"
 },
 "R04": {
-"text": "Then we learn what he's afraid of. It's usually quicker.",
-"dur": 3.12,
+"text": "He'll see us. A man awake at three in the morning wants someone to talk to.",
+"dur": 4.35,
 "who": "rook"
 },
 "R07a": {
@@ -15,8 +15,8 @@
 "who": "rook"
 },
 "R07b": {
-"text": "No, he's at home. He's just stopped going out.",
-"dur": 2.61,
+"text": "The light's on upstairs. He's home. He's just stopped going out.",
+"dur": 3.97,
 "who": "rook"
 },
 "R10": {
@@ -106,7 +106,7 @@
 },
 "T13": {
 "text": "Professor? We only want to talk.",
-"dur": 1.84,
+"dur": 2.44,
 "who": "tess"
 },
 "T15": {
@@ -195,8 +195,8 @@
 "who": "rook"
 },
 "R43": {
-"text": "Sterling invents a valve. Penn finds one filed through. Thorne is murdered, and the drawings vanish.",
-"dur": 6.06,
+"text": "Sterling invents a valve. Penn finds one sabotaged. Thorne is murdered, and the drawings vanish.",
+"dur": 6.65,
 "who": "rook"
 },
 "R45": {

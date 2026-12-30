@@ -99,7 +99,7 @@ def set_living(door_open=1.25):
     cb0,cb1=2.0,3.5;x=W-.34;split_wall((W,cb0),(x,cb0),H,RL,dam,pl,thick=.02);split_wall((x,cb0),(x,cb1),H,RL,dam,pl,[(.42,1.08,0,.72)],.05);split_wall((x,cb1),(W,cb1),H,RL,dam,pl,thick=.02)
     trim((x,cb0),(x,cb1),RL,'pic',okh,ext=.03);trim((x,cb0),(x,cb1),H,'crown',okh,ext=.1);trim((W,cb0),(x,cb0),H,'crown',okh);trim((x,cb1),(W,cb1),H,'crown',okh)
     e,fw=fireplace(x,(cb0+cb1)/2,PI/2)
-    top=lambda a,b=.13:fw@V((a,b,1.165));ph('mantel_clock_01',top(.02),-PI/2,1.15);ph('brass_vase_03',top(.45),0,1.0);ph('brass_vase_04',top(-.62),1.,1.);candlestick(top(-.42,.12),.24);candlestick(top(-.52,.17),.19);ph('standing_picture_frame_01',top(.27,.12),2.85,.62)
+    top=lambda a,b=.13:fw@V((a,b,1.165));ph('mantel_clock_01',top(.02),-PI/2,1.15);ph('brass_vase_03',top(.45),0,1.0);ph('brass_vase_04',top(-.62),1.,1.);candlestick(top(-.42,.12),.24);candlestick(top(-.52,.17),.19);ph('pocket_watch',top(.30,.15),2.0,1,rot=(PI/2-.25,0,PI/2+.6))
     ph('pocket_watch',top(-.24,.18),0,1,rot=(PI/2-.25,0,PI/2))
     mir=T('mirror');mir.bsdf(Base_Color=(.62,.60,.55),Metallic=1,Roughness=.05);picture((x-.03,(cb0+cb1)/2,1.95),(-1,0,0),.62,.62,None,None,'brass_old',.075,mir.m,0,.42)
     ph('vintage_oil_lamp',(W-.32,4.35,.79),0,.62)
@@ -148,7 +148,7 @@ def coat(c,yaw=0,col=(.045,.036,.024),hat=False,h=1.05):
         for i in range(N): bm.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
     done(bm,m,'coat',smooth=True,parent=e)
     for s in (-1,1): tube([(.10,s*.17,-.13),(.13,s*.245,-.35),(.15,s*.235,-.62),(.165,s*.225,-.80)],.052,m,.2,e,6)
-    if hat: lathe([(.17,-.01),(.165,.0),(.095,.012),(.095,.02),(.088,.09),(.07,.115),(.02,.105)],cloth_mat('felt',(.05,.038,.025),.9,0),(.13,.2,.08),(0,PI/2-.35,0),36,e)
+    if hat: lathe([(.17,-.01),(.165,.0),(.095,.012),(.095,.02),(.088,.09),(.07,.115),(.02,.105)],cloth_mat('felt',(.014,.011,.008),.9,0),(.13,.2,.08),(0,PI/2-.35,0),36,e)
     return e
 def umbrella(c):
     c=V(c);b=M('brass_old')

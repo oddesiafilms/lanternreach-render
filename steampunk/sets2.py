@@ -122,7 +122,7 @@ def blood(c,seed=3):
     for a,b in zip(R_,R_[1:]):
         for i in range(N): bm.faces.new((a[i],a[(i+1)%N],b[(i+1)%N],b[i]))
     for i in range(N): bm.faces.new((R_[-1][i],R_[-1][(i+1)%N],ce))
-    t=T('blood');n=t.noise(6,4);t.bsdf(Base_Color=t.mix(t.ramp(n,.3,.7),(.030,.0016,.0012),(.055,.0035,.002)),Roughness=t.math('MULTIPLY_ADD',n,.07,.035),Coat_Weight=.5,IOR=1.40);return done(bm,t.m,'blood',c,smooth=True,uv=False)
+    t=T('blood');n=t.noise(6,4);t.bsdf(Base_Color=t.mix(t.ramp(n,.3,.7),(.040,.0016,.0012),(.075,.0035,.002)),Roughness=t.math('MULTIPLY_ADD',n,.07,.035),Coat_Weight=.5,IOR=1.40);return done(bm,t.m,'blood',c,smooth=True,uv=False)
 def set_workshop():
     W,D,H=6.0,5.4,3.0;b=brick('dark');dx0,dx1=.95,1.85   # door in the front wall
     wall((0,0),(W,0),H,b,[(dx0,dx1,0,2.08)]);wall((W,0),(W,D),H,b);wall((W,D),(0,D),H,b);wall((0,D),(0,0),H,b)

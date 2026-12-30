@@ -125,7 +125,7 @@ def set_lobby(open_=0):
     casing((dx0,0,0),0,dx1-dx0,dh+th+.06,ok,.3);box((dx0,-.18,dh),(dx1,-.06,dh+.10),ok,.006);e=link(bpy.data.objects.new('tr',None));leaded(dx1-dx0-.16,th-.14,dh+.13,dx0+.08,-.12,e,12,4);
     for i in (.25,.75): pass
     dl=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);dl.location=(dx0+.025,-.10,.012);d2=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);d2.location=(dx1-.025,-.10,.012);d2.rotation_euler=(0,0,PI);dl.rotation_euler.z=-open_;d2.rotation_euler.z=PI+open_
-    noshadow(plane(14,7.9,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),1.0,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
+    noshadow(plane(17,9.6,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),.28,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
     mailbox((-.0,1.05+1.55,1.12),(1,0,0),10,2,1) if False else None
     mailbox((.0,2.75,1.15),(1,0,0),6,2,13,.17,.30,24);mailbox((.0,4.25,1.15),(1,0,0),6,2,1,.17,.30)
     mailbox((3.85,0,1.12),(0,1,0),5,2,25,.12,.24)
@@ -348,7 +348,7 @@ def set_bedroom():
     for x in (.09,.48):
         for y in (wy-.35,wy+.35): lathe([(.016,0),(.024,.03),(.016,.07),(.028,.16),(.026,.24),(.015,.28),(.024,.45),(.026,.60)],m,(x,y,0),seg=16)
     knob((.505,wy,.65),(1,0,0),'brass_old',None,.016);lathe([(.07,0),(.16,.035),(.165,.04),(.15,.036),(.06,.008),(0,.008)],M('porcelain'),(.32,wy+.02,.745),seg=36);ph('ornate_mirror_01',(.07,wy+.02,.80),PI/2,.95);ph('wicker_basket_01',(.28,wy-.02,.20),PI/2,1.05,mul=(.6,.5,.4));lathe([(.05,0),(.065,.03),(.05,.09),(.055,.11)],M('steel'),(.28,wy+.05,.26));lathe([(.03,0),(.034,.07),(.030,.07),(0,.005)],M('porcelain'),(.15,wy+.28,.745),seg=20)
-    coat((.0,1.25,1.78),0,(.040,.032,.022),True)
+    coat((.0,1.25,1.78),0,(.011,.009,.0075),True)
     # brass bed, head on the right wall
     bx0,bx1,by0,by1=2.35,W-.10,2.35,3.75;I=solid('bedbrass',(.14,.10,.055),.38,1,.4,.1,8,(.06,.045,.03));B=M('brass')
     def rail_end(x,h,scroll_):
