@@ -1,0 +1,187 @@
+{
+"R03": {
+"text": "Entirely. Every doorstep on this street has boot prints. Except one.",
+"dur": 5.55,
+"who": "rook"
+},
+"R04": {
+"text": "Then we learn what he's afraid of. It's usually quicker.",
+"dur": 3.12,
+"who": "rook"
+},
+"R07a": {
+"text": "Twenty-four. A week of post, uncollected.",
+"dur": 3.1,
+"who": "rook"
+},
+"R07b": {
+"text": "With his lamp lit?",
+"dur": 1.07,
+"who": "rook"
+},
+"R10": {
+"text": "Who builds a machine... that needs its makers dead.",
+"dur": 3.34,
+"who": "rook"
+},
+"R14": {
+"text": "No footsteps. No breath. Not even the courtesy of a lie.",
+"dur": 4.48,
+"who": "rook"
+},
+"R15a": {
+"text": "Unlocked.",
+"dur": 0.75,
+"who": "rook"
+},
+"R15b": {
+"text": "It's an excellent sign. Just not for him.",
+"dur": 2.64,
+"who": "rook"
+},
+"R18": {
+"text": "Two chairs, drawn close. One glass untouched. His guest didn't come to drink.",
+"dur": 5.57,
+"who": "rook"
+},
+"R20": {
+"text": "I sincerely hope to be embarrassed by it.",
+"dur": 2.44,
+"who": "rook"
+},
+"R27a": {
+"text": "Bed made. Coat on its hook. Hat beside it.",
+"dur": 3.56,
+"who": "rook"
+},
+"R27b": {
+"text": "No. He never left.",
+"dur": 1.08,
+"who": "rook"
+},
+"R35a": {
+"text": "Still warm. Less than an hour.",
+"dur": 2.37,
+"who": "rook"
+},
+"R35b": {
+"text": "I rather think we were meant to.",
+"dur": 1.7,
+"who": "rook"
+},
+"R38": {
+"text": "Every thread runs to one man.",
+"dur": 2.9,
+"who": "rook"
+},
+"R39": {
+"text": "Sterling. Commended.",
+"dur": 2.4,
+"who": "rook"
+},
+"R40": {
+"text": "Thorne. Murdered.",
+"dur": 1.35,
+"who": "rook"
+},
+"R41": {
+"text": "Penn.",
+"dur": 1.36,
+"who": "rook"
+},
+"R44a": {
+"text": "I haven't the faintest idea.",
+"dur": 1.77,
+"who": "rook"
+},
+"R44b": {
+"text": "How refreshing.",
+"dur": 1.12,
+"who": "rook"
+},
+"T03": {
+"text": "You're certain this is the address?",
+"dur": 2.56,
+"who": "tess"
+},
+"T04": {
+"text": "And if he won't see us?",
+"dur": 1.72,
+"who": "tess"
+},
+"T07": {
+"text": "Perhaps he's away.",
+"dur": 1.6,
+"who": "tess"
+},
+"T10": {
+"text": "What do we even ask him?",
+"dur": 2.01,
+"who": "tess"
+},
+"T13": {
+"text": "Professor? We only want to talk.",
+"dur": 2.34,
+"who": "tess"
+},
+"T15": {
+"text": "That's not a good sign.",
+"dur": 1.62,
+"who": "tess"
+},
+"T17": {
+"text": "The fire's still burning.",
+"dur": 1.7,
+"who": "tess"
+},
+"T20": {
+"text": "Is that necessary?",
+"dur": 1.33,
+"who": "tess"
+},
+"T22": {
+"text": "Kettle's boiled dry.",
+"dur": 1.42,
+"who": "tess"
+},
+"T23": {
+"text": "Empty.",
+"dur": 0.69,
+"who": "tess"
+},
+"T27": {
+"text": "So he never left.",
+"dur": 1.51,
+"who": "tess"
+},
+"T28": {
+"text": "There. Under the door.",
+"dur": 1.51,
+"who": "tess"
+},
+"T33": {
+"text": "Rook.",
+"dur": 0.77,
+"who": "tess"
+},
+"T35": {
+"text": "We just missed it.",
+"dur": 1.35,
+"who": "tess"
+},
+"T37": {
+"text": "Rook, look at this.",
+"dur": 1.41,
+"who": "tess"
+},
+"T42": {
+"text": "All engineers.",
+"dur": 1.59,
+"who": "tess"
+},
+"T43": {
+"text": "Who is he?",
+"dur": 0.93,
+"who": "tess"
+}
+}

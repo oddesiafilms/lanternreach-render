@@ -1,0 +1,46 @@
+name: Steampunk film render
+# Starts only when steampunk/run.json changes on the steampunk-film branch.
+on:
+  push:
+    branches: [steampunk-film]
+    paths: [steampunk/run.json]
+permissions: { contents: read }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs: { jobs: "${{ steps.p.outputs.jobs }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - id: p
+        run: echo "jobs=$(python3 -c "import json;print(json.dumps(list(range(len(json.load(open('steampunk/run.json'))['jobs'])))))")" >> "$GITHUB_OUTPUT"
+      - { uses: actions/cache@v5, id: c, with: { path: /home/runner/ph, key: "steam-ph-${{ hashFiles('steampunk/fetch.py') }}" } }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: python3 steampunk/fetch.py /home/runner/ph
+  piece:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { j: "${{ fromJSON(needs.plan.outputs.jobs) }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - { uses: actions/cache/restore@v5, with: { path: /home/runner/ph, key: "steam-ph-${{ hashFiles('steampunk/fetch.py') }}", fail-on-cache-miss: true } }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: |
+          (sudo apt-get update -q >/dev/null; sudo apt-get install -yq --no-install-recommends ffmpeg libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libice6 libxrender1 fonts-dejavu >/dev/null) &
+          pip install -q bpy==5.3.1 OpenEXR numpy opencv-python-headless; wait; lscpu | grep -E "Model name|^CPU\(s\)"
+      - env: { I: "${{ matrix.j }}", PH: /home/runner/ph }
+        run: |
+          python3 - <<'P'
+          import json,os
+          R=json.load(open('steampunk/run.json'));i=int(os.environ['I']);J={k:v for k,v in R.items() if k!='jobs'};J.update(i=i,parts=R['jobs'][i]);json.dump(J,open('/tmp/job.json','w'))
+          P
+          mkdir -p /tmp/up && cd steampunk && python rend.py /tmp/job.json /tmp/up 2>&1 | grep -E "^::|rror|line [0-9]|Traceback" | tail -400
+          mkdir -p /tmp/exrup; if [ -d /tmp/up/exr ]; then mv /tmp/up/exr/* /tmp/exrup/; rmdir /tmp/up/exr; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "p-${{ matrix.j }}", path: /tmp/up, retention-days: 10, compression-level: 0 }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "exr-${{ matrix.j }}", path: /tmp/exrup, retention-days: 5, compression-level: 0, if-no-files-found: ignore }

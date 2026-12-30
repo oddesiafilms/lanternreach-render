@@ -1,0 +1,260 @@
+"""The film: every shot with its set, length, camera, action and lines. Times in seconds inside the shot."""
+from rig import *
+import sets,sets2,sets3
+VO=json.load(open(ROOT+'/vo.json'));SH={};ORDER=[]
+FOG=dict(street=(.020,(.040,.045,.060)),lobby=(.018,(.055,.040,.028)),stairs=(.015,(.040,.026,.016)),hallway=(.020,(.050,.036,.022)),living=(.014,(.045,.028,.015)),kitchen=(.014,(.045,.031,.020)),bathroom=(.012,(.045,.038,.028)),bedroom=(.013,(.030,.028,.030)),workshop=(.020,(.032,.023,.015)))
+def shot(name,set_,dur,vo=(),sfx=(),**kw):
+    def d(f): SH[name]=dict(name=name,set=set_,dur=dur,vo=list(vo),sfx=list(sfx),fn=f,**kw);ORDER.append(name);return f
+    return d
+def go(P,t0=0.,v=1.13):
+    """walk through points at an even pace"""
+    o=[(t0,*P[0])];t=t0
+    for a,b in zip(P,P[1:]): t+=math.dist(a[:2],b[:2])/v;o.append((t,*b))
+    return o
+class Stage:
+    """builds one shot: set, people, camera"""
+    def __init__(s,sh): s.sh=sh;s.n=round(sh['dur']*FPS);s.rigs={};s.acts=[]
+    def rig(s,k):
+        if k not in s.rigs:
+            s.rigs[k]=r=Rig(k,dict(rook=1.80,tess=1.68,prof=1.78)[k])
+            if k=='rook': r.arm.data.pose_position='POSE';sword(r);s.gun=pistol();armed(r,s.gun)
+        return s.rigs[k]
+    def act(s,who,path,gun=0,**kw): a=Actor(s.rig(who),path if isinstance(path,list) else [(0.,*path)],**kw);a.bake(s.n);s.acts.append(a);(gunkeys(s.gun,a,gun) if gun else None);return a
+    def cam(s,keys,mm=35,fstop=None,focus=None,hand=1.,ease_=True):
+        """keys: [(t,loc,target)]. eased moves with a slight human unsteadiness"""
+        o=camera(keys[0][1],keys[0][2],mm if isinstance(mm,(int,float)) else mm[0],fstop=fstop,focus=focus or 2);F=range(0,s.n+3);L=[];Qs=[];fo=[];sd=sum(map(ord,s.sh['name']))
+        w=lambda t,a:sum(math.sin(t*f+a*7.1+sd+i*2.3)*k for i,(f,k) in enumerate(((.7,1),(1.6,.5),(3.1,.22),(5.3,.08))))
+        for f in F:
+            t=(f-1)/FPS;A,B_=keys[0],keys[-1]
+            for a,b in zip(keys,keys[1:]):
+                if t>=a[0]: A,B_=a,b
+            k=0 if A is B_ or B_[0]==A[0] else max(0,min(1,(t-A[0])/(B_[0]-A[0])));k=ease(k) if ease_ else k;l=V(A[1]).lerp(V(B_[1]),k);tg=V(A[2]).lerp(V(B_[2]),k);h=hand;l+=V((w(t,1),w(t,2),w(t,3)))*.0032*h;tg+=V((w(t,4),w(t,5),w(t,6)))*.0045*h*max(1,(tg-l).length*.4)
+            q=(tg-l).to_track_quat('-Z','Y');q=q if not Qs or Qs[-1].dot(q)>=0 else -q;L.append(l);Qs.append(q);fo.append((tg-l).length if focus is None else (focus(t) if callable(focus) else focus))
+        a=bpy.data.actions.new('cam');sl=a.slots.new('OBJECT','cam');cb=a.layers.new('l').strips.new(type='KEYFRAME').channelbag(sl,ensure=True);ad=o.animation_data_create();ad.action=a;ad.action_slot=sl
+        for dp,i,vals in [('location',i,[l[i] for l in L]) for i in range(3)]+[('rotation_quaternion',i,[q[i] for q in Qs]) for i in range(4)]:
+            fc=cb.fcurves.new(dp,index=i);fc.keyframe_points.add(len(vals));co=np.empty(len(vals)*2);co[0::2]=list(F);co[1::2]=vals;fc.keyframe_points.foreach_set('co',co);fc.keyframe_points.foreach_set('interpolation',[1]*len(vals));fc.update()
+        s.camo=o;s.focus=fo;s.mm=mm;return o
+    def key(s,o,dp,fn,i=-1):
+        for f in range(0,s.n+3): v=fn((f-1)/FPS);(setattr(o,dp,v) if i<0 else getattr(o,dp).__setitem__(i,v));o.keyframe_insert(dp,index=i,frame=f)
+    def swing(s,o,a,b,t0,t1): s.key(o,'rotation_euler',lambda t:lerp(a,b,ease((t-t0)/(t1-t0))),2)
+# ================================================================= STREET
+STREET=lambda st:sets3.set_street()
+@shot('01','street',9.0,sfx=[('bell',.4,.55),('steps',3.0,'stone',.8)])
+def _(s,S):
+    s.act('rook',go([(-1.45,-9.2),(-1.05,4)],.6),look=[(5.5,8.5,(-3,8,3))]);s.act('tess',go([(-.42,-9.75),(-.15,4)],.6),phase=.21)
+    s.cam([(0,(.50,-7.1,1.66),(-.12,20,3.0)),(9,(.46,-6.3,1.60),(-.12,20,2.75))],25)
+@shot('02','street',3.6,sfx=[('steps',0,'stone',1.)])
+def _(s,S):
+    s.act('rook',go([(.10,-4.6),(.10,6)],-.35),phase=.05);s.act('tess',go([(-.70,-5.3),(-.66,6)],-.35),phase=.33)
+    s.cam([(0,(1.0,-3.05,.13),(-.10,1.5,.50)),(3.6,(.96,-2.90,.13),(-.12,1.5,.52))],30,fstop=4,focus=1.9)
+@shot('03','street',7.4,vo=[('T03',.5),('R03',3.35)],sfx=[('steps',0,'stone',.8)])
+def _(s,S):
+    s.act('rook',go([(-.50,-1.2),(-.60,12)],-1.),look=[(3.4,6.2,lambda t:(.35,1.7+1.13*t,1.55),.55)]);s.act('tess',go([(.32,-1.35),(.26,12)],-1.),phase=.27,look=[(.3,3.2,lambda t:(-.55,.6+1.13*t,1.72),.9)])
+    s.cam([(0,(.62,-2.75,1.50),(-.10,2.6,1.42)),(7.4,(.49,5.17,1.50),(-.16,10.6,1.42))],35,ease_=False,fstop=4,focus=2.7)
+@shot('04','street',7.6,vo=[('T04',2.2),('R04',4.1)],sfx=[('steps',0,'stone',.7,2.0)])
+def _(s,S):
+    s.act('rook',go([(-1.35,1.2),(-1.75,3.55)],-.35),face=[(1.4,1.55),(2.3,.62)],look=[(1.8,9,(4.7,8.0,11.5),.85)]);s.act('tess',go([(-.55,1.05),(-.80,3.15)],-.30),phase=.3,face=[(1.4,1.55),(2.4,2.2)],look=[(1.7,3.7,(-1.75,3.6,1.68),.9),(4.9,9,(4.7,8,11),.8)])
+    s.cam([(0,(-2.95,1.15,1.52),(-.95,4.35,1.52)),(7.6,(-2.80,1.28,1.55),(-.95,4.35,1.58))],38,fstop=3.5,focus=2.8)
+@shot('05','street',4.2,sfx=[('wind',0,1),('steps',0,'stone',.9)])
+def _(s,S):
+    zr=lambda x:0. if x<2.80 else .15 if x<4.0 else .235 if x<4.36 else .31
+    P=lambda pts,t0:[(t,x,y,float(np.interp(x,[2.65,2.92,3.92,4.06,4.28,4.42],[0,.15,.15,.235,.235,.31]))) for t,x,y in ((t0+math.dist(pts[0],p)/1.13,*p) for p in [(pts[0][0]+(pts[1][0]-pts[0][0])*k/40,pts[0][1]+(pts[1][1]-pts[0][1])*k/40) for k in range(41)])]
+    s.act('rook',P([(-.35,6.70),(4.45,7.78)],-.25),ground=lambda x,y:zr(x),look=[(-1,9,(4.7,8.0,2.0),.6)]);s.act('tess',P([(-1.0,7.45),(4.45,8.52)],-.25),ground=lambda x,y:zr(x),phase=.3,look=[(-1,2.2,(4.7,8,8.),.7)])
+    s.cam([(0,(-3.05,5.55,1.25),(4.7,8.05,3.25)),(4.2,(-2.75,5.72,1.32),(4.7,8.05,2.15))],27)
+# ================================================================= LOBBY (mirrored: doors x 2.15-3.85, boxes on the x=5 wall, stairs towards -x)
+@shot('06','lobby',4.4,sfx=[('door',.35,.8),('steps',1.5,'stone',.7)])
+def _(s,S):
+    dl,d2=S['doors'];th=lambda t:1.30*ease((t-.65)/1.35);ph_=lambda t:1.20*ease((t-.80)/1.4);s.key(dl,'rotation_euler',th,2);s.key(d2,'rotation_euler',lambda t:PI-ph_(t),2)
+    s.act('rook',go([(3.12,-1.18),(3.02,3.4)],.35),look=[(2.2,9,(4.9,3.6,1.5),.8)],layers=[palm('Right',lambda t:V((3.825-math.cos(th(t))*.60-math.sin(th(t))*.03,-.10+math.sin(th(t))*.60-math.cos(th(t))*.03,1.22)),lambda t:(-math.sin(th(t))*-1*0+math.sin(th(t)),math.cos(th(t)),0),a=.15,b=1.35,i=.45,o=.5)])
+    s.act('tess',go([(2.72,-1.75),(2.55,3.2)],.35),phase=.3,look=[(2.8,9,(0,2.4,2.4),.7)])
+    s.cam([(0,(2.75,4.7,1.28),(3.0,0,1.38)),(4.4,(2.75,4.45,1.30),(3.0,0,1.36))],27)
+@shot('07','lobby',8.0,vo=[('R07a',.9),('T07',4.45),('R07b',6.35)],sfx=[('house',0,1)])
+def _(s,S):
+    s.act('rook',(4.33,3.30),face=.42,look=[(-2,5.7,(4.97,3.68,1.33)),(5.8,9,(3.9,2.4,1.55),.6)],layers=[grip('Right',(4.905,3.665,1.335),(.96,.28,-.06),(-.28,.96,.1),.004,a=.6,b=4.6,i=.7,o=.7,kind='ball',along=.068,palm=.026,tset=(1.,.2,.1))],idle_t=2);s.act('tess',(3.62,2.62),face=.75,look=[(-2,9,(4.95,3.6,1.35))],idle_t=5)
+    s.cam([(0,(4.05,4.62,1.52),(4.74,3.42,1.36)),(8,(4.12,4.50,1.49),(4.82,3.45,1.34))],40,fstop=2.8,focus=1.28)
+def lobz(x,y): return 0. if x>.15 else min(9,math.floor((.15-x)/.28)+1)*.175
+@shot('08','lobby',4.6,sfx=[('steps',0,'stone',.8,2.0),('steps',2.0,'wood',.8)])
+def _(s,S):
+    def P(x0,y0,y1,t0):
+        L=[(t0,x0,y0,0.)];t=t0+(x0-.35)/1.05;L.append((t,.35,y1,0.))
+        for k in range(1,22): x=.35-k*.09;L.append((t+(.35-x)/.52,x,y1,max(0.,(.29-x)/.28*.175)))
+        return L
+    s.act('rook',P(3.0,3.05,2.72,-.6),ground=lobz,k=.6,look=[(2.0,9,(-2.6,2.5,3.1),.8)]);s.act('tess',P(3.9,2.55,2.20,-.6),ground=lobz,k=.6,phase=.35)
+    s.cam([(0,(-2.25,2.42,2.95),(1.7,2.45,.95)),(4.6,(-2.30,2.42,3.02),(1.2,2.45,1.05))],25)
+# ================================================================= STAIRS
+def stairz(x,y):
+    if y<1.0: return 0.
+    if y>=3.8: return 1.75
+    u=(y-1.0)/.28;i=math.floor(u);return min(1.75,(i+1)*.175)
+def ramp(y): return max(0.,min(1.75,(y-.86)/.28*.175))
+def climb(x,y0,y1,t0,v=.50): return [(t0+(y-y0)/v,x,y,ramp(y)) for y in np.linspace(y0,y1,30)]
+@shot('09','stairs',4.6,sfx=[('steps',0,'wood',.8)])
+def _(s,S):
+    s.act('rook',climb(1.30,1.0,5.2,-1.6),ground=stairz,k=.5,look=[(2.4,9,(3.5,4.6,4.5),.8)]);s.act('tess',climb(.72,.3,4.5,-1.6),ground=stairz,k=.5,phase=.3)
+    s.cam([(0,(4.70,4.60,5.55),(1.15,2.2,1.0)),(4.6,(4.55,4.60,5.45),(1.15,2.5,1.15))],27)
+@shot('10','stairs',7.2,vo=[('T10',1.4),('R10',3.6)],sfx=[('steps',0,'wood',.6,1.6),('house',0,1)])
+def _(s,S):
+    z=1.75;s.act('rook',[(-.2,1.10,4.0,z),(1.25,1.86,4.42,z)],face=[(1.2,.4),(2.3,1.35)],look=[(1.6,9,(1.95,9,3.6),.7)]);s.act('tess',[(-.3,.55,3.95,z),(1.3,1.20,4.42,z)],phase=.3,face=[(1.2,.4),(2.2,.32)],look=[(1.2,9,(1.86,4.42,z+1.68),.9)])
+    s.cam([(0,(3.05,2.55,z+1.55),(1.55,4.9,z+1.42)),(7.2,(2.92,2.72,z+1.57),(1.62,4.9,z+1.46))],38,fstop=3.5,focus=2.4)
+# ================================================================= HALLWAY (door 24: x 2.15, y 1.15-2.10)
+def upz(x,y): return 0. if x>=0 or y<1.40 else min(0.,-1.925+(math.floor((x+3.08)/.28)+1)*.175)
+def upramp(x): return min(0.,max(-1.925,-1.925+(x+3.08+.14)/.28*.175))
+@shot('11','hallway',7.0,sfx=[('steps',0,'wood',.8,5.2),('house',0,1)])
+def _(s,S):
+    def P(x0,t0,end,v=.56):
+        L=[(t0+(x-x0)/v,x,1.86,upramp(x)) for x in np.linspace(x0,.12,24)];t=L[-1][0];return L+[(t+math.dist((.12,1.86),end)/.95,*end,0.)]
+    s.act('rook',P(-2.05,0.,(1.36,1.62)),ground=upz,k=.6,face=0.,look=[(3.3,9,(2.15,1.62,1.62),.8)]);s.act('tess',P(-2.95,.0,(1.18,2.30)),ground=upz,k=.6,phase=.3,face=-.35,look=[(4.6,9,(2.15,1.62,1.62),.8)])
+    s.cam([(0,(.86,-.86,1.56),(.02,2.6,1.02)),(7,(.70,-.80,1.54),(.62,2.6,1.20))],24)
+K=(.41,.66,1.14)
+@shot('12','hallway',2.9,sfx=[('knock',.5,1.)])
+def _(s,S):
+    def tg(t): h=max(math.exp(-((t-.5-k)/.045)**2) for k in K);return V((2.075+.066*h,1.62,1.46))
+    s.act('rook',(1.42,1.46),face=0.,look=[(-2,9,(2.3,1.62,1.62))],layers=[reach('Right',tg,-.9,2.1,.5,.5,curl=1.62,index=1.62,rot=lambda r,M,t:handrot(r,M,'Right',(1,.05,.10),(.0,.55,.85)))],idle_t=3)
+    s.cam([(0,(1.22,2.30,1.60),(2.24,1.55,1.545)),(2.9,(1.25,2.26,1.60),(2.24,1.56,1.545))],38,fstop=2.8,focus=1.15)
+@shot('13','hallway',4.4,vo=[('T13',.8)],sfx=[('house',0,1)])
+def _(s,S):
+    s.act('rook',(1.38,1.40),face=.12,look=[(-2,2.4,(2.3,1.6,1.6)),(2.6,9,(1.35,2.2,1.55),.8)],idle_t=6);s.act('tess',(1.33,2.12),face=-.38,look=[(-2,9,(2.3,1.6,1.55))],idle_t=2)
+    s.cam([(0,(.22,.52,1.58),(2.0,2.05,1.45)),(4.4,(.28,.60,1.58),(2.0,2.05,1.45))],33,fstop=3.5,focus=1.7)
+@shot('14','hallway',6.0,vo=[('R14',.6)],sfx=[('house',0,.8)])
+def _(s,S):
+    s.act('rook',(1.60,2.16),face=-.28,look=[(-2,9,(2.3,1.75,1.35),.9)],layers=[lean(-2,99,.16)],idle_t=8);s.cam([(0,(1.02,.62,1.02),(2.28,1.62,1.12)),(1.5,(1.02,.64,.95),(2.28,1.62,1.02)),(6,(1.10,.72,.24),(2.28,1.60,.05))],32,fstop=4,focus=1.5)
+H24=(2.28,2.075);W24=.90
+@shot('15','hallway',3.4,vo=[('R15a',1.95)],sfx=[('door',.35,1.)])
+def _(s,S):
+    d=S['doors'][24];th=lambda t:.46*ease((t-1.45)/1.9);s.key(d,'rotation_euler',lambda t:-PI/2+th(t),2);kn=leaf(H24,-PI/2,W24-.06,1.042,.0225+.066);tw=lambda t:.85*ease((t-.55)/.6)*(1-.0*t)
+    s.act('rook',[(1.3,1.50,1.60,0.),(3.6,1.72,1.56,0.)],k=.5,face=-.12,look=[(-2,9,(2.3,1.3,1.1))],layers=[grip('Right',lambda t:kn(th(t)),lambda t:Matrix.Rotation(th(t),3,'Z')@V((.97,.10,-.10)),lambda t:Matrix.Rotation(th(t),3,'Z')@V((0,.95*math.cos(tw(t))-.30*math.sin(tw(t)),.30*math.cos(tw(t))+.95*math.sin(tw(t)))),.029,a=-.35,b=9,i=.55,kind='ball',along=.030,palm=.006)],idle_t=4)
+    s.cam([(0,(1.46,.60,1.24),(2.24,1.30,1.05)),(3.4,(1.52,.64,1.23),(2.30,1.34,1.05))],45,fstop=2.8,focus=1.02)
+@shot('16','hallway',5.6,vo=[('T15',.4),('R15b',2.45)],sfx=[('house',0,1)])
+def _(s,S):
+    d=S['doors'][24];d.rotation_euler.z=-PI/2+.46;s.act('rook',(1.46,1.42),face=.15,look=[(-2,1.9,(2.6,1.7,1.5)),(2.1,4.7,(1.40,2.35,1.56),.9),(5.,9,(2.6,1.7,1.5))],idle_t=9);s.act('tess',(1.38,2.30),face=-.55,look=[(-2,2.1,(2.5,1.6,1.4)),(2.4,9,(1.46,1.42,1.68),.9)],idle_t=1)
+    s.cam([(0,(.62,.42,1.66),(1.62,2.25,1.52)),(5.6,(.66,.50,1.66),(1.62,2.25,1.52))],42,fstop=2.8,focus=2.0)
+# ================================================================= LIVING ROOM (door x 1.85-2.80 at y=0, fire on the right wall, kitchen door on the left)
+def livdoor(S,s,a,b,t0,t1): s.swing(S['door'],a,b,t0,t1)
+HL=(1.875,-.20)
+@shot('17','living',4.4,sfx=[('fire',0,1),('creak',.5,.5),('steps',1.6,'wood',.6)])
+def _(s,S):
+    th=lambda t:lerp(.46,1.46,ease((t-.45)/1.5));s.key(S['door'],'rotation_euler',th,2);pt=leaf(HL,0.,.72,1.18,.05)
+    s.act('rook',go([(2.40,-.72),(2.32,1.75)],.75,.95),face=1.57,look=[(1.9,9,(1.0,3.1,.8),.7)],layers=[palm('Left',lambda t:pt(th(t)),lambda t:(-math.sin(th(t)),math.cos(th(t)),0),a=.0,b=1.45,i=.4,o=.5)]);s.act('tess',go([(2.36,-1.62),(2.30,.95)],.85,.90),phase=.3,look=[(2.6,9,(4.2,2.75,.6),.7)])
+    s.cam([(0,(3.55,4.25,.78),(2.35,.2,1.20)),(4.4,(3.45,4.10,.80),(2.35,.2,1.20))],28)
+@shot('18','living',5.4,vo=[('T17',2.0)],sfx=[('fire',0,1),('steps',0,'wood',.7,2.6)])
+def _(s,S):
+    livdoor(S,s,1.46,1.46,0,1);s.act('rook',go([(1.95,.2),(1.85,2.35)],.0),face=[(1.8,1.6),(3.0,2.5)],look=[(1.8,9,(.95,3.15,.7))]);s.act('tess',go([(2.75,.0),(2.95,1.85)],.0),phase=.3,face=[(1.5,1.4),(2.6,.75)],look=[(1.4,9,(4.2,2.75,.4))])
+    s.cam([(0,(2.42,.22,1.58),(2.38,5,1.32)),(5.4,(2.42,.48,1.56),(2.40,5,1.28))],22)
+@shot('19','living',6.6,vo=[('R18',.5)],sfx=[('fire',0,.9),('clock',0,.6)])
+def _(s,S):
+    livdoor(S,s,1.46,1.46,0,1);s.act('rook',(2.08,2.62),face=2.55,look=[(-2,9,(.95,3.15,.68))],layers=[lean(-2,99,.35)],idle_t=3)
+    s.cam([(0,(2.02,3.72,1.18),(.96,3.14,.66)),(6.6,(1.72,3.56,1.02),(.95,3.14,.69))],42,fstop=2.8,focus=lambda t:lerp(1.32,1.02,ease(t/6.6)))
+@shot('20','living',2.6,sfx=[('clock',0,1.),('fire',0,.6)])
+def _(s,S): s.cam([(0,(3.12,3.05,1.42),(4.15,2.72,1.27)),(2.6,(3.20,3.02,1.41),(4.15,2.72,1.27))],48,fstop=2.8,focus=1.08)
+@shot('21','living',6.4,vo=[('T20',2.0),('R20',3.75)],sfx=[('pistol',.62,1.),('fire',0,.8)])
+def _(s,S):
+    livdoor(S,s,1.46,1.46,0,1);up=lambda t:ease((t-1.05)/1.0)
+    s.act('rook',(2.75,2.55),face=-.62,gun=lambda t:ease((t-.72)/.25),look=[(-2,1.6,(4.6,1.2,1.1),.6),(1.8,9,(4.8,1.2,1.45),.9)],idle_t=2,layers=[armpose([(.80,(.02,-.225,.985),-1.25,.0),(2.0,LEVEL,-.03,.02),(4.6,LEVEL,-.03,.02),(5.8,READY,-.55,.05)],a=.10,b=99,i=.62)])
+    s.act('tess',(1.95,3.05),face=-.45,look=[(-2,3.6,(2.95,2.45,1.15),.9),(4.,9,(2.75,2.55,1.68),.9)],idle_t=6)
+    s.cam([(0,(2.36,1.16,1.02),(2.62,2.6,1.10)),(6.4,(2.28,1.22,1.18),(2.66,2.6,1.30))],33,fstop=3.2,focus=1.40)
+# ================================================================= THE PASSAGE, then KITCHEN / BATHROOM (kitchen: they come in through the front wall, x 2.05-3.05)
+DRAWN=lambda pitch=-.55:armpose([(0.,READY,pitch,.03)])
+@shot('21b','kitchen',4.0,sfx=[('house',0,1),('steps',0,'wood',.8),('drip',.5,.4)])
+def _(s,S):
+    s.act('rook',go([(2.50,-3.05),(2.50,1.0)],-.1,.92),gun=1,layers=[DRAWN(-.35)],look=[(.2,9,(2.55,2.5,1.2),.6)]);s.act('tess',go([(2.72,-3.75),(2.68,.4)],-.1,.92),phase=.3,look=[(.8,2.6,(1.85,-2.0,1.5),.7)])
+    s.cam([(0,(2.55,-4.62,1.52),(2.55,1.0,1.36)),(4,(2.55,-4.30,1.52),(2.55,1.0,1.36))],26)
+@shot('22','kitchen',5.4,sfx=[('house',0,1),('steps',0,'stone',.6)])
+def _(s,S):
+    s.act('rook',go([(2.62,-.55),(3.42,1.35),(3.55,2.55),(3.42,3.35)],-.2,.92),gun=1,layers=[DRAWN()],face=1.35,look=[(.2,2.6,(1.5,1.0,1.2),.6),(3.0,9,(3.9,5.5,1.4),.8)]);s.act('tess',go([(2.45,-1.35),(1.72,.95),(1.45,1.95)],-.2,.88),phase=.3,face=2.3,look=[(1.6,9,(.4,2.8,1.0),.9)])
+    s.cam([(0,(4.62,.34,1.56),(1.45,4.2,1.22)),(5.4,(4.52,.46,1.55),(1.62,4.2,1.20))],24)
+@shot('23','kitchen',3.6,vo=[('T22',1.35)],sfx=[('house',0,1),('kettle',.55,.6)])
+def _(s,S):
+    kt=S['kettle'];up=lambda t:.075*ease((t-.75)/.7);s.key(kt,'location',lambda t:.852+up(t),2);s.key(kt,'rotation_euler',lambda t:.10*math.sin((t-1.3)*7)*win(t,1.35,2.3,.25,.3),0)
+    s.act('tess',(1.28,2.33),face=2.62,look=[(-2,9,(.42,2.80,1.02))],layers=[grip('Right',lambda t:V((.42,2.80,1.127+up(t))),(-.88,.48,0),(-.48,-.88,0),.015,a=-.30,b=99,i=.6,along=.006,palm=.008),lean(-2,99,.12)],idle_t=3);s.cam([(0,(1.55,3.62,1.40),(.60,2.72,1.05)),(3.6,(1.47,3.56,1.38),(.58,2.72,1.07))],38,fstop=2.8,focus=1.30)
+@shot('24','bathroom',3.6,vo=[('T23',2.0)],sfx=[('drip',0,1),('creak',.1,.4)])
+def _(s,S):
+    s.act('tess',go([(1.62,-1.35),(1.55,-.42)],-.3,.9),face=1.62,look=[(.9,1.9,(.4,2,1.2),.7),(2.0,9,(2.2,2,.6),.7)]);s.cam([(0,(1.16,-1.32,1.55),(1.38,3.2,1.20)),(3.6,(1.18,-1.10,1.55),(1.36,3.2,1.20))],24)
+@shot('25','kitchen',3.8,sfx=[('house',0,1),('steps',0,'stone',.8),('hum',0,.25)])
+def _(s,S):
+    s.act('rook',go([(1.15,1.42),(3.35,1.55),(3.95,2.6),(3.95,5.2)],-1.1,1.05),gun=1,layers=[DRAWN()]);s.act('tess',go([(.55,1.10),(3.15,1.18),(3.85,2.2),(3.85,4.6)],-1.3,1.05),phase=.3);s.cam([(0,(3.02,3.05,.17),(5.0,.96,.42)),(3.8,(3.10,2.94,.17),(5.0,.96,.36))],32,fstop=4,focus=2.7)
+# ================================================================= BEDROOM
+@shot('26','bedroom',3.8,sfx=[('house',0,1),('creak',.0,.3),('steps',0,'wood',.6)])
+def _(s,S): s.act('rook',go([(1.72,-.75),(1.80,.9),(2.05,2.7)],-.2,.80),gun=1,layers=[DRAWN(-.25)],look=[(1.5,9,(3.6,3,.8),.8)]);s.cam([(0,(1.72,-1.75,1.54),(2.0,4.7,1.18)),(3.8,(1.74,-1.30,1.54),(2.0,4.7,1.18))],24)
+@shot('27','bedroom',1.6,vo=[('R27a',.25)],sfx=[('house',0,1)])
+def _(s,S): s.cam([(0,(1.75,1.35,1.35),(3.4,3.1,.70)),(1.6,(1.82,1.42,1.33),(3.4,3.1,.70))],34,fstop=4,focus=2.4)
+@shot('28','bedroom',2.6,sfx=[('house',0,1)])
+def _(s,S): s.cam([(0,(2.60,2.75,1.48),(.10,1.42,1.38)),(2.6,(2.40,2.62,1.50),(.10,1.42,1.45))],38,fstop=4,focus=2.6)
+@shot('29','bedroom',6.0,vo=[('T27',.7),('R27b',3.2)],sfx=[('house',0,1),('wind',0,.5)])
+def _(s,S):
+    s.act('rook',(1.92,3.72),face=1.62,gun=1,layers=[armpose([(0.,(.20,-.24,.94),-1.05,.0)])],look=[(-2,2.6,(2.2,9,2.5),.6),(2.8,9,(1.2,2.4,1.2),.35)],idle_t=4);s.act('tess',(1.30,2.55),face=.95,look=[(-2,9,(1.92,3.72,1.65),.9)],idle_t=8)
+    s.cam([(0,(2.05,.95,1.52),(1.95,4.7,1.42)),(6,(2.02,1.25,1.52),(1.98,4.7,1.44))],34,fstop=4,focus=2.7)
+# ================================================================= KITCHEN AGAIN: back through the hall doorway, the lit door is in the right wall (x=5, y .50-1.42)
+HS=(5.10,1.395)
+@shot('30','kitchen',4.4,vo=[('T28',1.6)],sfx=[('house',0,1),('steps',0,'stone',.6,1.3),('hum',0,.35)])
+def _(s,S):
+    s.act('rook',go([(3.98,5.0),(3.92,3.05)],-.6,1.0),face=-1.25,gun=1,layers=[DRAWN()],look=[(2.2,9,(5.0,.96,.3),.9)]);s.act('tess',go([(3.62,5.6),(3.40,2.92)],-.6,1.0),phase=.3,face=-.95,look=[(.8,9,(5.0,.96,.10),1.)]);s.cam([(0,(3.02,4.18,1.62),(4.75,.75,.95)),(4.4,(3.06,4.02,1.60),(4.80,.75,.88))],29,fstop=5,focus=3)
+@shot('31','kitchen',3.8,sfx=[('door',.5,.9),('hum',.8,.7)])
+def _(s,S):
+    th=lambda t:1.20*ease((t-.95)/2.3);s.key(S['shop'],'rotation_euler',lambda t:-PI/2+th(t),2);pt=leaf(HS,-PI/2,.60,1.24,.0225)
+    s.act('rook',[(1.3,4.45,.98,0.),(3.6,4.80,.94,0.)],k=.6,face=-.02,gun=1,look=[(-2,9,(6.5,.96,1.25))],layers=[armpose([(0.,READY,-.45,.05),(1.2,READY,-.45,.05),(2.8,(.40,-.14,1.25),-.12,.03)]),palm('Left',lambda t:pt(th(t)),lambda t:(math.cos(th(t)),math.sin(th(t)),0),a=-.25,b=2.4,i=.6,o=.6)],idle_t=5)
+    s.cam([(0,(3.55,1.98,1.56),(5.0,.86,1.30)),(3.8,(3.66,1.92,1.56),(5.05,.86,1.32))],34,fstop=2.8,focus=1.5)
+# ================================================================= WORKSHOP (door x .95-1.85 at y=0; board on y=5.4 around x 2.72; body near 3.95,2.75)
+def body(s): s.act('prof',(4.02,2.38),face=1.95,layers=[fallen],idle_t=1);sets2.blood((3.80,3.22,.003),3).rotation_euler.z=1.7
+def shopdoor(S,s,a,b,t0,t1): s.swing(S['door'],a,b,t0,t1)
+def shopback():
+    """the kitchen behind the open door"""
+    slab(-1.2,-5.2,4.2,-.24,0,pbr('floor_tiles_06',(.66,.58,.47),.78,.45,1.,-.12,1.2,.52,0,dirt=.5));wall((3.4,-5.2),(-1.0,-5.2),2.95,sets.brick('in'));wall((-1.0,-5.2),(-1.0,-.24),2.95,sets.brick('in'));wall((3.4,-.24),(3.4,-5.2),2.95,sets.brick('in'));slab(-1.2,-5.2,4.2,-.24,2.95,sets.plaster('ceil'),False);light('POINT',(.9,-2.7,2.05),20,WARM,.06,flick=.035)
+@shot('32','workshop',4.2,sfx=[('hum',0,1),('creak',0,.6)])
+def _(s,S):
+    shopback();shopdoor(S,s,.55,1.65,-.3,1.7);s.act('rook',go([(1.44,-.9),(1.47,.72)],.9,.8),face=1.5,gun=1,layers=[armpose([(0.,(.40,-.14,1.25),-.12,.03),(2.6,READY,-.5,.03)])],look=[(1.2,9,(2.4,3.2,1.),.8)]);s.act('tess',go([(1.38,-1.9),(1.36,-.12)],1.0,.75),phase=.3,face=1.5,look=[(1.8,9,(2.6,5.4,1.7),.8)]);s.cam([(0,(2.92,3.35,1.18),(1.45,0,1.30)),(4.2,(2.80,3.25,1.20),(1.45,0,1.30))],32,fstop=5,focus=3.6)
+@shot('33','workshop',6.2,sfx=[('hum',0,1),('steps',.4,'wood',.6,3.0)])
+def _(s,S):
+    body(s);shopdoor(S,s,1.65,1.65,0,1);s.act('rook',go([(1.50,.62),(1.95,1.02),(2.55,1.02)],.2,.7),face=[(2.0,1.3),(3.4,.9)],gun=1,layers=[DRAWN()],look=[(1.2,9,(2.7,5.4,1.6),.7)]);s.cam([(0,(3.62,.22,1.70),(2.55,5.2,1.14)),(6.2,(3.52,.42,1.66),(2.60,5.2,1.14))],23)
+@shot('34','workshop',4.8,sfx=[('hum',0,1)])
+def _(s,S): body(s);s.cam([(0,(.62,.92,1.32),(1.60,2.35,.92)),(4.8,(1.55,.88,1.30),(2.35,2.35,.95))],35,fstop=3.2,focus=1.55)
+@shot('35','workshop',3.6,vo=[('T33',1.5)],sfx=[('hum',0,.8),('steps',0,'wood',.6,1.0)])
+def _(s,S):
+    body(s);s.act('tess',go([(1.62,.78),(3.12,1.05)],-.9,.9),face=[(.6,.6),(1.4,.95)],look=[(-2,.9,(5,2.5,1.2),.6),(1.0,9,(3.95,2.7,.1))],idle_t=2);s.cam([(0,(4.75,3.55,.42),(3.25,1.05,1.14)),(3.6,(4.68,3.45,.44),(3.25,1.05,1.18))],36,fstop=2.8,focus=2.85)
+@shot('36','workshop',5.0,sfx=[('hum',0,.6)])
+def _(s,S): body(s);s.cam([(0,(3.98,2.50,2.68),(3.90,2.62,0)),(5,(3.96,2.60,2.52),(3.88,2.72,0))],21,hand=.6)
+@shot('37','workshop',9.0,vo=[('R35a',1.6),('T35',4.7),('R35b',6.6)],sfx=[('hum',0,.7)])
+def _(s,S):
+    body(s);s.act('rook',(3.18,2.98),face=-.12,look=[(-2,4.6,(3.9,3.1,.1)),(6.2,9.5,(3.0,1.6,1.5),.6)],layers=[kneel(-1.4,99,1.6),reach('Right',(3.70,3.05,.24),.6,3.6,.7,.8,curl=.25)],idle_t=3);s.act('tess',(3.02,1.72),face=.9,look=[(-2,9,(3.9,3.0,.1))],idle_t=5)
+    s.cam([(0,(5.02,1.42,.74),(3.45,2.95,.62)),(9,(4.92,1.52,.72),(3.42,2.92,.66))],33,fstop=3.5,focus=2.3)
+@shot('38','workshop',2.8,sfx=[('hum',0,.7)])
+def _(s,S):
+    body(s);g=glb(f'{AS}/chars/glasses.glb','goggles');g.scale=(.088,)*3;g.location=(3.36,3.55,.026);g.rotation_euler=(.12,.05,2.1);s.cam([(0,(2.92,3.05,.36),(3.42,3.55,.03)),(2.8,(2.96,3.09,.34),(3.42,3.55,.03))],45,fstop=2.8,focus=.75)
+@shot('39','workshop',3.4,vo=[('T37',1.3)],sfx=[('hum',0,.7),('steps',0,'wood',.5,1.0)])
+def _(s,S):
+    body(s);s.act('tess',go([(2.95,2.75),(2.92,3.45)],-.2,.8),face=1.62,look=[(-1,9,(2.75,5.4,1.4))],idle_t=5);s.act('rook',(3.55,2.62),face=1.75,look=[(1.4,9,(2.75,5.4,1.5),.9)],layers=[kneel(-9,1.6,1,1.6)],idle_t=7);s.cam([(0,(3.32,1.15,1.10),(2.85,5.0,1.28)),(3.4,(3.28,1.28,1.14),(2.82,5.0,1.32))],32,fstop=4,focus=2.4)
+@shot('40','workshop',5.6,vo=[('R38',1.6)],sfx=[('hum',0,.7)])
+def _(s,S): s.cam([(0,(2.72,2.75,1.60),(2.72,5.4,1.61)),(5.6,(2.72,3.12,1.61),(2.72,5.4,1.61))],31,hand=.6)
+def paper_shot(k,x,z,d0,d1,mm=50):
+    def f(s,S): s.cam([(0,(x+.05,5.38-d0,z+.01),(x,5.38,z)),(9,(x+.02,5.38-d1,z),(x,5.38,z))],mm,fstop=5.6,focus=lambda t:lerp(d0,d1,ease(t/9)),hand=.45)
+    return f
+shot('41','workshop',4.0,vo=[('R39',.7)],sfx=[('hum',0,.6)])(paper_shot('sterling',1.80,1.98,1.56,1.36))
+shot('42','workshop',3.8,vo=[('R40',1.0)],sfx=[('hum',0,.6)])(paper_shot('thorne',3.58,1.97,1.56,1.36))
+shot('43','workshop',3.8,vo=[('R41',1.0)],sfx=[('hum',0,.6)])(paper_shot('penn',2.725,1.98,1.56,1.36))
+shot('44','workshop',3.6,vo=[('T42',1.0)],sfx=[('hum',0,.6)])(paper_shot('oil',1.79,1.26,1.36,1.16))
+shot('45','workshop',7.4,vo=[('T43',1.4),('R44a',4.4)],sfx=[('hum',0,.6)])(paper_shot('vance',2.75,1.255,1.98,1.30))
+@shot('46','workshop',4.0,sfx=[('hum',0,.7)])
+def _(s,S):
+    body(s);s.act('rook',(3.30,3.92),face=1.85,look=[(-2,9,(2.75,5.4,1.3))],idle_t=11);s.act('tess',(2.22,3.80),face=1.30,look=[(-2,2.0,(2.75,5.4,1.3)),(2.3,9,(3.30,3.92,1.66),.8)],idle_t=3);s.cam([(0,(2.78,5.30,1.50),(2.76,3.6,1.58)),(4,(2.78,5.24,1.51),(2.76,3.6,1.58))],29,fstop=2.8,focus=1.42)
+@shot('47','workshop',8.5,vo=[('R44b',1.6)],sfx=[('hum',0,.8),('bell',4.2,.4)],fade=2.6)
+def _(s,S):
+    body(s);s.act('rook',(3.30,3.92),face=1.85,look=[(-2,9.5,(2.75,5.4,1.3))],idle_t=16);s.act('tess',(2.22,3.80),face=1.30,look=[(-2,.8,(3.30,3.92,1.66),.8),(1.2,9.5,(2.75,5.4,1.3))],idle_t=8);s.cam([(0,(2.86,1.30,1.52),(2.75,5.2,1.22)),(8.5,(2.86,.86,1.56),(2.75,5.2,1.18))],28)
+# ================================================================= build and render
+def build(name,w=1920,h=1080,spp=32,noise=.03,bounces=5):
+    sh=SH[name];reset();sets.ANIM.clear();R.seed(11);S=getattr(sets3,'set_'+sh['set'])();s=Stage(sh);sh['fn'](s,S);c=setup(w,h,spp,bounces,noise=noise,world=(.004,.006,.012) if sh['set']=='street' else (.0008,.0009,.0012));bpy.context.scene.camera=s.camo;c.frame_start=1;c.frame_end=s.n;c.render.use_motion_blur=True;c.render.motion_blur_shutter=.5
+    vl=bpy.context.view_layer;vl.use_pass_z=True
+    for a in ('use_pass_combined',): setattr(vl,a,True)
+    c.render.image_settings.media_type='MULTI_LAYER_IMAGE' if hasattr(c.render.image_settings,'media_type') else c.render.image_settings.media_type
+    c.render.image_settings.file_format='OPEN_EXR_MULTILAYER';c.render.image_settings.color_depth='16';c.render.image_settings.exr_codec='DWAA';s.scene=c;return s
+OFF={}
+def absstart():
+    o=0
+    for n in ORDER: OFF[n]=o;o+=round(SH[n]['dur']*FPS)
+    return o
+TOTAL=absstart()
+def render(s,f,path,seed=0):
+    t=(OFF[s.sh['name']]+f-1)/FPS;[g(t) for g in sets.ANIM]
+    for o,e,fl,ph_ in LIGHTS:
+        if fl: o.data.energy=e*(1+fl*(.5*math.sin(t*7.3+ph_)+.3*math.sin(t*13.1+ph_*2)+.35*math.sin(t*2.1+ph_*3)))
+    if s.camo.data.dof.use_dof: s.camo.data.dof.focus_distance=s.focus[min(len(s.focus)-1,f)]
+    s.scene.cycles.seed=seed+f;s.scene.frame_set(f);s.scene.render.filepath=path;bpy.ops.render.render(write_still=True)
+if __name__=='__main__': print(len(ORDER),'shots',TOTAL,'frames',round(TOTAL/FPS,1),'s')
