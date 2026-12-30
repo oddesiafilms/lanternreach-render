@@ -55,10 +55,13 @@ class Rig:
     def ik(s,M,a,b,c,target,pole,w=1.,rot=None):
         """two-bone reach: a->b->c lands c on target, middle joint bends towards pole"""
         if w<=0: return
+        if c.endswith('Hand') and w>.97: want=V(target)
+        else: want=None
         a,b,c=B+a,B+b,B+c;keep=M[c].to_3x3().copy();A=M[a].translation.copy();J=M[b].translation.copy();E_=M[c].translation.copy();T_=E_.lerp(target,w);l1=(J-A).length;l2=(E_-J).length;d=T_-A;L=min(d.length,(l1+l2)*.999);L=max(L,abs(l1-l2)*1.02);u=d.normalized();T_=A+u*L
         ca=(l1*l1+L*L-l2*l2)/(2*l1*L);pv=pole-u*pole.dot(u)
         cur=J-A;cur=cur-u*cur.dot(u);pv=pv.normalized();cur=cur.normalized() if cur.length>1e-5 else pv;pv=cur.lerp(pv,w).normalized();J2=A+u*(l1*ca)+pv*(l1*math.sqrt(max(0,1-ca*ca)))
         s.turn(M,a,(J-A).rotation_difference(J2-A));E2=M[c].translation;J3=M[b].translation;s.turn(M,b,(E2-J3).rotation_difference(T_-J3))
+        if want is not None: e_=(M[c].translation-want).length*s.H;s.err=max(getattr(s,'err',0),e_);s.errs=getattr(s,'errs',[]);s.errs.append((len(s.errs),round(e_*100)))
         if rot is not None:
             R0=M[c].to_3x3();q=(rot@R0.inverted()).to_quaternion();s.turn(M,c,Q().slerp(q,w))
         elif rot is None and c.endswith('Foot'): q=(keep@M[c].to_3x3().inverted()).to_quaternion();s.turn(M,c,q)
@@ -289,6 +292,8 @@ def palm(side,target,N,up=(0,0,1),a=-9,b=99,i=.4,o=.4,pole=None,loc=False,curl=.
         if w<=0: return
         RI=rg.wrot.transposed();tg=f0_(target,t)/rg.H if loc else rg.to_model(f0_(target,t));n=f0_(N,t) if loc else RI@f0_(N,t);n=n.normalized();F=f0_(up,t) if loc else RI@f0_(up,t);F=(F-n*F.dot(n)).normalized();A=F.cross(n) if side=='Right' else n.cross(F)
         _,Lm,_,_,_=_hand(M,side);wr=tg-F*(Lm*.70)-n*(off/rg.H);h0,_,f0,a0,_=_hand(M,side);R0=Matrix((f0,a0,f0.cross(a0))).transposed();R1=Matrix((F,A,F.cross(A))).transposed()
+        q0,q1,q2=[M[B+side+x].translation for x in ('Arm','ForeArm','Hand')];LA=(q1-q0).length+(q2-q1).length;w*=1-ease(((wr-q0).length/LA-.985)/.22)
+        if w<=.002: return
         rg.ik(M,side+'Arm',side+'ForeArm',side+'Hand',wr,V((-.35,sg*.55,-.8)) if pole is None else V(pole),w,R1@R0.transposed()@M[B+side+'Hand'].to_3x3());rg.curl(M,side,curl*w,.05*w)
     return f
 def leaf(h,ang0,u,z,off=0.):

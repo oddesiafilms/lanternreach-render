@@ -127,7 +127,7 @@ def set_living(door_open=1.25):
     box(tt+V((.02,.05,0)),tt+V((.15,.15,.03)),solid('redbook',(.10,.025,.02),.5),.004,rot=None)
     rug(2.55,2.75,2.75,1.85,PI/2);chandelier((2.35,2.6,H),15)
     coat((.03,2.05,1.75));picture((.02,2.65,1.75),(1,0,0),.34,.46,f'{AS}/night.jpg',None,'mahog',.035);ph('fancy_picture_frame_01',(.02,1.25,1.70),PI/2,1.0,rot=(0,0,PI/2));ph('hanging_picture_frame_03',(3.55,D-.03,1.55),0,.9,rot=(0,0,0))
-    umbrella((.22,2.02,0));ph('vintage_grandfather_clock_01',(.24,.38,0),PI/2,1.);light('AREA',(2.35,D-.30,1.9),.55,MOON,1.1,(PI/2,0,0),name='moon',sizey=1.7)
+    umbrella((.22,2.02,0));ph('vintage_grandfather_clock_01',(.24,.38,0),PI/2,1.);light('AREA',(2.35,D-.30,1.9),.55,MOON,1.1,(-PI/2,0,0),name='moon',sizey=1.7)
     return dict(W=W,D=D,H=H,door=dr,table=tt,fire=fw)
 def tumbler(c,fill=.5,h=.085,r=.034):
     lathe([(r*.9,0),(r,h),(r*.93,h),(r*.82,.012),(.0,.010)],realglass('rglass'),c,seg=28)

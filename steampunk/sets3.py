@@ -102,6 +102,7 @@ def passage(o,yaw,L=4.06,hw=.75,H=2.5,near=True,far=True,dim=1.):
     tube([(-hw,3.2,H-.13),(hw,3.2,H-.13)],.024,M('copper'),0);tube([(-hw,1.7,H-.13),(hw,1.7,H-.13)],.016,M('copper'),0)
     if far: pipe([(-hw,L-.05,2.36),(.12,L-.05,2.36),(.20,L-.05,2.28),(hw-.07,L-.05,2.28),(hw-.07,L-.05,.05)],.024,cu,cu)
     sconce((-hw,3.05,1.62),(1,0,0),10*dim,'white',s=.95,pipeup=.7)
+    light('AREA',(0,.06,1.7),4.5*dim,(1,.72,.45),.8,(PI/2,0,0),name='passagein',sizey=1.4).visible_glossy=False
     return group(o,yaw,before,'passage')
 def plate(path,w,h,loc,rot,e=1.):
     """a rendered view of the next place, standing behind a doorway"""
@@ -124,7 +125,7 @@ def set_lobby(open_=0):
     casing((dx0,0,0),0,dx1-dx0,dh+th+.06,ok,.3);box((dx0,-.18,dh),(dx1,-.06,dh+.10),ok,.006);e=link(bpy.data.objects.new('tr',None));leaded(dx1-dx0-.16,th-.14,dh+.13,dx0+.08,-.12,e,12,4);
     for i in (.25,.75): pass
     dl=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);dl.location=(dx0+.025,-.10,.012);d2=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);d2.location=(dx1-.025,-.10,.012);d2.rotation_euler=(0,0,PI);dl.rotation_euler.z=-open_;d2.rotation_euler.z=PI+open_
-    noshadow(plane(14,7.9,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),2.2,MOON,1.6,(PI/2+.5,0,PI),name='moon',sizey=2.2)
+    noshadow(plane(14,7.9,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),2.2,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
     mailbox((-.0,1.05+1.55,1.12),(1,0,0),10,2,1) if False else None
     mailbox((.0,2.75,1.15),(1,0,0),6,2,13,.17,.30,24);mailbox((.0,4.25,1.15),(1,0,0),6,2,1,.17,.30)
     mailbox((3.85,0,1.12),(0,1,0),5,2,25,.12,.24)
@@ -135,7 +136,7 @@ def set_lobby(open_=0):
     for s in (-1,1): scrollwork((s*.90,-.05,.16),(s*.90,9*.28,9*.175+.05),.88,I);newel((s*.92,-.14,0),1.08,I);handrail([(s*.92,-.24,1.06),(s*.92,-.05,1.10),(s*.90,9*.28,9*.175+1.0),(s*.90,9*.28+.4,9*.175+1.0)],M('mahog'))
     for o in [o for o in bpy.data.objects if o not in before and o.parent is None]: o.parent=sg
     sg.location=(W-.15,2.45,0);sg.rotation_euler=(0,0,-PI/2)
-    wall((W+.42,.9),(W+3.6,.9),4.6,b,name='s1');wall((W+3.6,4.0),(W+.42,4.0),4.6,b,name='s2');wall((W+3.6,.9),(W+3.6,4.0),4.6,plaster('old'));slab(W+.42,.9,W+3.6,4.0,4.6,plaster('ceil'),False);slab(W+.3,.9,W+3.6,4.0,-.001,tiles('octa_lobby',1.2,.62,wet=1));sconce((W+2.2,.9,2.9),(0,1,0),12);panelling((W+.42,.9),(W+3.6,.9),.98,ok);wall((W+.44,4.4),(W+.44,.4),4.6,b,[(.4,3.5,0,4.6)],.02);slab(W-.2,-.3,W+3.9,.88,4.61,M('black'),False);box((W+.43,-.4,-.1),(W+.47,1.36,4.7),M('black'),0);box((W+.43,3.55,-.1),(W+.47,5.8,4.7),M('black'),0);box((W+.36,1.2,3.02),(W+.47,3.7,4.7),b,0)
+    wall((W+.42,.9),(W+3.6,.9),4.6,b,name='s1');wall((W+3.6,4.0),(W+.42,4.0),4.6,b,name='s2');wall((W+3.6,.9),(W+3.6,4.0),4.6,plaster('old'));slab(W+.42,.9,W+3.6,4.0,4.6,plaster('ceil'),False);slab(W+.3,.9,W+3.6,4.0,-.001,tiles('octa_lobby',1.2,.62,wet=1));sconce((W+2.2,.9,2.9),(0,1,0),12);panelling((W+.42,.9),(W+3.6,.9),.98,ok);wall((W+.44,4.4),(W+.44,.4),4.6,b,[(.4,3.5,0,4.6)],.02);slab(W-.2,-.3,W+3.9,.88,4.61,M('black'),False);box((W+.43,-.4,-.1),(W+.47,1.36,4.7),b,0);box((W+.43,3.55,-.1),(W+.47,5.8,4.7),b,0);box((W+.36,1.2,3.02),(W+.47,3.7,4.7),b,0)
     mirror(W);return dict(doors=(dl,d2),W=W,D=D,H=H)
 def boardwain(x,y0,y1,z0,z1,h,mat,side):
     """sloped tongue-and-groove dado beside a stair, on wall x facing side"""
@@ -154,7 +155,7 @@ def set_stairs():
     g=link(bpy.data.objects.new('fB',None));before=set(bpy.data.objects);flight(.05,1.35,0,0,11,rs,rn,1,False);scrollwork((1.40,0,.14),(1.40,11*rn,11*rs+.03),.86,I);handrail([(1.40,-.1,1.0),(1.40,.05,1.03),(1.40,11*rn,11*rs+.95)],M('mahog'))
     for o in [o for o in bpy.data.objects if o not in before and o.parent is None]: o.parent=g
     g.location=(2.60,D,zl);g.rotation_euler=(0,0,-PI/2)
-    sash((2.45,D,zl+.80),PI,1.05,1.95,M('green'),3,(2,2),.14,view(),.75);light('AREA',(1.9,D-.4,zl+1.8),1.6,MOON,1.,(PI/2,0,0),name='moon',sizey=1.8)
+    sash((2.45,D,zl+.80),PI,1.05,1.95,M('green'),3,(2,2),.14,view(),.75);light('AREA',(1.9,D-.4,zl+1.8),1.6,MOON,1.,(-PI/2,0,0),name='moon',sizey=1.8)
     boardwain(0,1.0,yl,0,zl,1.0,ok,1);before=set(bpy.data.objects);panelling((2.65,D),(0,D),.95,ok,board=True,skip=((.1,1.35),));panelling((0,D),(0,yl),.95,ok,board=True)
     for o in bpy.data.objects:
         if o not in before and o.parent is None: o.location.z+=zl
@@ -231,7 +232,7 @@ def set_kitchen(shop_open=0,bath_open=1.75):
     for i in range(7): box((.7445,2.68+i*.034,.27),(.746,2.692+i*.034,.40),emit((1,.18,.03),.9,'ash'),0)
     for y in (2.80,3.30): lathe([(.13,0),(.13,.004),(.12,.006)],I,(.42,y,.845),seg=28)
     lathe([(.11,.845),(.105,1.0),(.09,1.08),(.085,1.12)],I,(.20,2.78,0),seg=24);tube([(.20,2.78,1.1),(.20,2.78,2.45),(.0,2.78,2.45)],.082,I,.12,res=8);[ring((.20,2.78,z),.087,.008,I) for z in (1.35,1.9)]
-    _b=set(bpy.data.objects);kettle((0,0,0),1.25,-2.07);kt=group((.42,2.80,.852),0,_b,'kettle');pot((.44,3.32,.852),.115,.13,handle=2,yaw=1.2)
+    _b=set(bpy.data.objects);kettle((0,0,0),1.25,-2.07);kt=group((.51,2.80,.852),0,_b,'kettle');pot((.44,3.32,.852),.115,.13,handle=2,yaw=1.2)
     # cupboards, stone sink
     cb=pbr('dark_wood',(.62,.45,.34),1.12,.72,.8,.08,1.1,1.1,0,dirt=.45);top=pbr('wood_table_worn',(.80,.66,.52),1.1,.85,.8,.05,1.2,1.1);st=solid('soapstone',(.045,.052,.052),.42,0,.4,.12,5,(.10,.105,.10));dz=.86
     def cup(x0,x1,dr=True):
@@ -291,7 +292,7 @@ def set_bathroom():
     for p,q in (((W,0),(W,D)),((W,D),(0,D)),((0,D),(0,0))): wall(p,q,dz,sb);trim(p,q,dz,'chair',solid('capt',(.014,.015,.014),.12))
     wall((W,0),(W,D),H-dz,pl,z=dz);wall((0,D),(0,0),H-dz,pl,z=dz);wall((W,D),(0,D),H-dz,b,[(W-wx1,W-wx0,1.72-dz,2.42-dz)],.26,z=dz);wall((0,0),(W,0),H,b,[(.85,1.85,0,2.1)])
     slab(0,-1,W,D,0,tiles('octa_bath',1.0,.82,wet=0));slab(0,0,W,D,H,plaster('ceil'),False);cornice([(0,0),(W,0),(W,D),(0,D)],H,ok);[trim(p,q,2.30,'pic',ok) for p,q in (((W,0),(W,D)),((0,D),(0,0)))]
-    sash((wx1,D,1.72),PI,wx1-wx0,.70,M('green'),3,(1,1),.10,view(),1.1,sill=True,frost=True,vz=.6);light('AREA',(1.35,D-.25,2.05),.5,MOON,1.,(PI/2-.3,0,0),name='moon',sizey=.6)
+    sash((wx1,D,1.72),PI,wx1-wx0,.70,M('green'),3,(1,1),.10,view(),1.1,sill=True,frost=True,vz=.6);light('AREA',(1.35,D-.25,2.05),.5,MOON,1.,(-PI/2+.3,0,0),name='moon',sizey=.6)
     P=M('porcelain');oo=M('oak');casing((.85,0,0),0,1.0,2.1,oo);bd=door(.95,2.07,oo,4);bd.location=(.875,-.21,.012);bd.rotation_euler.z=-1.62;wall((W+1,-.24),(-1.5,-.24),H,brick('dark'),[(W+1-1.85,W+1-.85,0,2.1)],.01);light('POINT',(1.1,-1.6,2.3),3.5,WARM,.1)
     # toilet
     c=V((.60,1.05,0));lathe([(.13,0),(.13,.05),(.10,.10),(.095,.20),(.15,.30),(.195,.38),(.20,.40),(.15,.40),(.10,.25),(0,.22)],P,c,seg=36);box((.12,.90,.0),(.44,1.20,.13),P,.04);tube([(.30,1.05,.20),(.12,1.05,.24)],.06,P,0);lathe([(.205,.402),(.21,.42),(.19,.435),(0,.437)],M('mahog'),c,seg=40);lathe([(.20,.438),(.205,.452),(.18,.466),(0,.47)],M('mahog'),c,seg=40)
@@ -336,9 +337,9 @@ def set_bedroom():
     for p,q in (((W,0),(W,D)),((W,D),(0,D)),((0,D),(0,0))): trim(p,q,0,'basebig',okh)
     casing((dx0,0,0),0,dx1-dx0,2.1,ok);dr=door(dx1-dx0-.05,2.07,ok,4);dr.location=(dx0+.025,-.02,.012);dr.rotation_euler.z=1.52
     # hall side: brick over dark panelling, as in the reference
-    wall((W+1,-.24),(-1.5,-.24),H,brick('dark'),[(W+1-dx1,W+1-dx0,0,2.1)],.01);panelling((W+1,-.26),(dx1+.14,-.26),.98,ok);panelling((dx0-.14,-.26),(-1.5,-.26),.98,ok);light('POINT',(2.6,-1.5,2.2),5,WARM,.1)
+    wall((W+1,-.24),(-1.5,-.24),1.0,plaster('green'),[(W+1-dx1,W+1-dx0,0,1.0)],.01);wall((W+1,-.24),(-1.5,-.24),H-1.0,paperwall(),[(W+1-dx1,W+1-dx0,0,1.1)],.01,z=1.0);trim((W+1,-.24),(dx1+.14,-.24),1.0,'chair',okh);trim((dx0-.14,-.24),(-1.5,-.24),1.0,'chair',okh);light('POINT',(1.0,-2.9,2.2),16,WARM,.1)
     sash((wx1,D,wz0),PI,wx1-wx0,wz1-wz0,M('green'),3,(2,2),.10,view(),.62,vz=-.1);cm=cloth_mat('drape',(.022,.026,.030),.9,.10);tube([(wx0-.35,D-.13,2.66),(wx1+.35,D-.13,2.66)],.016,M('mahog'),0);[lathe([(.0,-.035),(.03,-.015),(.03,.015),(.0,.035)],M('mahog'),(q,D-.13,2.66),(0,PI/2,0),16) for q in (wx0-.37,wx1+.37)]
-    curtain((wx0-.30,D-.13,.45),0,.70,2.20,cm,7,.04,.42,.33,1);curtain((wx1-.40,D-.13,.45),0,.70,2.20,cm,7,.04,.42,.33,-1);radiator(((wx0+wx1)/2+.15,D-.17,0),0,13,.70);light('AREA',((wx0+wx1)/2,D-.30,1.7),1.5,MOON,1.2,(PI/2,0,0),name='moon',sizey=1.6)
+    curtain((wx0-.30,D-.13,.45),0,.70,2.20,cm,7,.04,.42,.33,1);curtain((wx1-.40,D-.13,.45),0,.70,2.20,cm,7,.04,.42,.33,-1);radiator(((wx0+wx1)/2+.15,D-.17,0),0,13,.70);light('AREA',((wx0+wx1)/2,D-.30,1.7),1.5,MOON,1.2,(-PI/2,0,0),name='moon',sizey=1.6)
     pipe([(.72,D-.05,H),(.72,D-.05,2.6),(.50,D-.05,2.5),(.50,D-.05,2.0)],.028);pipe([(.76,D-.05,H),(.76,D-.05,2.0)],.013);pipe([(W-.10,D-.06,0),(W-.10,D-.06,H)],.02);pipe([(W-.18,D-.06,0),(W-.18,D-.06,H)],.02);pipe([(1.0,D-.08,.14),(1.75,D-.08,.14),(1.75,D-.08,0)],.018);pipe([(1.0,D-.08,.32),(1.9,D-.08,.32),(1.9,D-.08,0)],.018)
     # wardrobe
     m=M('mahog');box((.06,D-.72,.10),(1.0,D-.10,2.0),m,.008,uvrot=True);box((.0,D-.78,2.0),(1.06,D-.06,2.10),m,.02);box((.03,D-.75,0),(1.03,D-.08,.12),m,.012);[box((x0,D-.735,.18),(x1,D-.72,1.94),m,.010,uvrot=True) for x0,x1 in ((.09,.52),(.54,.97))];[box((x0+.06,D-.745,.30),(x1-.06,D-.732,1.82),m,.012,uvrot=True) for x0,x1 in ((.09,.52),(.54,.97))];knob((.57,D-.735,1.05),(0,-1,0),'brass_old',None,.018)
@@ -377,7 +378,7 @@ def set_bedroom():
         for y in (-.18,.18): lathe([(.014,0),(.022,.03),(.014,.07),(.024,.14),(.022,.20),(.013,.24),(.02,.38),(.022,.52)],m,(nx+x,ny+y,0),seg=14)
     lp=V((nx+.10,ny-.08,.665));lathe([(.07,0),(.07,.01),(.03,.03),(.012,.045)],B,lp,seg=28);tube([lp+V((0,0,.04)),lp+V((.05,.02,.20)),lp+V((.0,.0,.40)),lp+V((-.12,.0,.42)),lp+V((-.17,.0,.34))],.008,B,.10);noshadow(lathe([(.035,.045),(.05,.02),(.085,-.055),(.09,-.06)],shade_mat('white',2.2),lp+V((-.175,0,.31)),(0,.25,0),30));light('POINT',lp+V((-.18,0,.27)),13,WHITE,.035,flick=.02,name='bl')
     ph('alarm_clock_01',(nx-.08,ny+.10,.665),-PI/2-.3,.85,mul=(.5,.4,.3));box((nx-.21,ny-.12,.665),(nx-.03,ny+.05,.695),solid('bk9',(.05,.025,.018),.5),.004);books((nx-.18,ny+.16,.16),0,.18,.24);[box((nx+.02,ny-.12,.16+i*.034),(nx+.20,ny+.12,.192+i*.034),solid(f'bk{i+3}',((.03,.045,.035),(.08,.03,.02),(.05,.04,.025))[i%3],.5),.004) for i in range(4)]
-    sconce((3.45,D,1.70),(0,-1,0),17,'white',s=1.1);light('POINT',(2.0,2.2,H-.25),7,WARM,.15);ph('fancy_picture_frame_01',(W-.02,3.05,1.85),0,1.0,rot=(0,0,-PI/2),mul=(.55,.48,.40));rug(2.0,2.55,2.7,1.9,0)
+    sconce((3.45,D,1.70),(0,-1,0),17,'white',s=1.1);light('POINT',(2.0,2.2,H-.25),7,WARM,.15).visible_glossy=False;ph('fancy_picture_frame_01',(W-.02,3.05,1.85),0,1.0,rot=(0,0,-PI/2),mul=(.55,.48,.40));rug(2.0,2.55,2.7,1.9,0)
     return dict(W=W,D=D,H=H,door=dr)
 # ---------------------------------------------------------------- the street
 def lamp_post(x,y,lit=26,h=4.05,yaw=0):

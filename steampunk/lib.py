@@ -418,7 +418,7 @@ def curtain(p,yaw,w,h,mat,folds=7,amp=.045,gather=.55,gz=.35,side=1,parent=None)
 def cloth_mat(name,color,rough=.9,trans=.25,weave=900):
     k=('cloth',name)
     if k in MATS: return MATS[k]
-    t=T(name);n=t.noise(4,5);c=t.mix(t.ramp(n,.3,.7),tuple(x*.7 for x in color),color);b=t.n('BsdfPrincipled');t.l(c,b.inputs['Base Color']);b.inputs['Roughness'].default_value=rough;b.inputs['Sheen Weight'].default_value=.35;t.l(t.bump(t.noise(weave,2),.25,.0008),b.inputs['Normal'])
+    t=T(name);n=t.noise(4,5);c=t.mix(t.ramp(n,.3,.7),tuple(x*.7 for x in color),color);b=t.n('BsdfPrincipled');t.l(c,b.inputs['Base Color']);b.inputs['Roughness'].default_value=rough;b.inputs['Sheen Weight'].default_value=.10;t.l(t.bump(t.noise(weave,2),.25,.0008),b.inputs['Normal'])
     tr=t.n('BsdfTranslucent');t.l(c,tr.inputs[0]);m=t.n('MixShader');m.inputs[0].default_value=trans;t.l(b.outputs[0],m.inputs[1]);t.l(tr.outputs[0],m.inputs[2]);t.l(m.outputs[0],t.out.inputs[0]);MATS[k]=t.m;return t.m
 def books(p,yaw,L,h=.24,d=.17,parent=None,lean=True):
     e=link(bpy.data.objects.new('books',None),parent);e.location=p;e.rotation_euler=(0,0,yaw);x=0;cols=((.13,.028,.02),(.085,.03,.018),(.03,.045,.03),(.05,.03,.02),(.02,.022,.035),(.16,.09,.045),(.10,.022,.02));gold=M('brass_old')

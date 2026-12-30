@@ -24,7 +24,8 @@ for n,a,b,st in J['parts']:
         t1=time.time();p=f'{T}/{n}_{f:04d}.exr';render(s,f,p);P.append(p);say('FRAME',n,f,round(time.time()-t1,1))
     fade=lambda f:1. if not SH[n].get('fade') else 1-ease((f/FPS-(SH[n]['dur']-SH[n]['fade']))/SH[n]['fade'])
     if mode=='sheet':
-        for f,p in zip(fr,P): cv2.imwrite(f'{O}/{n}_{f:04d}.jpg',grade.grade_exr(p,SH[n]['set'],OFF[n]+f,1.),[1,93])
+        os.makedirs(O+'/exr',exist_ok=True)
+        for f,p in zip(fr,P): cv2.imwrite(f'{O}/{n}_{f:04d}.jpg',grade.grade_exr(p,SH[n]['set'],OFF[n]+f,1.),[1,93]);os.replace(p,O+'/exr/'+os.path.basename(p))
     else:
         ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb48le','-s',f'{w}x{h}','-r','24','-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p10le','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-profile:v','high10','-preset','medium','-crf','11',f'{O}/{n}_{a:04d}.mp4'],stdin=subprocess.PIPE)
         for f,(im,z) in zip(fr,flow_mix(P)): ff.stdin.write((grade.grade(im,z,SH[n]['set'],OFF[n]+f,fade(f))*65535).round().astype('<u2').tobytes())
