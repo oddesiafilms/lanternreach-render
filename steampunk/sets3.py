@@ -443,7 +443,7 @@ def facade(o,y0,y1,face,floors,seed,shop=None,lit=(),bays=None,fh=3.4,balcony=No
         elif r.random()<.10: l=.28
         stwin(y0+c,z,w,h,fx,o,l);k=7;[box((o-.01*fx,y0+c-w/2-.05+(w+.1)*j/k+.006,z+h-.02),(o+.022*fx,y0+c-w/2-.05+(w+.1)*(j+1)/k-.006,z+h+.24),pbr('red_brick_03',(.60,.44,.36),.7,.9,.9,0,1.2,1.,PI/2,wet=.3),.006) for j in range(k)]
     if shop: shopfront(o,shop[0],shop[1],fx,shop[2] if len(shop)>2 else .7)
-    y=(y0+.35 if r.random()<.5 else y1-.35);pipe([(o+.13*fx,y,H-.4),(o+.13*fx,y,.45),(o+.24*fx,y,.12)],.055,'copper','copper',2.2)
+    y=(y0+.35 if r.random()<.5 else y1-.35);pipe([(o+.13*fx,y,H-.4),(o+.13*fx,y,.45),(o+.24*fx,y,.12)],.055,solid('oldcopper',(.20,.085,.045),.52,1,.4,.12,11,(.05,.035,.028)),'copper',2.2)
     if balcony:
         yb,zb=balcony;I=M('iron');box((o,yb-1.3,zb-.10),(o+1.05*fx,yb+1.3,zb),I,.01);[tube([(o,yb+s*1.15,zb-.75),(o+.35*fx,yb+s*1.15,zb-.55),(o+.95*fx,yb+s*1.15,zb-.10)],.028,I,.35) for s in (-1,1)]
         for a,b in (((o+1.02*fx,yb-1.27),(o+1.02*fx,yb+1.27)),((o,yb-1.27),(o+1.02*fx,yb-1.27)),((o,yb+1.27),(o+1.02*fx,yb+1.27))):
@@ -491,27 +491,60 @@ def setts(x0,x1,y0,y1,w=.205,h=.125,pools=((.15,-1.7,.62,.30),(1.9,1.2,.42,.25),
     pd=T('puddle');pd.bsdf(Base_Color=(.006,.006,.007),Roughness=.02,IOR=1.33,Normal=pd.bump(pd.noise(3,2),.02,.002))
     for x,y,a,b in pools:   # water standing in the low spots
         q=bmesh.new();n=40;ph1,ph2=R.random()*6,R.random()*6;q.faces.new([q.verts.new((x+a*math.cos(2*PI*i/n)*(1+.22*math.sin(3*2*PI*i/n+ph1)+.12*math.sin(5*2*PI*i/n+ph2)),y+b*math.sin(2*PI*i/n)*(1+.18*math.sin(2*2*PI*i/n+ph2)+.12*math.sin(7*2*PI*i/n+ph1)),.0015)) for i in range(n)]);done(q,pd.m,'puddle',uv=False)
+LAMP=21;SKYW=46
+def steamcar(c,yaw):
+    """parked steam carriage: boiler and stack in front, closed cab behind, four spoked wheels"""
+    before=set(bpy.data.objects);I=M('iron');br=M('brass_old');body=solid('carbody',(.030,.012,.010),.28,0,.3,.05,7,(.05,.04,.03),coat=.5);wd=M('mahog');cu=M('copper')
+    box((-1.62,-.50,.56),(1.62,.50,.68),I,.02)
+    for x,rr in ((-1.05,.60),(1.10,.50)):
+        tube([(x,-.78,rr),(x,.78,rr)],.035,I,0)
+        for sy in (-1,1):
+            y=sy*.74;tube([(x+rr*math.cos(a),y,rr+rr*math.sin(a)) for a in np.linspace(0,2*PI,33)],.032,I,0,res=2);tube([(x+(rr-.05)*math.cos(a),y,rr+(rr-.05)*math.sin(a)) for a in np.linspace(0,2*PI,33)],.022,wd,0,res=2);lathe([(0,-.09),(.075,-.08),(.085,0),(.075,.08),(0,.09)],br,(x,y,rr),(PI/2,0,0),14)
+            for k in range(10): a=2*PI*k/10;tube([(x+.06*math.cos(a),y,rr+.06*math.sin(a)),(x+(rr-.05)*math.cos(a),y,rr+(rr-.05)*math.sin(a))],.016,wd,0,res=1)
+    box((-1.60,-.56,.68),(.18,.56,1.26),body,.05);box((-1.66,-.62,2.02),(.30,.62,2.12),body,.045);box((-1.60,-.585,1.24),(.18,.585,1.28),br,.006)
+    for x in (-1.57,-.72,.13):
+        for sy in (-1,1): box((x-.03,sy*.53-.03,1.26),(x+.03,sy*.53+.03,2.04),wd,.006)
+    for sy in (-1,1): plane(1.70,.74,glass('carpane',.04,(.7,.75,.8),.4),(-.72,sy*.53,1.65),(PI/2,0,0))
+    box((-1.4,-.45,1.02),(-1.0,.45,1.60),solid('seat',(.05,.012,.012),.7,0,.2,.1,9),.05)
+    lathe([(0,-.60),(.22,-.585),(.33,-.52),(.35,-.45),(.35,.48),(.33,.52),(.20,.60),(0,.62)],cu,(.92,0,1.06),(0,PI/2,0),30);[lathe([(.352,-.02),(.366,-.02),(.366,.02),(.352,.02)],br,(.92+q,0,1.06),(0,PI/2,0),30) for q in (-.38,-.05,.30)]
+    lathe([(.085,0),(.075,.10),(.070,.95),(.095,1.0),(.12,1.12),(.10,1.14)],I,(1.24,0,1.36),seg=18);lathe([(.12,0),(.13,.05),(.10,.16),(.03,.24),(0,.26)],br,(.72,0,1.38),seg=18);tube([(.40,.36,1.10),(.10,.42,1.05),(-.10,.50,.80)],.025,cu)
+    for sy in (-1,1): lathe([(.06,-.10),(.10,-.02),(.115,.05),(.105,.06)],br,(1.56,sy*.36,1.16),(0,PI/2,0),16);noshadow(lathe([(0,.055),(.095,.055)],emit((1,.58,.22),9,'carlamp'),(1.56,sy*.36,1.16),(0,PI/2,0),16))
+    light('POINT',(1.80,0,1.16),5,(1,.60,.29),.08,name='carlight');return group(c,yaw,before,'steamcar')
+def crossing(xl,xr,co,pv):
+    """where they came from: the wide street their own street runs into, with shops, lamps, tram rails and a parked carriage"""
+    st_=R.getstate();R.seed(41);st=M('stone');I=M('iron')
+    facade(xl+.6,46,62,1,4,31,(50.2,54.6,.45),{(2,1),(1,4)},6);facade(xr-1.3,46,62,-1,4,32,None,{(1,2)},6)
+    for a,b in ((-22,-2.85),(2.85,22)): slab(a,60.6,b,62,.149,pv);[box((a+i*1.15,61.86,-.05),(a+(i+1)*1.15-.012,62.14,.155),st,.02) for i in range(int((b-a)/1.15))]
+    slab(-22,71.6,22,74.2,.15,pv);[box((-22+i*1.15,71.46,-.05),(-22+(i+1)*1.15-.012,71.74,.155+R.uniform(-.004,.004)),st,.02) for i in range(38)]
+    rl=solid('railtop',(.17,.14,.115),.46,1,.35,.05,9,(.04,.028,.020));[box((-22,y-.02,-.005),(22,y+.02,.009),rl,.003) for y in (66.2,67.64)]
+    b=set(bpy.data.objects)
+    facade(0,-17,-6.6,1,4,21,(-15,-8.5,.8),{(1,1),(2,3)},4);facade(0,-6.6,4.6,1,3,22,(-4.6,2.4,1.25),{(1,1),(1,3)},5);facade(0,4.6,17,1,4,23,(6.2,13,.7),{(2,1),(1,3)},5)
+    group((0,74.2,0),-PI/2,b,'farside')
+    for x,y,w in ((-5.3,72.3,44),(3.35,72.3,44),(9,72.3,40),(-12,72.3,40),(-3.15,53.2,LAMP),(2.55,47.0,LAMP),(2.6,59.6,LAMP*1.2)): lamp_post(x,y,w)
+    light('AREA',(-.8,72.9,2.6),60,(1,.62,.30),5.5,(PI/2,0,0),name='shopspill',sizey=1.4)                    # what the shop windows throw on the pavement and into the mist
+    steamcar((-.75,70.4,0),0.03);steam((.55,70.4,2.4),.8,2.0,.45);steam((-4.2,66,.02),1.8,3.4,.40);steam((3.2,64.5,.02),1.6,3.0,.36)
+    for x,z,n in ((-9.5,14.7,0),(-1.,11.3,1),(9.5,14.7,2)): box((x-1.2,75.4,z-1.4),(x+1.2,76.4,z+1.6),brick('out'),.02);[lathe([(.14,0),(.12,.55),(.15,.60)],solid('potc',(.12,.05,.03),.8),(x-.9+i*.45,75.9,z+1.6),seg=12) for i in range(5)]
+    R.setstate(st_)
 def set_street():
     """street along +y, 9.4 m wide between fronts, bending right in the distance"""
     xl,xr=-4.7,4.7;co=pbr('square_cobblestone',(.42,.38,.34),.62,.45,.72,-.10,1.7,.95,0,wet=1.,dirt=.5);pv=pbr('stone_pavers',(.52,.47,.42),.62,.5,.8,-.05,1.4,1.,0,wet=.9,dirt=.5)
-    slab(-3.0,-12,3.0,70,-.035,solid('joint',(.018,.016,.014),.55,0,.3,.3,30));setts(-2.86,2.86,-11,34);slab(-3.0,50,3.0,70,-.006,co)
-    for a,b in ((xl-.4,-2.85),(2.85,xr+.4)): slab(a,-12,b,70,.15,pv);k=a if a>0 else b;[box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48)]
-    st=solid('railtop',(.30,.25,.20),.30,1,.35,.05,9,(.05,.035,.025));rs=solid('railside',(.10,.07,.05),.62,.6,.4,.1,14,(.03,.02,.015))
-    for x in (-.72,.72): box((x-.034,-12,-.01),(x+.034,60,.006),rs,.003);box((x-.017,-12,.0),(x+.017,60,.0085),st,.003);box((x-.075,-12,.001),(x-.045,60,.006),M('iron'),0);box((x+.045,-12,.001),(x+.075,60,.006),M('iron'),0)
-    st_=R.getstate();R.seed(77);setts(-2.86,2.86,34,50,pools=((-1.55,36.2,.50,.24),(1.95,33.2,.42,.22),(.35,39.5,.55,.26)))                       # the far end, where the film begins
-    for k in (-2.85,2.85): [box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48,72)]
+    slab(-3.0,-12,3.0,70,-.035,solid('joint',(.018,.016,.014),.55,0,.3,.3,30));setts(-2.86,2.86,-11,34);slab(-22,62,22,71.6,-.006,co)
+    for a,b in ((xl-.4,-2.85),(2.85,xr+.4)): slab(a,-12,b,62,.15,pv);k=a if a>0 else b;[box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48)]
+    st=solid('railtop',(.17,.14,.115),.46,1,.35,.05,9,(.04,.028,.020));rs=solid('railside',(.10,.07,.05),.62,.6,.4,.1,14,(.03,.02,.015))
+    for x in (-.72,.72): box((x-.034,-12,-.01),(x+.034,67.3,.006),rs,.003);box((x-.017,-12,.0),(x+.017,67.3,.0085),st,.003);box((x-.075,-12,.001),(x-.045,60,.006),M('iron'),0);box((x+.045,-12,.001),(x+.075,60,.006),M('iron'),0)
+    st_=R.getstate();R.seed(77);setts(-2.86,2.86,34,62,pools=((-1.9,46.5,.55,.26),(1.7,52,.6,.3)))                       # the far end, where the film begins
+    for k in (-2.85,2.85): [box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48,64)]
     R.setstate(st_)
     facade(xl,-9,3.2,1,4,3,(-1.4,2.0,.30),{(1,1)},5,balcony=(-.6,4.35));facade(xl-2.2,5.2,16,1,4,5,None,{(2,3)},4);facade(xl,16,30,1,4,8,(19,23,.5),{(1,2),(3,4)},6);facade(xl+.6,30,46,1,3,9,None,{(1,1)},6)
     wall((xl-2.4,3.2),(xl,3.2),14.7,brick('out'));wall((xl,16),(xl-2.4,16),14.7,brick('out'));slab(xl-2.6,3.2,xl,16,.15,pv)
     facade(xr,-9,4.0,-1,4,13,(-.4,3.2,.26),{(1,3)},5);facade(xr,4.0,17,-1,5,14,None,{(3,1),(1,3)},5,front=8.0);facade(xr-.4,17,31,-1,4,15,(18,21.5,.6),{(1,3)},6);facade(xr-1.3,31,46,-1,4,16,None,{(2,2)},6)
     # far end: the bend, spires and roofs in the fog
-    wall((-9,-12),(9,-12),12,brick('out'));wall((9,50),(-9,50),11,brick('out'));[stwin(0,0,1,1.6,1,0) for _ in ()];far=solid('far',(.02,.022,.026),.9)
-    for x,z,on in ((-3.2,2.,1),(-.8,5.4,0),(1.6,2.,0),(1.6,5.4,1),(3.6,8.6,0),(-3.2,5.4,0),(3.6,5.4,0),(-.8,8.6,0),(-.8,2.0,0)):
-        plane(.9,1.5,emit((1,.50,.17),.42,'farw') if on else solid('farn',(.012,.014,.02),.15),(x,49.93,z),(PI/2,0,0));[box((x+q-.022,49.86,z-.75),(x+q+.022,49.91,z+.75),M('green'),0) for q in (-.45,-.15,.15,.45)];[box((x-.45,49.86,z+q-.022),(x+.45,49.91,z+q+.022),M('green'),0) for q in (-.75,-.37,0,.37,.75)];box((x-.55,49.8,z-.88),(x+.55,49.95,z-.75),M('stone'),.01)
-    for x,y,h,r in ((-1.5,70,25,2.0),(5.5,78,29,2.4)): box((x-r,y-r,0),(x+r,y+r,h*.72),far,0);lathe([(r*1.15,h*.72),(r*.9,h*.78),(r*.5,h*.88),(.1,h*1.1),(0,h*1.18)],far,(x,y,0),seg=8)
+    wall((-9,-12),(9,-12),12,brick('out'));far=solid('far',(.02,.022,.026),.9)
+    crossing(xl,xr,co,pv)
+    for x,y,h,r in ((-3.4,98,27,2.2),(6.5,106,31,2.6)): box((x-r,y-r,0),(x+r,y+r,h*.72),far,0);lathe([(r*1.15,h*.72),(r*.9,h*.78),(r*.5,h*.88),(.1,h*1.1),(0,h*1.18)],far,(x,y,0),seg=8)
     for x,y,z in ((xl-1.4,-1,14.7),(xl-1.8,9,14.7),(xr+1.2,1,14.7),(xr+1.3,12,18.),(xl-1.2,22,14.7),(xr+1.1,24,14.7)): box((x-.55,y-1.1,z-1.5),(x+.55,y+1.1,z+1.7),brick('out'),.02);[lathe([(.14,0),(.12,.55),(.15,.60)],solid('potc',(.12,.05,.03),.8),(x,y-.8+i*.4,z+1.7),seg=12) for i in range(5)]
     bridge(20.5,7.4,xl,xr-.4,True);bridge(36,5.6,xl+.6,xr-1.3,False)
-    for x,y in ((-3.25,5.2),(3.25,1.6),(-3.3,17.5),(3.2,14.0),(-3.2,29.5),(3.0,27),(-2.9,41),(2.6,39),(-3.25,-6.9),(3.2,-9.6)): lamp_post(x,y,30)
+    for x,y in ((-3.25,5.2),(3.25,1.6),(-3.3,17.5),(3.2,14.0),(-3.2,29.5),(3.0,27),(-3.1,41),(-3.25,-6.9),(3.2,-9.6)): lamp_post(x,y,LAMP)
     # pipes, gauges and boxes on the near walls
     for o,f,ys in ((xl,1,(-5.4,-4.9,2.6)),(xr,-1,(-2.4,-1.9,3.6))):
         for i,y in enumerate(ys): box((o,y-.13,1.35),(o+f*.16,y+.13,1.85),M('brass_old'),.015);gauge((o+f*.16,y,1.70),(f,0,0),.085);wheel((o+f*.24,y,1.47),(f,0,0),.085,M('brass'));pipe([(o+f*.08,y-.05,1.35),(o+f*.08,y-.05,.16)],.02);pipe([(o+f*.08,y+.05,1.35),(o+f*.08,y+.05,.16)],.02);pipe([(o+f*.08,y,1.85),(o+f*.08,y,3.25)],.02)
@@ -521,5 +554,5 @@ def set_street():
     steam((-2.35,-.2,.02),1.0,2.3,.42);steam((2.35,.9,.02),1.0,2.6,.42);steam((-2.3,9.5,.02),1.3,2.8,.4);steam((xl+.5,8,.1),1.6,3.0,.35);steam((3.4,16,.1),1.6,3.2,.35)
     # night sky: heavy cloud lit from below
     sk=T('sky');g=sk.n('SeparateXYZ');sk.l(sk.uv(),g.inputs[0]);mp=sk.n('Mapping');mp.inputs['Scale'].default_value=(2.4,1.1,1);sk.l(sk.uv(),mp.inputs[0]);n=sk.noise(1.6,7,.6,mp.outputs[0],.4);e=sk.n('Emission');sk.l(sk.mix(sk.ramp(n,.32,.72),(.010,.014,.026),(.045,.062,.098)),e.inputs[0]);sk.l(e.outputs[0],sk.out.inputs[0]);noshadow(plane(240,110,sk.m,(0,110,42),(PI/2,0,0)));o=noshadow(plane(300,300,sk.m,(0,30,60),(PI,0,0)))
-    light('AREA',(0,14,24),215,(.45,.60,1),26,(0,0,0),name='skyglow',sizey=60)
+    light('AREA',(0,14,24),SKYW,(.45,.60,1),26,(0,0,0),name='skyglow',sizey=60)
     return dict(xl=xl,xr=xr)

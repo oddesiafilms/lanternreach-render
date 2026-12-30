@@ -14,6 +14,14 @@ def load(p):
     else: g=lambda e:[v for k,v in C.items() if 'Combined' in k and k.endswith(e)][0];a=np.dstack([g('.R'),g('.G'),g('.B')])
     z=z[0] if z else np.full(a.shape[:2],10.);z=z[...,0] if z.ndim==3 else z
     return np.nan_to_num(a.astype(np.float32),nan=0,posinf=60,neginf=0),np.clip(np.nan_to_num(z.astype(np.float32),nan=1e4,posinf=1e4),0,1e4)
+def index(p):
+    """1 where a person or something they carry is"""
+    os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR","1");import OpenEXR
+    with OpenEXR.File(p) as f:
+        for q in f.parts:
+            for k,v in q.channels.items():
+                if 'IndexOB' in k or 'Object Index' in k or 'IndexOB' in q.name(): a=v.pixels;a=a[...,0] if a.ndim==3 else a;return np.nan_to_num(a.astype(np.float32))
+    raise KeyError('no object index in '+p)
 def agx(x):
     M=np.array([[.842479062253094,.0784335999999992,.0792237451477643],[.0423282422610123,.878468636469772,.0791661274605434],[.0423756549057051,.0784336,.879142973793104]],np.float32);I=np.array([[1.19687900512017,-.0980208811401368,-.0990297440797205],[-.0528968517574562,1.15190312990417,-.0989611768448433],[-.0529716355144438,-.0980434501171241,1.15107367264116]],np.float32)
     v=np.maximum(x,0)@M.T;v=np.clip((np.log2(np.maximum(v,1e-10))+12.47393)/(4.026069+12.47393),0,1);v2=v*v;v4=v2*v2;v=15.5*v4*v2-40.14*v4*v+31.96*v4-6.868*v2*v+.4298*v2+.1191*v-.00232;return np.clip(v,0,1),I

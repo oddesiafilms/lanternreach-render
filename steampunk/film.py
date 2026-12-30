@@ -86,8 +86,9 @@ def _(s,S):
     v=.90;y0=36.8;ts=L1.s['R02']+2.6;ys=y0-v*ts;tg=L1.e['R03']-.7;D_=s.sh['dur']
     R_=[(-1,-.42,y0+v),(ts,-.30,ys),(ts+.9,-.22,ys-.35),(tg,-.22,ys-.35),(tg+1.0,-.28,ys-.95),(D_+2,-.40,ys-.95-v*(D_+1-tg))]
     T_=[(-1,.44,y0+v+.05),(ts+.2,.50,ys-.05),(ts+1.1,.56,ys-.55),(tg+.2,.56,ys-.55),(tg+1.2,.50,ys-1.15),(D_+2,.44,ys-1.15-v*(D_+.8-tg))]
-    s.act('rook',R_,face=[(ts,-PI/2+.55),(tg,-PI/2+.55)],look=[(L1.s['R01']-.2,L1.e['R01'],'tess',.8),(L1.s['T02']+.4,L1.s['R02']+2.2,'tess',.8),(ts+1.2,tg-.1,'tess',.95),(L1.s['R03b']-.2,L1.e['R03b'],'tess',.7)],seed=1)
-    s.act('tess',T_,face=[(ts,-PI/2-.65),(tg,-PI/2-.65)],look=[(L1.s['T01'],L1.e['T01']+1.2,'rook',.8),(L1.s['T02'],L1.s['R02']+2.0,'rook',.85),(ts+.8,tg+.3,'rook',.95),(L1.s['T04a']+.6,L1.e['T04'],'rook',.8)],seed=2)
+    aR,aT=(-3.6,-6.,1.9),(3.9,-4.,2.3)                                        # between lines they watch the street ahead, not the camera
+    s.act('rook',R_,walker=('15_',),face=[(ts,-PI/2+.55),(tg,-PI/2+.55)],look=[(-2,L1.s['R01']-.5,aR,.55),(L1.e['R01']+.3,L1.s['T02']+.1,aR,.55),(L1.s['R02']+2.4,ts+1.0,aR,.45),(tg+.1,L1.s['R03b']-.5,aR,.55),(L1.e['R03b']+.4,90,aR,.55),(L1.s['R01']-.2,L1.e['R01'],'tess',.8),(L1.s['T02']+.4,L1.s['R02']+2.2,'tess',.8),(ts+1.2,tg-.1,'tess',.95),(L1.s['R03b']-.2,L1.e['R03b'],'tess',.7)],seed=1)
+    s.act('tess',T_,walker=('15_','07_','!18_'),face=[(ts,-PI/2-.65),(tg,-PI/2-.65)],look=[(-2,L1.s['T01']-.3,aT,.55),(L1.e['T01']+1.4,L1.s['T02']-.2,aT,.55),(L1.s['R02']+2.2,ts+.6,aT,.45),(tg+.5,L1.s['T04a']+.4,aT,.5),(L1.e['T04']+.2,90,aT,.55),(L1.s['T01'],L1.e['T01']+1.2,'rook',.8),(L1.s['T02'],L1.s['R02']+2.0,'rook',.85),(ts+.8,tg+.3,'rook',.95),(L1.s['T04a']+.6,L1.e['T04'],'rook',.8)],seed=2)
     cy=lambda t:float(np.interp(t,[t_[0] for t_ in R_],[p[2] for p in R_]));K=[(0,(.35,y0-7.2,1.92),(.05,y0,1.30)),(3.2,(.30,y0-7.2,1.75),(.05,y0-3,1.30))]+[(t,(.22,cy(t)-3.25,1.50),(.10,cy(t)+.5,1.42)) for t in np.arange(5.4,ts,.6)]
     K+=[(ts+1.2,(.30,ys-3.2,1.50),(.16,ys,1.44)),(tg-1.0,(.34,ys-2.75,1.53),(.16,ys,1.48)),(tg+.6,(.32,ys-3.0,1.53),(.12,ys,1.46))]+[(t,(.28,cy(t)-2.95,1.52),(.08,cy(t)+.5,1.45)) for t in np.arange(tg+1.4,D_+1,.6)];s.cam(K,38,fstop=4,focus='rook');s.follow(2.6,(.95,.75),(1,.70,.40))
 def zr(x,y=0): return 0. if x<2.80 else .15 if x<4.0 else .235 if x<4.36 else .31
@@ -101,8 +102,8 @@ def P5(P,t0,v):
     return o+[(t,*P[-1],zz(P[-1][0]))]
 @shot('02','street',9.0,sfx=[('steps',0,'stone',.8),('wind',0,.8)])
 def _(s,S):
-    A=P5([(-.35,12.6),(.35,10.0),(1.05,9.35)],-.6,.88);t1=5.0;B_=P5([(1.05,9.35),(2.0,8.5),(4.25,7.85)],t1,.78);s.act('rook',A+B_,ground=zr,face=[(2.5,.35),(t1,.30)],look=[(1.6,5.2,(4.7,12.4,5.4),.95),(5.8,20,(4.7,8,1.9),.6)],talk=[],seed=4)
-    C=P5([(.45,13.6),(1.0,11.2),(1.55,10.35)],-.6,.88);E_=P5([(1.55,10.35),(2.4,9.2),(4.2,8.45)],t1+.5,.80);s.act('tess',C+E_,ground=zr,face=[(2.5,.35),(t1,.2)],look=[(3.2,5.8,(4.7,12.4,5.4),.95),(6.6,20,(4.7,8,1.9),.6)],seed=5)
+    A=P5([(-.35,12.6),(.35,10.0),(1.05,9.35)],-.6,.88);t1=5.0;B_=P5([(1.05,9.35),(2.0,8.5),(4.25,7.85)],t1,.78);s.act('rook',A+B_,ground=zr,walker=('15_',),face=[(2.5,.35),(t1,.30)],look=[(1.6,5.2,(4.7,12.4,5.4),.95),(5.8,20,(4.7,8,1.9),.6)],talk=[],seed=4)
+    C=P5([(.45,13.6),(1.0,11.2),(1.55,10.35)],-.6,.88);E_=P5([(1.55,10.35),(2.4,9.2),(4.2,8.45)],t1+.5,.80);s.act('tess',C+E_,ground=zr,walker=('15_','07_','!18_'),face=[(2.5,.35),(t1,.2)],look=[(3.2,5.8,(4.7,12.4,5.4),.95),(6.6,20,(4.7,8,1.9),.6)],seed=5)
     l=light('AREA',(3.75,7.9,3.0),16,(1,.70,.40),.7,(0,0,0),name='doorglow',flick=.04);l.rotation_mode='QUATERNION';l.rotation_quaternion=(V((1.3,9.7,1.1))-l.location).to_track_quat('-Z','Y')          # the two lamps beside the door
     s.cam([(0,(-2.95,6.3,1.35),(3.4,10.2,2.0)),(2.6,(-2.95,6.3,1.35),(3.8,9.9,2.45)),(5.2,(-2.9,6.2,1.35),(4.0,9.6,2.55)),(9.6,(-2.55,6.1,1.35),(4.7,8.4,1.75))],27)
 # ================================================================= LOBBY (mirrored: doors x 2.15-3.85, boxes on the x=5 wall, stairs towards -x)
@@ -238,7 +239,9 @@ def _(s,S): s.cam([(0,(2.80,3.62,1.34),(2.75,5.38,1.335)),(7,(2.78,4.12,1.32),(2
 # ================================================================= build and render
 def build(name,w=1920,h=1080,spp=32,noise=.03,bounces=5):
     sh=SH[name];reset();sets.ANIM.clear();R.seed(11);S=getattr(sets3,'set_'+sh['set'])();scans.dress(sh['set']);s=Stage(sh);s._w={};NOD[0]={'06':-34,'08':-40,'13':-40}.get(name);sh['fn'](s,S);s.finish();c=setup(w,h,spp,bounces,noise=noise,world=(.004,.006,.012) if sh['set']=='street' else (.0008,.0009,.0012));bpy.context.scene.camera=s.camo;c.frame_start=1;c.frame_end=s.n;c.render.use_motion_blur=True;c.render.motion_blur_shutter=.5
-    vl=bpy.context.view_layer;vl.use_pass_z=True;vl.use_pass_combined=True
+    vl=bpy.context.view_layer;vl.use_pass_z=True;vl.use_pass_combined=True;vl.use_pass_object_index=True
+    for r_ in s.rigs.values(): [setattr(o,'pass_index',1) for o in r_.e.children_recursive]                                          # marks people and what they carry, see rend.still_mix
+    if getattr(s,'gun',None): [setattr(o,'pass_index',1) for o in s.gun.children_recursive]
     c.render.image_settings.media_type='MULTI_LAYER_IMAGE' if hasattr(c.render.image_settings,'media_type') else c.render.image_settings.media_type
     c.render.image_settings.file_format='OPEN_EXR_MULTILAYER';c.render.image_settings.color_depth='16';c.render.image_settings.exr_codec='DWAA';s.scene=c;return s
 OFF={}

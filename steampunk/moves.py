@@ -13,22 +13,34 @@ def db():
         nm=np.array(DB['clips'])[DB['cid']];DB['clip']=nm;DB['talk']=np.isin(nm,('18_08','19_08','139_25'));DB['careful']=np.isin(nm,('91_18','77_28','77_04','139_01','139_03','139_04','139_26','139_27','91_10','91_27'))
         DB['odd']=np.isin(nm,('86_09',))
     return DB
-def chain(vx,vy,om,vz,talk,careful,quiet,seed=0,jump=1.6):
+def chain(vx,vy,om,vz,talk,careful,quiet,seed=0,jump=1.6,who=None,block=84):
     """Viterbi search: the cheapest path through all recorded frames that follows the wanted speed and turning"""
     d=db();LV=d['lv'];n=len(LV);T_=len(vx);nb=d['nb'];nd=d['nd'];pj=np.maximum(nb-1,0);J=jump+16*nd;J[(nb==0)|d['last'][pj]]=1e6;J=J.astype(np.float32);cont=np.r_[0,np.arange(n-1)];cc=np.r_[1e6,np.where(d['last'][:-1],1e6,0)].astype(np.float32)
     st=np.clip((d['side']-.43)/.07,0,3)**2*.35+d['odd']*.25;rng=np.random.default_rng(seed);st=st+rng.random(int(d['cid'].max())+1)[d['cid']]*.05;stair=d['tag']==2;BP=np.zeros((T_,n),np.int8);D_=None
-    for t in range(T_):
-        c=((LV[:,0]-vx[t])/.13)**2+((LV[:,1]-vy[t])/.13)**2+((LV[:,3]-om[t])/.55)**2+st
-        c=c+((LV[:,2]-vz[t])/.06)**2+(np.where(stair,0,2.5) if vz[t]>.05 else np.where(stair,.8,0))+np.where(d['tag']==3,6,0);c=np.minimum(c,40)
-        if t==0: c=c+rng.random(n//7+1)[np.arange(n)//7]*9.
-        if talk[t]: c=c+np.where(d['talk'],0,.25)
-        else: c=c+np.where(d['talk'],.22,0)
-        if careful[t]: c=c+np.where(d['careful'],0,.18)
-        if D_ is None: D_=c.astype(np.float32);continue
-        a=D_[cont]+cc;q=D_[pj]+J;k=q.argmin(1);b=q[np.arange(n),k];w=b<a;BP[t]=np.where(w,k+1,0);D_=(np.where(w,b,a)+c).astype(np.float32);D_-=D_.min()
-    i=int(D_.argmin());o=[i]
-    for t in range(T_-1,0,-1): k=BP[t,i];i=i-1 if k==0 else int(pj[i,k-1]);o.append(i)
-    return np.array(o[::-1])
+    ot=.55;pen=np.zeros((1,n),np.float32);NB=1
+    if who is not None:                                            # one walker, long unbroken passages, and no step used twice
+        J=J+4.5;st=st+np.where(np.any([np.char.startswith(d['clip'],w) for w in who if w[0]!='!'],0),0,1.1)*np.where(d['tag']==0,1,0);st=st+sum([np.char.startswith(d['clip'],w[1:])*3. for w in who if w[0]=='!'],np.zeros(n));ot=.85;NB=T_//block+1;pen=np.zeros((NB,n),np.float32)
+    for turn in range(1 if who is None else 4):
+        D_=None
+        for t in range(T_):
+            c=((LV[:,0]-vx[t])/.13)**2+((LV[:,1]-vy[t])/.13)**2+((LV[:,3]-om[t])/ot)**2+st
+            if who is not None and vx[t]>.4: c=c+pen[t//block]
+            c=c+((LV[:,2]-vz[t])/.06)**2+(np.where(stair,0,2.5) if vz[t]>.05 else np.where(stair,.8,0))+np.where(d['tag']==3,6,0);c=np.minimum(c,40)
+            if t==0: c=c+rng.random(n//7+1)[np.arange(n)//7]*9.
+            if talk[t]: c=c+np.where(d['talk'],0,.25)
+            else: c=c+np.where(d['talk'],.22,0)
+            if careful[t]: c=c+np.where(d['careful'],0,.18)
+            if D_ is None: D_=c.astype(np.float32);continue
+            a=D_[cont]+cc;q=D_[pj]+J;k=q.argmin(1);b=q[np.arange(n),k];w=b<a;BP[t]=np.where(w,k+1,0);D_=(np.where(w,b,a)+c).astype(np.float32);D_-=D_.min()
+        i=int(D_.argmin());o=[i]
+        for t in range(T_-1,0,-1): k=BP[t,i];i=i-1 if k==0 else int(pj[i,k-1]);o.append(i)
+        o=np.array(o[::-1])
+        if who is not None:                                        # frames already used in one stretch become expensive in every other
+            use=np.zeros((NB,n),np.float32)
+            for t in range(T_):
+                if vx[t]>.4: use[t//block,max(0,o[t]-5):o[t]+6]=1
+            pen=pen*.6+np.array([np.clip(use[:b].sum(0),0,1) for b in range(NB)],np.float32)*2.2
+    return o
 def onsets(ix):
     """frames where a foot lands while walking"""
     C=db()['C'][ix];v=np.hypot(db()['lv'][ix][:,0],db()['lv'][ix][:,1])>.35;return tuple(int(i) for sd in (0,1) for i in range(1,len(ix)) if C[i,sd] and not C[i-1,sd] and v[i])
@@ -46,7 +58,8 @@ def spans(c,mn=3,gap=2):
 class Mover:
     """same job as Actor, with recorded motion. path: [(t,x,y[,z])]; face: angle or [(t,angle)] used while standing; talk/careful: [(t0,t1)]"""
     PAD=14
-    def __init__(s,rig,path,face=None,look=None,ground=None,layers=(),talk=(),careful=(),seed=0,smooth=.32,still=False,hips=None,**_):
+    def __init__(s,rig,path,face=None,look=None,ground=None,layers=(),talk=(),careful=(),seed=0,smooth=.32,still=False,hips=None,walker=None,**_):
+        s.walker=walker
         s.r=rig;s.P=[(*p,0.)[:4] if len(p)==3 else p for p in path];s.face=face;s.lk=look or [];s.ground=ground;s.layers=layers;s.talk=talk;s.careful=careful;s.seed=seed;s.sm=smooth;s.hipsfn=hips
     def want(s,n):
         P=s.P;t=(np.arange(-s.PAD,n+s.PAD))/FPS;tp=[p[0] for p in P];X=np.stack([np.interp(t,tp,[p[i] for p in P]) for i in (1,2,3)],1)
@@ -61,12 +74,12 @@ class Mover:
         ok=~np.isnan(yaw);yaw=np.interp(np.arange(len(t)),np.where(ok)[0],np.unwrap(yaw[ok])) if ok.any() else np.zeros(len(t));yaw=gf(yaw,.30*FPS,mode='nearest');return t,X,yaw
     def solve(s,n):
         d=db();t,X,yaw=s.want(n);r=s.r;hh=r.rest[B+'Hips'].translation.z*r.H;ins=lambda R:np.array([any(a<=u<=b for a,b in R) for u in t])
-        key=hashlib.md5(repr((np.round(X,3).tolist(),np.round(yaw,3).tolist(),list(map(tuple,s.talk)),list(map(tuple,s.careful)),s.seed,getattr(s,'avoid',()),round(hh,3),len(d['cid']),7)).encode()).hexdigest()[:16];f=f'{ROOT}/moves/{key}.npy'
+        key=hashlib.md5(repr((np.round(X,3).tolist(),np.round(yaw,3).tolist(),list(map(tuple,s.talk)),list(map(tuple,s.careful)),s.seed,getattr(s,'avoid',()),round(hh,3),len(d['cid']),7)+((s.walker,5) if s.walker else ())).encode()).hexdigest()[:16];f=f'{ROOT}/moves/{key}.npy'
         if os.path.exists(f): ix=np.load(f)
         else:
             V_=np.gradient(X,axis=0)*FPS/hh;c,q=np.cos(yaw),np.sin(yaw);A=(V_[:,0]*c+V_[:,1]*q,-V_[:,0]*q+V_[:,1]*c,np.gradient(yaw)*FPS,V_[:,2],ins(s.talk),ins(s.careful),None);av=np.array(getattr(s,'avoid',()));best=-1
-            for i in range(1 if len(av)<4 else 5):
-                x=chain(*A,s.seed+101*i);o=np.array(onsets(x));sc=float(np.mean([min(abs(av-k).min(),6) for k in o])) if len(o) and len(av)>=4 else 0.
+            for i in range(1 if len(av)<4 else 2 if s.walker else 5):
+                x=chain(*A,s.seed+101*i,who=s.walker);o=np.array(onsets(x));sc=float(np.mean([min(abs(av-k).min(),6) for k in o])) if len(o) and len(av)>=4 else 0.
                 if sc>best: best,ix=sc,x
             s.offstep=best;os.makedirs(ROOT+'/moves',exist_ok=True);np.save(f,ix)
         USED.add(key+'.npy');return t,X,yaw,ix,hh
