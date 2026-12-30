@@ -1,6 +1,6 @@
 """Extra dressing with scanned real objects (Poly Haven CC0, Khronos sample assets on GitHub), set down on whatever is under them"""
 from lib import *
-import bmesh
+import bmesh,sys
 def under(x,y,z0):
     """height of the first surface below z0"""
     dg=bpy.context.evaluated_depsgraph_get();ok,loc,*_=bpy.context.scene.ray_cast(dg,V((x,y,z0)),V((0,0,-1)));return loc.z if ok else 0.
@@ -42,7 +42,7 @@ def bedroom():
 def workshop():
     ph('worn_metal_rack',(3.98,.34,0),0,.92,mul=(.62,.56,.50));K=dict(mul=(.72,.64,.55))
     for n,x,y,z,a,s in (('can_rusted',3.68,.32,2.4,.4,1.2),('can_rusted',3.84,.40,2.4,1.9,1.1),('wooden_lantern_01',4.20,.32,2.6,PI,.72),('hand_plane_no4',3.72,.30,1.42,.3,1.),('old_military_crate',4.10,.34,1.42,0,.30),('can_rusted',3.70,.40,.98,1.,1.25),('wooden_crate_01',4.12,.32,.98,.05,.34),('wooden_bucket_02',3.86,.34,.5,0,.62)): put(n,x,y,a,s,top=z,**K)
-    lean('wooden_hammer_01',4.45,.50,.16,1.35,.4,1.3);put('metal_stool_01',4.72,3.62,.3,.72,mul=(.6,.5,.44));khr('AntiqueCamera',2.30,.40,0,2.4,1.42);put('wooden_military_crate',.36,1.05,PI/2,.95,mul=(.55,.48,.42));put('gothic_statue',.36,1.05,.9,.32,top=1.2,mul=(.8,.7,.55));put('vintage_binocular',2.62,1.78,.6,1.,top=1.4)
+    lean('wooden_hammer_01',4.45,.50,.16,1.35,.4,1.3);put('metal_stool_01',4.72,3.62,.3,.72,mul=(.6,.5,.44));khr('AntiqueCamera',.46,1.02,0,.9,1.46);put('vintage_binocular',2.62,1.78,.6,1.,top=1.4)
 def dress(name):
     bpy.context.view_layer.update();st=R.getstate();R.seed(91)
     f=globals().get(name)

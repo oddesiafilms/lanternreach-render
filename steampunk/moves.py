@@ -148,13 +148,13 @@ USED=set()
 def girth(r):
     """half width of the body with clothes at hand height, read from the mesh standing with its arms out"""
     if not hasattr(r,'_g'):
-        me=r.mesh[0].data;c=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',c);c=c.reshape(-1,3);r._g=[float(np.percentile(np.abs(c[(c[:,2]>z-.012)&(c[:,2]<z+.012)][:,1]),97)) if ((c[:,2]>z-.012)&(c[:,2]<z+.012)).any() else .1 for z in np.arange(.36,.64,.02)]
+        me=r.mesh[0].data;c=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',c);c=c.reshape(-1,3);r._g=[float(np.percentile(np.abs(c[(c[:,2]>z-.012)&(c[:,2]<z+.012)][:,1]),97)) if ((c[:,2]>z-.012)&(c[:,2]<z+.012)).any() else .1 for z in np.arange(.36,.64,.02)];lo=min(r._g[:6]);r._g=[min(x,lo+.012) for x in r._g]                                   # higher up the arms themselves are in the way of the measurement
     return r._g
 def relaxed(r,M,side,k=1.):
     """arms hang beside the clothes, thumbs forward, fingers easy: each a little more bent than the one before"""
     sg=-1 if side=='Right' else 1;A,F_,H_=B+side+'Arm',B+side+'ForeArm',B+side+'Hand';d=(M[H_].translation-M[F_].translation).normalized();w=ease((-d.z-.40)/.35)
     if w>0:
-        h=M[H_].translation;tip=h+d*.07;g=float(np.interp(tip.z,np.arange(.36,.64,.02),girth(r)))+.030;x=abs(tip.x-M[B+'Hips'].translation.x);need=(g-sg*tip.y)*(1-ease((x-.09)/.08))
+        h=M[H_].translation;tip=h+d*.07;g=float(np.interp(tip.z,np.arange(.36,.64,.02),girth(r)))+.016;x=abs(tip.x-M[B+'Hips'].translation.x);need=(g-sg*tip.y)*(1-ease((x-.09)/.08))
         if need>0: L=max(.2,(M[A].translation-tip).length);r.turn(M,A,Q((1,0,0),sg*min(.40,need/L)*w))
         d=(M[H_].translation-M[F_].translation).normalized();i=M[f'{B}{side}HandIndex1'].translation-M[f'{B}{side}HandPinky1'].translation;i=(i-d*i.dot(d)).normalized();t=V((1,-.25*sg,0));t=(t-d*t.dot(d)).normalized();an=math.atan2(d.dot(i.cross(t)),i.dot(t));an=max(-1.7,min(1.7,an))*w*.92
         r.turn(M,F_,Q(d,an*.55));r.turn(M,H_,Q(d,an*.45))
