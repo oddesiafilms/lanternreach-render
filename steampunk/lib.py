@@ -306,7 +306,7 @@ def panelling(p0,p1,h,mat,w=.62,parent=None,board=False,skip=()):
                 x=u0+s*i;bx(x+.065,x+s-.065,.285,h-.115,.012,.022,.003);bx(x+.115,x+s-.115,.335,h-.165,.012,.032,.009)
         trim(q0[:2],q1[:2],0,'base',mat,parent);trim(q0[:2],q1[:2],h,'chair',mat,parent)
 # ---------------------------------------------------------------- lights and fittings
-def light(kind,loc,energy,color=(1,.62,.30),size=.04,rot=(0,0,0),flick=0,name='L',spread=None,sizey=None):
+def light(kind,loc,energy,color=(1,.62,.30),size=.04,rot=(0,0,0),flick=0,name='L',spread=None,sizey=None,reach=None):
     energy*=GAIN;l=bpy.data.lights.new(name,kind);l.energy=energy;l.color=color
     if kind=='AREA':
         l.size=size
@@ -314,6 +314,13 @@ def light(kind,loc,energy,color=(1,.62,.30),size=.04,rot=(0,0,0),flick=0,name='L
         if spread: l.spread=spread
     else: l.shadow_soft_size=size
     if kind=='SPOT' and spread: l.spot_size=spread;l.spot_blend=.8
+    if reach:                                                                      # a small flame: normal falloff, and nothing left of it past `reach` metres
+        l.use_nodes=True;nt=l.node_tree;nt.nodes.clear();ou=nt.nodes.new('ShaderNodeOutputLight');em=nt.nodes.new('ShaderNodeEmission');lp=nt.nodes.new('ShaderNodeLightPath');em.inputs[0].default_value=(1,1,1,1)
+        def mt(op,*a):
+            n=nt.nodes.new('ShaderNodeMath');n.operation=op
+            for i,v in enumerate(a): (nt.links.new(v,n.inputs[i]) if hasattr(v,'links') else setattr(n.inputs[i],'default_value',v))
+            return n.outputs[0]
+        nt.links.new(mt('POWER',mt('MAXIMUM',mt('SUBTRACT',1.,mt('POWER',mt('DIVIDE',lp.outputs['Ray Length'],reach),4.)),0.),2.),em.inputs[1]);nt.links.new(em.outputs[0],ou.inputs[0])
     o=bpy.data.objects.new(name,l);o.location=loc;o.rotation_euler=rot;link(o);LIGHTS.append((o,energy,flick,R.random()*99))
     if kind=='AREA': o.visible_glossy=name in ('undergap','gap24','gapspill');o.visible_camera=False
     return o

@@ -50,6 +50,6 @@ for n,a,b,st in J['parts']:
         ff=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb48le','-s',f'{w}x{h}','-r','24','-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p10le','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-profile:v','high10','-preset','medium','-crf','11',f'{O}/{n}_{a:04d}.mp4'],stdin=subprocess.PIPE)
         for f,(im,z) in zip(fr,still_mix(P,CAM) if PADF else flow_mix(P)):
             if f<a or f>b: continue
-            ff.stdin.write((grade.grade(im,z,SH[n]['set'],OFF[n]+f,fade(f),look=SH[n].get('look'))*65535).round().astype('<u2').tobytes())
+            grade.air_of(P[fr.index(f)]);ff.stdin.write((grade.grade(im,z,SH[n]['set'],OFF[n]+f,fade(f),look=SH[n].get('look'))*65535).round().astype('<u2').tobytes())
         ff.stdin.close();ff.wait();os.makedirs(O+'/exr',exist_ok=True);[os.replace(p,O+'/exr/'+os.path.basename(p)) for p in P]
     say('PIECE',n,a,b,round(time.time()-t,1))

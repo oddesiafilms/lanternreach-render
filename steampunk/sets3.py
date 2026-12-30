@@ -388,7 +388,7 @@ def lamp_post(x,y,lit=26,h=4.05,yaw=0):
     c=V((x,y,h-.20));gl=noshadow(lathe([(.10,.02),(.185,.42)],glass('lampg',.06,(1,.86,.62),.22),c,(0,0,yaw+PI/4),4))
     for i in range(4): a=yaw+PI/4+i*PI/2;tube([c+V((.10*math.cos(a),.10*math.sin(a),.02)),c+V((.185*math.cos(a),.185*math.sin(a),.42))],.009,I,0)
     lathe([(.21,.42),(.20,.45),(.10,.56),(.08,.60),(.05,.62),(.055,.66),(.02,.70),(.012,.80),(0,.82)],I,c,(0,0,yaw+PI/4),4 if False else 8);lathe([(.105,0),(.105,.02)],I,c,(0,0,0),12)
-    if lit: noshadow(lathe([(.0,.08),(.045,.12),(.055,.18),(.03,.27),(.0,.33)],emit((1,.52,.17),34,'gas'),c,seg=14));light('POINT',c+V((0,0,.20)),lit*1.30,(1,.60,.29),.07,flick=.05,name='lamp')
+    if lit: noshadow(lathe([(.0,.08),(.045,.12),(.055,.18),(.03,.27),(.0,.33)],emit((1,.52,.17),34,'gas'),c,seg=14));light('POINT',c+V((0,0,.20)),lit*1.30,(1,.53,.20),.07,flick=.05,name='lamp',reach=REACH)
 def stwin(x,z,w,h,face,o,lit=0,arch=.10,parent=None,cols=3):
     """street window. o = wall x, face = +1 looks to +x"""
     e=link(bpy.data.objects.new('stw',None),parent);e.location=(o,x,z);e.rotation_euler=(0,0,PI/2 if face>0 else -PI/2);g=M('green');st=M('stone');y=.13 # local -y points into the street
@@ -399,7 +399,7 @@ def stwin(x,z,w,h,face,o,lit=0,arch=.10,parent=None,cols=3):
     for i in range(1,cols): xx=-w/2+w*i/cols;s((xx-.012,y-.012,0),(xx+.012,y+.012,h),g,.002)
     for k in (.25,.75): s((-w/2,y-.012,h*k-.012),(w/2,y+.012,h*k+.012),g,.002)
     plane(w,h,glass('stpane',.03,(.7,.75,.8),.35),(0,y+.012,h/2),(PI/2,0,0),e)
-    if lit: plane(w*1.16,h*1.06,image_mat(f'{AS}/room{int(x*7)%3}.jpg',emis=abs(lit)*2.6,tint=(1,.80,.55),key=('room',int(x*7)%3,lit)),(0,y+.16,h/2),(PI/2,0,0),e);
+    if lit: plane(w*1.16,h*1.06,image_mat(f'{AS}/room{int(x*7)%3}.jpg',emis=abs(lit)*2.6,tint=(1,.62,.28),key=('room',int(x*7)%3,lit)),(0,y+.16,h/2),(PI/2,0,0),e);
     else: plane(w*1.4,h*1.2,M('black'),(0,y+.35,h/2),(PI/2,0,0),e)
 def shopfront(o,y0,y1,face,lit=.7):
     """dark green shopfront with panes, stall riser and fascia"""
@@ -418,7 +418,7 @@ def entrance(o,yc,face,z0=.31):
     for sx in (-1,1): box((sx*1.0-.13,-.10,z0),(sx*1.0+.13,.03,3.42),st,.016);box((sx*1.0-.17,-.14,z0),(sx*1.0+.17,.03,z0+.34),st,.02)
     box((-1.30,-.24,3.42),(1.30,.03,3.62),st,.02);box((-1.42,-.34,3.62),(1.42,.03,3.72),st,.02)
     noshadow(plane(3.6,3.2,image_mat(f'{AS}/lobby_plate.jpg',emis=1.3,key='lobpl') if os.path.exists(f'{AS}/lobby_plate.jpg') else emit((1,.62,.32),.35,'lobglow'),(0,1.6,1.75),(PI/2,0,0)));[box((sx*1.5-.01,0,0),(sx*1.5+.01,1.6,3.4),M('black'),0) for sx in (-1,1)]
-    for sx in (-1,1): c=V((sx*1.0,-.20,2.35));box(c+V((-.05,-.05,.19)),c+V((.05,.05,.23)),M('iron'),.01);noshadow(lathe([(.05,-.12),(.075,.18)],glass('lampg',.06,(1,.86,.62),.22),c,(0,0,PI/4),4));tube([c+V((0,.18,.27)),c+V((0,.02,.30)),c+V((0,0,.23))],.010,M('iron'),.03);flame(c+V((0,0,-.02)),1.3,None,70);light('POINT',c+V((0,0,.02)),6.5,(1,.60,.29),.05,flick=.05,name='doorlamp')
+    for sx in (-1,1): c=V((sx*1.0,-.20,2.35));box(c+V((-.05,-.05,.19)),c+V((.05,.05,.23)),M('iron'),.01);noshadow(lathe([(.05,-.12),(.075,.18)],glass('lampg',.06,(1,.86,.62),.22),c,(0,0,PI/4),4));tube([c+V((0,.18,.27)),c+V((0,.02,.30)),c+V((0,0,.23))],.010,M('iron'),.03);flame(c+V((0,0,-.02)),1.3,None,70);light('POINT',c+V((0,0,.02)),3.4,(1,.53,.20),.05,flick=.05,name='doorlamp')
     return group((o,yc,0),PI/2 if face>0 else -PI/2,before,'entrance')
 def facade(o,y0,y1,face,floors,seed,shop=None,lit=(),bays=None,fh=3.4,balcony=None,depth=1.,front=None):
     """brick front of one building. windows are real openings"""
@@ -439,8 +439,8 @@ def facade(o,y0,y1,face,floors,seed,shop=None,lit=(),bays=None,fh=3.4,balcony=No
     for i in range(int(L/.42)): box((o,y0+.1+i*.42,H-.30),(o+.17*fx,y0+.24+i*.42,H-.16),st,.012)
     for c,z,w,h,f,i in W_:
         l=.0
-        if (f,i) in lit: l=1.15
-        elif r.random()<.10: l=.28
+        if (f,i) in lit: l=.50
+        elif r.random()<.10: l=.09
         stwin(y0+c,z,w,h,fx,o,l);k=7;[box((o-.01*fx,y0+c-w/2-.05+(w+.1)*j/k+.006,z+h-.02),(o+.022*fx,y0+c-w/2-.05+(w+.1)*(j+1)/k-.006,z+h+.24),pbr('red_brick_03',(.60,.44,.36),.7,.9,.9,0,1.2,1.,PI/2,wet=.3),.006) for j in range(k)]
     if shop: shopfront(o,shop[0],shop[1],fx,shop[2] if len(shop)>2 else .7)
     y=(y0+.35 if r.random()<.5 else y1-.35);pipe([(o+.13*fx,y,H-.4),(o+.13*fx,y,.45),(o+.24*fx,y,.12)],.055,solid('oldcopper',(.20,.085,.045),.52,1,.4,.12,11,(.05,.035,.028)),'copper',2.2)
@@ -486,12 +486,12 @@ def setts(x0,x1,y0,y1,w=.205,h=.125,pools=((.15,-1.7,.62,.30),(1.9,1.2,.42,.25),
                         for l in fc.loops: l[uv].uv=(l.vert.co.x+o[0],l.vert.co.y+o[1]);l[cl]=(tn,tn,tn,1)
             x+=ww
     t=T('sett');vc=t.n('VertexColor',layer_name='tone');mp=t.n('Mapping');mp.inputs['Scale'].default_value=(1.3,1.3,1);t.l(t.uv(),mp.inputs[0]);d=t.img(f'{PH}/tex/stone_pavers_diff.jpg',mp.outputs[0]);h_=t.n('HueSaturation');h_.inputs['Saturation'].default_value=.4;h_.inputs['Value'].default_value=.55;t.l(d,h_.inputs['Color']);c=t.mix(1.,h_.outputs[0],vc.outputs[0],'MULTIPLY')
-    fine=t.noise(55,5,.6);big=t.noise(.5,4,.55);med=t.noise(2.6,4);wet=t.math('MULTIPLY',t.ramp(big,.30,.62,.35,1.),t.ramp(med,.2,.6,.6,1.));c=t.mix(t.math('MULTIPLY',wet,.65),c,t.mix(1.,c,(.42,.42,.45),'MULTIPLY'));r=t.math('SUBTRACT',t.math('ADD',.52,t.math('MULTIPLY',fine,.18)),t.math('MULTIPLY',wet,.36),clamp=True)
+    fine=t.noise(55,5,.6);big=t.noise(.5,4,.55);med=t.noise(2.6,4);wet=t.math('MULTIPLY',t.ramp(big,.30,.62,.35,1.),t.ramp(med,.2,.6,.6,1.));c=t.mix(t.math('MULTIPLY',wet,.65),c,t.mix(1.,c,(.42,.42,.45),'MULTIPLY'));r=t.math('SUBTRACT',t.math('ADD',.49,t.math('MULTIPLY',fine,.12)),t.math('MULTIPLY',wet,.29),clamp=True)
     t.bsdf(Base_Color=c,Roughness=r,Normal=t.bump(fine,.42,.004));done(bm,t.m,'setts',uv=False)
     pd=T('puddle');pd.bsdf(Base_Color=(.006,.006,.007),Roughness=.02,IOR=1.33,Normal=pd.bump(pd.noise(3,2),.02,.002))
     for x,y,a,b in pools:   # water standing in the low spots
         q=bmesh.new();n=40;ph1,ph2=R.random()*6,R.random()*6;q.faces.new([q.verts.new((x+a*math.cos(2*PI*i/n)*(1+.22*math.sin(3*2*PI*i/n+ph1)+.12*math.sin(5*2*PI*i/n+ph2)),y+b*math.sin(2*PI*i/n)*(1+.18*math.sin(2*2*PI*i/n+ph2)+.12*math.sin(7*2*PI*i/n+ph1)),.0015)) for i in range(n)]);done(q,pd.m,'puddle',uv=False)
-LAMP=21;SKYW=46
+LAMP=25.;REACH=8.5;SKYW=24.
 def steamcar(c,yaw):
     """parked steam carriage: boiler and stack in front, closed cab behind, four spoked wheels"""
     before=set(bpy.data.objects);I=M('iron');br=M('brass_old');body=solid('carbody',(.030,.012,.010),.28,0,.3,.05,7,(.05,.04,.03),coat=.5);wd=M('mahog');cu=M('copper')
@@ -509,7 +509,7 @@ def steamcar(c,yaw):
     lathe([(0,-.60),(.22,-.585),(.33,-.52),(.35,-.45),(.35,.48),(.33,.52),(.20,.60),(0,.62)],cu,(.92,0,1.06),(0,PI/2,0),30);[lathe([(.352,-.02),(.366,-.02),(.366,.02),(.352,.02)],br,(.92+q,0,1.06),(0,PI/2,0),30) for q in (-.38,-.05,.30)]
     lathe([(.085,0),(.075,.10),(.070,.95),(.095,1.0),(.12,1.12),(.10,1.14)],I,(1.24,0,1.36),seg=18);lathe([(.12,0),(.13,.05),(.10,.16),(.03,.24),(0,.26)],br,(.72,0,1.38),seg=18);tube([(.40,.36,1.10),(.10,.42,1.05),(-.10,.50,.80)],.025,cu)
     for sy in (-1,1): lathe([(.06,-.10),(.10,-.02),(.115,.05),(.105,.06)],br,(1.56,sy*.36,1.16),(0,PI/2,0),16);noshadow(lathe([(0,.055),(.095,.055)],emit((1,.58,.22),9,'carlamp'),(1.56,sy*.36,1.16),(0,PI/2,0),16))
-    light('POINT',(1.80,0,1.16),5,(1,.60,.29),.08,name='carlight');return group(c,yaw,before,'steamcar')
+    light('POINT',(1.80,0,1.16),5,(1,.60,.29),.08,name='carlight',reach=6.);return group(c,yaw,before,'steamcar')
 def crossing(xl,xr,co,pv):
     """where they came from: the wide street their own street runs into, with shops, lamps, tram rails and a parked carriage"""
     st_=R.getstate();R.seed(41);st=M('stone');I=M('iron')
@@ -518,10 +518,10 @@ def crossing(xl,xr,co,pv):
     slab(-22,71.6,22,74.2,.15,pv);[box((-22+i*1.15,71.46,-.05),(-22+(i+1)*1.15-.012,71.74,.155+R.uniform(-.004,.004)),st,.02) for i in range(38)]
     rl=solid('railtop',(.17,.14,.115),.46,1,.35,.05,9,(.04,.028,.020));[box((-22,y-.02,-.005),(22,y+.02,.009),rl,.003) for y in (66.2,67.64)]
     b=set(bpy.data.objects)
-    facade(0,-17,-6.6,1,4,21,(-15,-8.5,.8),{(1,1),(2,3)},4);facade(0,-6.6,4.6,1,3,22,(-4.6,2.4,1.25),{(1,1),(1,3)},5);facade(0,4.6,17,1,4,23,(6.2,13,.7),{(2,1),(1,3)},5)
+    facade(0,-17,-6.6,1,4,21,(-15,-8.5,.3),{(1,1),(2,3)},4);facade(0,-6.6,4.6,1,3,22,(-4.6,2.4,.55),{(1,1),(1,3)},5);facade(0,4.6,17,1,4,23,(6.2,13,.25),{(2,1),(1,3)},5)
     group((0,74.2,0),-PI/2,b,'farside')
-    for x,y,w in ((-5.3,72.3,44),(3.35,72.3,44),(9,72.3,40),(-12,72.3,40),(-3.15,53.2,LAMP),(2.55,47.0,LAMP),(2.6,59.6,LAMP*1.2)): lamp_post(x,y,w)
-    light('AREA',(-.8,72.9,2.6),60,(1,.62,.30),5.5,(PI/2,0,0),name='shopspill',sizey=1.4)                    # what the shop windows throw on the pavement and into the mist
+    for x,y,w in ((-5.3,72.3,LAMP*1.2),(3.35,72.3,LAMP*1.2),(9,72.3,LAMP),(-12,72.3,LAMP),(-3.15,53.2,LAMP),(2.55,47.0,LAMP),(2.6,59.6,LAMP*1.2)): lamp_post(x,y,w)
+    light('AREA',(-.8,72.9,2.6),11,(1,.55,.22),5.5,(PI/2,0,0),name='shopspill',sizey=1.4,reach=8.)                    # what the shop windows throw on the pavement and into the mist
     steamcar((-.75,70.4,0),0.03);steam((.55,70.4,2.4),.8,2.0,.45);steam((-4.2,66,.02),1.8,3.4,.40);steam((3.2,64.5,.02),1.6,3.0,.36)
     for x,z,n in ((-9.5,14.7,0),(-1.,11.3,1),(9.5,14.7,2)): box((x-1.2,75.4,z-1.4),(x+1.2,76.4,z+1.6),brick('out'),.02);[lathe([(.14,0),(.12,.55),(.15,.60)],solid('potc',(.12,.05,.03),.8),(x-.9+i*.45,75.9,z+1.6),seg=12) for i in range(5)]
     R.setstate(st_)
@@ -553,6 +553,6 @@ def set_street():
     for x,y in ((-2.35,-.2),(2.35,.9),(-2.3,9.5)): box((x-.32,y-.22,.001),(x+.32,y+.22,.006),M('black'),0);[box((x-.32,y-.2+i*.05,.004),(x+.32,y-.18+i*.05,.014),M('iron_rust'),.002) for i in range(9)]
     steam((-2.35,-.2,.02),1.0,2.3,.42);steam((2.35,.9,.02),1.0,2.6,.42);steam((-2.3,9.5,.02),1.3,2.8,.4);steam((xl+.5,8,.1),1.6,3.0,.35);steam((3.4,16,.1),1.6,3.2,.35)
     # night sky: heavy cloud lit from below
-    sk=T('sky');g=sk.n('SeparateXYZ');sk.l(sk.uv(),g.inputs[0]);mp=sk.n('Mapping');mp.inputs['Scale'].default_value=(2.4,1.1,1);sk.l(sk.uv(),mp.inputs[0]);n=sk.noise(1.6,7,.6,mp.outputs[0],.4);e=sk.n('Emission');sk.l(sk.mix(sk.ramp(n,.32,.72),(.010,.014,.026),(.045,.062,.098)),e.inputs[0]);sk.l(e.outputs[0],sk.out.inputs[0]);noshadow(plane(240,110,sk.m,(0,110,42),(PI/2,0,0)));o=noshadow(plane(300,300,sk.m,(0,30,60),(PI,0,0)))
-    light('AREA',(0,14,24),SKYW,(.45,.60,1),26,(0,0,0),name='skyglow',sizey=60)
+    sk=T('sky');g=sk.n('SeparateXYZ');sk.l(sk.uv(),g.inputs[0]);mp=sk.n('Mapping');mp.inputs['Scale'].default_value=(2.4,1.1,1);sk.l(sk.uv(),mp.inputs[0]);n=sk.noise(1.6,7,.6,mp.outputs[0],.4);e=sk.n('Emission');sk.l(sk.mix(sk.ramp(n,.32,.72),(.0025,.0050,.016),(.010,.020,.056)),e.inputs[0]);sk.l(e.outputs[0],sk.out.inputs[0]);noshadow(plane(240,110,sk.m,(0,110,42),(PI/2,0,0)));o=noshadow(plane(300,300,sk.m,(0,30,60),(PI,0,0)))
+    light('AREA',(0,14,24),SKYW,(.30,.52,1),26,(0,0,0),name='skyglow',sizey=60)
     return dict(xl=xl,xr=xr)
