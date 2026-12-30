@@ -37,7 +37,7 @@ def airlight(z,h,w,k):
     return cv2.GaussianBlur(o,(0,0),max(.6,1.3*w/1920))
 def lens(a,z,st):
     """air and lens glow, still in linear light"""
-    h,w=a.shape[:2];k,fc=FOG[st];a=np.minimum(a,60.)*EXP[st];t=np.exp(-k*np.minimum(z,70))[...,None];small=cv2.resize(np.minimum(a,14),(w//4,h//4),interpolation=cv2.INTER_AREA);S=w/1920
+    h,w=a.shape[:2];k,fc=FOG[st];a=np.minimum(a,60.)*EXP[st];t=cv2.GaussianBlur(np.exp(-k*np.minimum(z,70)).astype(np.float32),(0,0),max(.6,1.1*w/1920))[...,None];small=cv2.resize(np.minimum(a,14),(w//4,h//4),interpolation=cv2.INTER_AREA);S=w/1920
     def g(s): return cv2.resize(cv2.GaussianBlur(small,(0,0),max(.6,s*S/4)),(w,h),interpolation=cv2.INTER_LINEAR)
     wide=.55*g(70)+.45*g(230);a=a*t+(1-t)*((np.array(NIGHT,np.float32) if AIR else np.array(fc,np.float32))+wide*(.16 if AIR else .95 if st=='street' else .6));a=a+airlight(z,h,w,AIR.get('k',.004))*EXP[st] if AIR else a
     hot=np.minimum(np.maximum(small-1.1,0),7);blo=lambda s:cv2.resize(cv2.GaussianBlur(hot,(0,0),max(.6,s*S/4)),(w,h),interpolation=cv2.INTER_LINEAR);a=a+.050*blo(8)+.034*blo(30)*np.array([1.08,1,.86],np.float32)+.022*blo(110)*np.array([1.15,1,.8],np.float32)

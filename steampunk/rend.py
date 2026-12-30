@@ -19,7 +19,7 @@ def still_mix(P,CAM,N=5):
     """for a moving camera in a standing world: every pixel of the set is looked up again in the frames before and after, at the exact place where the camera saw it.
     stones, bricks and lamps then keep their shape instead of being re-invented by the noise filter each frame. people keep the softer flow blend"""
     import numpy as np
-    L=[grade.load(p) for p in P];ID=[grade.index(p) for p in P];MK=[cv2.dilate((i>.02).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13))).astype(np.float32) for i in ID];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);fl=list(flow_mix(P))
+    L=[(a,cv2.medianBlur(cv2.medianBlur(np.minimum(z,400.).astype(np.float32),3),3)) for a,z in map(grade.load,P)];ID=[grade.index(p) for p in P];MK=[cv2.dilate((i>.02).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13))).astype(np.float32) for i in ID];yy,xx=np.mgrid[0:h,0:w].astype(np.float32);fl=list(flow_mix(P))
     tm=lambda q:np.log1p(np.clip(q,0,30)*12);TM=[tm(a) for a,_ in L];LO=[cv2.GaussianBlur(cv2.resize(a.mean(2),(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),2.2) for a in TM]
     for i,(a,z) in enumerate(L):
         M,fx=CAM[i];S=TM[i].copy();W_=np.ones((h,w),np.float32);zi=np.minimum(z,400.);X=(xx+.5-w/2)/fx*zi;Y=-(yy+.5-h/2)/fx*zi;Pw=np.stack([X,Y,-zi],2)@M[:3,:3].T+M[:3,3]
@@ -29,7 +29,7 @@ def still_mix(P,CAM,N=5):
             g=lambda im,it=cv2.INTER_LINEAR:cv2.remap(im,u,v,it,borderMode=cv2.BORDER_CONSTANT,borderValue=0)
             b=cv2.remap(TM[j],u,v,cv2.INTER_CUBIC,borderMode=cv2.BORDER_CONSTANT,borderValue=0);zb=g(np.minimum(L[j][1],400.),cv2.INTER_NEAREST);inside=(u>1)&(u<w-2)&(v>1)&(v<h-2)
             ok=inside&(np.abs(zb-zz)<.03*zz+.05)&(g(MK[j])<.01);lo=cv2.remap(LO[j],(u+.5)/4-.5,(v+.5)/4-.5,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE);dl=np.abs(lo-cv2.resize(LO[i],(w,h),interpolation=cv2.INTER_LINEAR))
-            k=(1-abs(j-i)/(N+1.))*ok*np.exp(-(dl/.10)**2);S+=b*k[...,None];W_+=k
+            ok=cv2.GaussianBlur(cv2.erode(ok.astype(np.uint8),np.ones((3,3),np.uint8)).astype(np.float32),(0,0),.7)*inside;k=(1-abs(j-i)/(N+1.))*ok*np.exp(-(dl/.10)**2);S+=b*k[...,None];W_+=k
         st_=np.expm1(np.maximum(S/W_[...,None],0))/12;m=cv2.GaussianBlur(MK[i],(0,0),2.)[...,None];yield st_*(1-m)+fl[i][0]*m,z
 for n,a,b,st in J['parts']:
     t=time.time();s=build(n,w,h,spp,J.get('noise',.03))
