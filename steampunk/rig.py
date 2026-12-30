@@ -292,7 +292,7 @@ def palm(side,target,N,up=(0,0,1),a=-9,b=99,i=.4,o=.4,pole=None,loc=False,curl=.
         if w<=0: return
         RI=rg.wrot.transposed();tg=f0_(target,t)/rg.H if loc else rg.to_model(f0_(target,t));n=f0_(N,t) if loc else RI@f0_(N,t);n=n.normalized();F=f0_(up,t) if loc else RI@f0_(up,t);F=(F-n*F.dot(n)).normalized();A=F.cross(n) if side=='Right' else n.cross(F)
         _,Lm,_,_,_=_hand(M,side);wr=tg-F*(Lm*.70)-n*(off/rg.H);h0,_,f0,a0,_=_hand(M,side);R0=Matrix((f0,a0,f0.cross(a0))).transposed();R1=Matrix((F,A,F.cross(A))).transposed()
-        q0,q1,q2=[M[B+side+x].translation for x in ('Arm','ForeArm','Hand')];LA=(q1-q0).length+(q2-q1).length;w*=1-ease(((wr-q0).length/LA-.985)/.22)
+        q0,q1,q2=[M[B+side+x].translation for x in ('Arm','ForeArm','Hand')];LA=(q1-q0).length+(q2-q1).length;w0=w;w*=1-ease(((wr-q0).length/LA-.985)/.22);rg.contacts=getattr(rg,'contacts',[]);rg.contacts.append((round(t,2),side,round(w0,2),round(w,2),round(((wr-q0).length-LA)*rg.H,3)))
         if w<=.002: return
         rg.ik(M,side+'Arm',side+'ForeArm',side+'Hand',wr,V((-.35,sg*.55,-.8)) if pole is None else V(pole),w,R1@R0.transposed()@M[B+side+'Hand'].to_3x3());rg.curl(M,side,curl*w,.05*w)
     return f

@@ -20,6 +20,7 @@ def chain(vx,vy,om,vz,talk,careful,quiet,seed=0,jump=1.6):
     for t in range(T_):
         c=((LV[:,0]-vx[t])/.13)**2+((LV[:,1]-vy[t])/.13)**2+((LV[:,3]-om[t])/.55)**2+st
         c=c+((LV[:,2]-vz[t])/.06)**2+(np.where(stair,0,2.5) if vz[t]>.05 else np.where(stair,.8,0))+np.where(d['tag']==3,6,0);c=np.minimum(c,40)
+        if t==0: c=c+rng.random(n//7+1)[np.arange(n)//7]*9.
         if talk[t]: c=c+np.where(d['talk'],0,.25)
         else: c=c+np.where(d['talk'],.22,0)
         if careful[t]: c=c+np.where(d['careful'],0,.18)
@@ -28,6 +29,9 @@ def chain(vx,vy,om,vz,talk,careful,quiet,seed=0,jump=1.6):
     i=int(D_.argmin());o=[i]
     for t in range(T_-1,0,-1): k=BP[t,i];i=i-1 if k==0 else int(pj[i,k-1]);o.append(i)
     return np.array(o[::-1])
+def onsets(ix):
+    """frames where a foot lands while walking"""
+    C=db()['C'][ix];v=np.hypot(db()['lv'][ix][:,0],db()['lv'][ix][:,1])>.35;return tuple(int(i) for sd in (0,1) for i in range(1,len(ix)) if C[i,sd] and not C[i-1,sd] and v[i])
 def spans(c,mn=3,gap=2):
     c=c.copy();n=len(c);i=0;S=[]
     while i<n:
@@ -57,10 +61,14 @@ class Mover:
         ok=~np.isnan(yaw);yaw=np.interp(np.arange(len(t)),np.where(ok)[0],np.unwrap(yaw[ok])) if ok.any() else np.zeros(len(t));yaw=gf(yaw,.30*FPS,mode='nearest');return t,X,yaw
     def solve(s,n):
         d=db();t,X,yaw=s.want(n);r=s.r;hh=r.rest[B+'Hips'].translation.z*r.H;ins=lambda R:np.array([any(a<=u<=b for a,b in R) for u in t])
-        key=hashlib.md5(repr((np.round(X,3).tolist(),np.round(yaw,3).tolist(),list(map(tuple,s.talk)),list(map(tuple,s.careful)),s.seed,round(hh,3),len(d['cid']),7)).encode()).hexdigest()[:16];f=f'{ROOT}/moves/{key}.npy'
+        key=hashlib.md5(repr((np.round(X,3).tolist(),np.round(yaw,3).tolist(),list(map(tuple,s.talk)),list(map(tuple,s.careful)),s.seed,getattr(s,'avoid',()),round(hh,3),len(d['cid']),7)).encode()).hexdigest()[:16];f=f'{ROOT}/moves/{key}.npy'
         if os.path.exists(f): ix=np.load(f)
         else:
-            V_=np.gradient(X,axis=0)*FPS/hh;c,q=np.cos(yaw),np.sin(yaw);ix=chain(V_[:,0]*c+V_[:,1]*q,-V_[:,0]*q+V_[:,1]*c,np.gradient(yaw)*FPS,V_[:,2],ins(s.talk),ins(s.careful),None,s.seed);os.makedirs(ROOT+'/moves',exist_ok=True);np.save(f,ix)
+            V_=np.gradient(X,axis=0)*FPS/hh;c,q=np.cos(yaw),np.sin(yaw);A=(V_[:,0]*c+V_[:,1]*q,-V_[:,0]*q+V_[:,1]*c,np.gradient(yaw)*FPS,V_[:,2],ins(s.talk),ins(s.careful),None);av=np.array(getattr(s,'avoid',()));best=-1
+            for i in range(1 if len(av)<4 else 5):
+                x=chain(*A,s.seed+101*i);o=np.array(onsets(x));sc=float(np.mean([min(abs(av-k).min(),6) for k in o])) if len(o) and len(av)>=4 else 0.
+                if sc>best: best,ix=sc,x
+            s.offstep=best;os.makedirs(ROOT+'/moves',exist_ok=True);np.save(f,ix)
         USED.add(key+'.npy');return t,X,yaw,ix,hh
     def bake(s,n,pre=1):
         d=db();r=s.r;t,X,yaw,ix,hh=s.solve(n);T_=len(ix);lv=d['lv'][ix];q=d['q'][ix].astype(np.float64).copy();hp=d['hip'][ix].astype(np.float64).copy();NM=d['names']
@@ -75,7 +83,7 @@ class Mover:
         om=gf(lv[:,3],1.);yw=np.cumsum(om)/FPS;yw=yw+gf(yaw-yw,.35*FPS,mode='nearest');c,sn=np.cos(yw),np.sin(yw);v=np.stack([lv[:,0]*c-lv[:,1]*sn,lv[:,0]*sn+lv[:,1]*c],1)*hh;v=gf(v,1.,axis=0);xy=np.cumsum(v,0)/FPS;xy=xy+gf(X[:,:2]-xy,.45*FPS,axis=0,mode='nearest');z=X[:,2];s.warp=np.abs(np.gradient(X[:,:2]-xy,axis=0)).max()*FPS
         # rest-pose correction per joint
         rest={n_:r.rest[B+n_].to_3x3() for n_ in NM};pos0={n_:r.rest[B+n_].translation for n_ in NM};KD=dict(LeftShoulder='LeftArm',LeftArm='LeftForeArm',LeftForeArm='LeftHand',LeftUpLeg='LeftLeg',LeftLeg='LeftFoot');KD.update({k.replace('Left','Right'):v_.replace('Left','Right') for k,v_ in list(KD.items())});cor={}
-        idle=r.sample('idle',10.);fk0={n_:(Matrix.Translation(idle[n_][0]*0)@idle[n_][1].to_matrix().to_4x4()) for n_ in r.names};Rs=Ro.from_quat(q.reshape(-1,4)).as_matrix().reshape(T_,-1,3,3);par={n_:r.par[B+n_] for n_ in NM};FR=[]
+        idle=r.sample('idle',10.);fk0={n_:(Matrix() if 'Hand' in n_ else Matrix.Translation(idle[n_][0]*0)@idle[n_][1].to_matrix().to_4x4()) for n_ in r.names};Rs=Ro.from_quat(q.reshape(-1,4)).as_matrix().reshape(T_,-1,3,3);par={n_:r.par[B+n_] for n_ in NM};FR=[]
         tds={}
         for k in range(T_):
             ci=int(d['cid'][ix[k]])
@@ -93,11 +101,13 @@ class Mover:
                 b=n_[len(B):]
                 if b in C_:
                     j=NM.index(b);R_=Matrix(Rs[k,j].tolist())@C_[b]
+                    if b.endswith('Hand'):                                       # the recordings have no real wrist data, so the hand follows its forearm
+                        f_=M[B+b.replace('Hand','ForeArm')].to_3x3()@(rest[b.replace('Hand','ForeArm')].inverted()@rest[b]);R_=R_.to_quaternion().slerp(f_.to_quaternion(),.88).to_matrix()
                     if b=='Hips': p=V((hp[k]*pos0['Hips'].z).tolist())
                     else: P_=par[b];p=M[P_]@(r.rest[P_].inverted()@r.rest[n_].translation)
                     m=R_.to_4x4();m.translation=p;M[n_]=m
                 else: M[n_]=M[r.par[n_]]@r.rel[n_]@fk0[n_]
-            FR.append(M)
+            [relaxed(r,M,sd) for sd in ('Left','Right')];FR.append(M)
         # planted feet
         H=r.H;ank=r.rest[B+'LeftFoot'].translation.z;C=d['C'][ix];Wm=[Matrix.Translation((xy[k,0],xy[k,1],z[k]))@Matrix.Rotation(yw[k],4,'Z')@Matrix.Scale(H,4) for k in range(T_)];TG={}
         gr=s.ground or (lambda x,y:0.)
@@ -135,6 +145,25 @@ class Mover:
             F[k-s.PAD+1]=(V((xy[k,0],xy[k,1],z[k])),float(yw[k]),r.bake(M))
         r.set_keys(F);s.frames=F;return s
 USED=set()
+def girth(r):
+    """half width of the body with clothes at hand height, read from the mesh standing with its arms out"""
+    if not hasattr(r,'_g'):
+        me=r.mesh[0].data;c=np.empty(len(me.vertices)*3);me.vertices.foreach_get('co',c);c=c.reshape(-1,3);r._g=[float(np.percentile(np.abs(c[(c[:,2]>z-.012)&(c[:,2]<z+.012)][:,1]),97)) if ((c[:,2]>z-.012)&(c[:,2]<z+.012)).any() else .1 for z in np.arange(.36,.64,.02)]
+    return r._g
+def relaxed(r,M,side,k=1.):
+    """arms hang beside the clothes, thumbs forward, fingers easy: each a little more bent than the one before"""
+    sg=-1 if side=='Right' else 1;A,F_,H_=B+side+'Arm',B+side+'ForeArm',B+side+'Hand';d=(M[H_].translation-M[F_].translation).normalized();w=ease((-d.z-.40)/.35)
+    if w>0:
+        h=M[H_].translation;tip=h+d*.07;g=float(np.interp(tip.z,np.arange(.36,.64,.02),girth(r)))+.030;x=abs(tip.x-M[B+'Hips'].translation.x);need=(g-sg*tip.y)*(1-ease((x-.09)/.08))
+        if need>0: L=max(.2,(M[A].translation-tip).length);r.turn(M,A,Q((1,0,0),sg*min(.40,need/L)*w))
+        d=(M[H_].translation-M[F_].translation).normalized();i=M[f'{B}{side}HandIndex1'].translation-M[f'{B}{side}HandPinky1'].translation;i=(i-d*i.dot(d)).normalized();t=V((1,-.25*sg,0));t=(t-d*t.dot(d)).normalized();an=math.atan2(d.dot(i.cross(t)),i.dot(t));an=max(-1.7,min(1.7,an))*w*.92
+        r.turn(M,F_,Q(d,an*.55));r.turn(M,H_,Q(d,an*.45))
+    for f,a in (('Index',.20),('Middle',.30),('Ring',.38),('Pinky',.44)):
+        for j,q in ((1,.9),(2,1.35),(3,.8)):
+            n=f'{B}{side}Hand{f}{j}'
+            if n in M: r.turn(M,n,Q(r.palm_axis(M,side),a*q*k))
+    n=f'{B}{side}HandThumb1'
+    if n in M: r.turn(M,n,Q(r.palm_axis(M,side),.16*k))
 def gaze(r,M,target,w=1.,mx=1.15):
     """turns the head from wherever the recording has it towards a point, chest a little, eyes level"""
     t=r.to_model(target);h=M[B+'Head'].translation+V((0,0,.05));d=(t-h).normalized();f=(M[B+'Head'].to_3x3()@r.rest[B+'Head'].to_3x3().inverted())@V((1,0,0));y0=math.atan2(f.y,f.x);p0=math.asin(max(-1,min(1,f.z)));y1=max(-mx,min(mx,math.atan2(d.y,d.x)));p1=max(-.8,min(.6,math.asin(max(-1,min(1,d.z)))));w*=.90;dy=(y1-y0)*w;dp=(p1-p0)*w

@@ -42,6 +42,22 @@ def mouth(r):
         if w>0: d=V((x,y,z))-hz;d=Matrix.Rotation(ang*w,3,'Y')@d;j[i]=(hz+d)[:]
         if abs(z-zm)<.012 and i not in IN and x>xl-.03: k=ss((.012-abs(z-zm))/.012)*ss((hw*1.9-abs(y-yc))/(hw*.9));o[i,1]=yc+(y-yc)*(1-.26*k);o[i,0]+=.0022*k
     J.data.foreach_set('co',j.ravel());W.data.foreach_set('co',o.ravel());r.face=(J,W);return r
+def life(r):
+    """skin that lets light in, cloth with a weave and a soft edge, both read from the character's own colour texture"""
+    for m in list(r.mesh[0].data.materials)[:1]:
+        t=m.node_tree;N=t.nodes;L=t.links;b=[n for n in N if n.type=='BSDF_PRINCIPLED'][0];col=b.inputs['Base Color'].links[0].from_socket;new=lambda k,**a:(lambda n:([setattr(n,x,y) for x,y in a.items()],n)[1])(N.new('ShaderNode'+k))
+        hs=new('SeparateColor',mode='HSV');L.new(col,hs.inputs[0])
+        def band(sock,a0,a1,b0,b1):
+            u=new('MapRange',interpolation_type='SMOOTHSTEP');L.new(sock,u.inputs[0]);u.inputs[1].default_value=a0;u.inputs[2].default_value=a1;v=new('MapRange',interpolation_type='SMOOTHSTEP');L.new(sock,v.inputs[0]);v.inputs[1].default_value=b0;v.inputs[2].default_value=b1;v.inputs[3].default_value=1;v.inputs[4].default_value=0;q=new('Math',operation='MULTIPLY');L.new(u.outputs[0],q.inputs[0]);L.new(v.outputs[0],q.inputs[1]);return q.outputs[0]
+        def mul(a,c):
+            q=new('Math',operation='MULTIPLY');L.new(a,q.inputs[0]);(L.new(c,q.inputs[1]) if hasattr(c,'node') else q.inputs[1].__setattr__('default_value',c));return q.outputs[0]
+        def add(a,c,op='ADD',clamp=False):
+            q=new('Math',operation=op,use_clamp=clamp);(L.new(a,q.inputs[0]) if hasattr(a,'node') else q.inputs[0].__setattr__('default_value',a));(L.new(c,q.inputs[1]) if hasattr(c,'node') else q.inputs[1].__setattr__('default_value',c));return q.outputs[0]
+        sh=new('Math',operation='FRACT');ad=add(hs.outputs[0],.5);L.new(ad,sh.inputs[0]);skin=mul(mul(band(sh.outputs[0],.46,.49,.590,.625),band(hs.outputs[1],.13,.24,.66,.80)),band(hs.outputs[2],.16,.34,2.,3.));cloth=add(1.,skin,'SUBTRACT')
+        L.new(mul(skin,.32),b.inputs['Subsurface Weight']);b.inputs['Subsurface Radius'].default_value=(1.,.34,.17);b.inputs['Subsurface Scale'].default_value=.0055/r.H;uv=new('TexCoord');n1=new('TexNoise');n1.inputs['Scale'].default_value=260;n1.inputs['Detail'].default_value=3;L.new(uv.outputs['UV'],n1.inputs['Vector']);n2=new('TexNoise');n2.inputs['Scale'].default_value=1100;n2.inputs['Detail'].default_value=2;L.new(uv.outputs['UV'],n2.inputs['Vector'])
+        ro=b.inputs['Roughness'].links[0].from_socket;L.new(add(ro,mul(add(n1.outputs[0],-.5),.30),clamp=True),b.inputs['Roughness']);L.new(mul(cloth,.07),b.inputs['Sheen Weight']);b.inputs['Sheen Roughness'].default_value=.45
+        nm=b.inputs['Normal'].links[0].from_socket;bp=new('Bump');bp.inputs['Distance'].default_value=.0010;L.new(add(mul(n2.outputs[0],cloth),mul(n1.outputs[0],mul(skin,.35))),bp.inputs['Height']);bp.inputs['Strength'].default_value=.45;L.new(nm,bp.inputs['Normal']);L.new(bp.outputs[0],b.inputs['Normal'])
+    return r
 LIPS=json.load(open(ROOT+'/lips.json')) if os.path.exists(ROOT+'/lips.json') else {}
 def speak(r,n,lines):
     """lines: [(id,start)] spoken by this person in this shot"""
