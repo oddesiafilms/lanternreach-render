@@ -38,7 +38,7 @@ def living():
 def kitchen():
     put('wooden_bucket_02',.42,4.08,.4,.95,mul=(.62,.54,.47));put('metal_jug',.32,2.22,.4,1.7,mul=(.55,.52,.48));put('metal_jug',1.62,.34,1.4,1.6,mul=(.55,.52,.48));put('painted_wooden_stool',1.22,.36,.3,1,mul=(.6,.54,.47));lean('wooden_broom',1.86,.10,.13,.10,PI,1.,mul=(.7,.6,.52))
     put('painted_wooden_bench',3.86,.31,PI,.98,mul=(.62,.54,.48));put('wicker_basket_01',3.62,.33,.4,.7,top=.75);put('wooden_bowl_02',4.12,.30,0,1.6,top=.75)
-    for n,x,y,a,s in (('wooden_bowl_02',2.30,2.25,0,2.1),('croissant',2.62,1.86,.7,1.),('croissant',2.70,1.96,2.1,.95),('CheeseBox_01',2.05,1.75,.5,1.)): put(n,x,y,a,s,top=1.4,mul=(.85,.76,.66))
+    for n,x,y,a,s in (('wooden_bowl_02',2.27,2.49,0,2.0),('croissant',2.27,2.49,.7,.9),('croissant',2.70,1.98,2.1,.95)): put(n,x,y,a,s,top=1.4,mul=(.85,.76,.66))
 def bedroom():
     put('Rockingchair_01',2.95,.78,2.5,1.,z=-.09,mul=(.6,.5,.44));put('wooden_lantern_01',3.25,1.75,2.,.7,mul=(.7,.6,.5));put('Ottoman_01',2.55,2.35,.1,.62,mul=(.5,.42,.38)) if 0 else None
 def workshop():
