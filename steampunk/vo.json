@@ -208,5 +208,10 @@
 "text": "I didn't ask you to come.",
 "dur": 1.33,
 "who": "rook"
+},
+"R03c": {
+"text": "Hmph.",
+"dur": 0.85,
+"who": "rook"
 }
 }

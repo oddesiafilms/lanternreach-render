@@ -166,6 +166,18 @@ def lean(a,b,ang,i=.6,o=.6,side=0.):
         if w<=0: return
         for n in ('Spine','Spine1','Spine2'): r.turn(M,B+n,Q((0,1,0),ang*w/3));r.turn(M,B+n,Q((1,0,0),side*w/3))
     return f
+def shrug(a,b,k=1.):
+    """shoulders go up a good two inches, forearms open a little, head tips. a..b = held at the top"""
+    def f(r,M,t):
+        w=win(t,a,b,.30,.50);h=win(t,a+.05,b+.04,.34,.62)
+        if w<=0 and h<=0: return
+        for sd,sg in (('Left',1),('Right',-1)):
+            u=.44*k*w*sg;r.turn(M,B+sd+'Shoulder',Q((1,0,0),u));r.turn(M,B+sd+'Arm',Q((1,0,0),-u+.10*k*w*sg))
+            m=.62*k if sd=='Left' else .40*k                                             # the free hand says more than the one by the pistol
+            r.turn(M,B+sd+'ForeArm',Q((0,1,0),-m*h));r.turn(M,B+sd+'ForeArm',Q((1,0,0),.26*k*h*sg))
+            d=(M[B+sd+'Hand'].translation-M[B+sd+'ForeArm'].translation).normalized();r.turn(M,B+sd+'ForeArm',Q(d,-.55*k*h*sg));r.turn(M,B+sd+'Hand',Q(d,-.55*k*h*sg))
+        for n,q in (('Neck',.045),('Head',.075)): r.turn(M,B+n,Q((1,0,0),q*k*w));r.turn(M,B+n,Q((0,1,0),-.035*k*w))
+    return f
 def fists(side='Right',amt=.55,thumb=.5): return lambda r,M,t:r.curl(M,side,amt,thumb)
 def kneel(a,b,i=1.1,o=1.1,depth=.232):
     """down on the right knee, left foot planted"""
