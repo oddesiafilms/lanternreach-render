@@ -125,7 +125,7 @@ def set_lobby(open_=0):
     casing((dx0,0,0),0,dx1-dx0,dh+th+.06,ok,.3);box((dx0,-.18,dh),(dx1,-.06,dh+.10),ok,.006);e=link(bpy.data.objects.new('tr',None));leaded(dx1-dx0-.16,th-.14,dh+.13,dx0+.08,-.12,e,12,4);
     for i in (.25,.75): pass
     dl=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);dl.location=(dx0+.025,-.10,.012);d2=glazed_door((dx1-dx0)/2-.03,dh-.02,ok);d2.location=(dx1-.025,-.10,.012);d2.rotation_euler=(0,0,PI);dl.rotation_euler.z=-open_;d2.rotation_euler.z=PI+open_
-    noshadow(plane(17,9.6,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),.28,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
+    noshadow(plane(17,9.6,image_mat(f'{AS}/street_plate.jpg' if os.path.exists(f'{AS}/street_plate.jpg') else view(),emis=.9,key='stp'),(2.0,-5.5,1.7),(PI/2,0,0)));light('AREA',(2.0,-1.2,2.3),.02,MOON,1.6,(PI/2-.5,0,0),name='moon',sizey=2.2)
     mailbox((-.0,1.05+1.55,1.12),(1,0,0),10,2,1) if False else None
     mailbox((.0,2.75,1.15),(1,0,0),6,2,13,.17,.30,24);mailbox((.0,4.25,1.15),(1,0,0),6,2,1,.17,.30)
     mailbox((3.85,0,1.12),(0,1,0),5,2,25,.12,.24)
