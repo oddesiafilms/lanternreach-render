@@ -88,16 +88,6 @@ def steps_(ground,snap): g=lambda x,y:ground(x,y);f=lambda x,y:g(x,y);f.snap=sna
 MOVE=lambda a,b,t0,t1:(lambda t:lerp(a,b,ease((t-t0)/(t1-t0))))
 # ================================================================= STREET. One long walk towards us, a stop under the lamp, on to the door
 L1=Lines(2.4,'T01',.5,'R01',2.0,'T02',.8,'R02',1.0,'T03',.7,'R03',.8,'T04a',.7,'R03b',.6,'T04',.40,'R03c')
-@shot('01','street',L1.end+1.5,L1,sfx=[('bell',.3,.5),('steps',0,'stone',.8)])
-def _(s,S):
-    v=.90;y0=38.35;ts=L1.s['R02']+2.6;ys=y0-v*ts;tg=L1.e['R03']-.7;D_=s.sh['dur']
-    R_=[(-1,-.42,y0+v),(ts,-.30,ys),(ts+.9,-.22,ys-.35),(tg,-.22,ys-.35),(tg+1.0,-.28,ys-.95),(D_+2,-.40,ys-.95-v*(D_+1-tg))]
-    T_=[(-1,.44,y0+v+.05),(ts+.2,.50,ys-.05),(ts+1.1,.56,ys-.55),(tg+.2,.56,ys-.55),(tg+1.2,.50,ys-1.15),(D_+2,.44,ys-1.15-v*(D_+.8-tg))]
-    aR,aT=(-3.6,-6.,1.9),(3.9,-4.,2.3)                                        # between lines they watch the street ahead, not the camera
-    s.act('rook',R_,walker=('15_',),face=[(ts,-PI/2+.55),(tg,-PI/2+.55)],layers=[shrug(L1.s['R03c']+.22,L1.s['R03c']+.66)],talk=[(L1.s[q]+.1,L1.e[q]+.3) for q in ('R01','R02','R03','R03b')],look=[(-2,L1.s['R01']-.5,aR,.55),(L1.e['R01']+.3,L1.s['T02']+.1,aR,.55),(L1.s['R02']+2.4,ts+1.0,aR,.45),(tg+.1,L1.s['R03b']-.5,aR,.55),(L1.e['R03b']+.4,L1.s['R03c']-.35,aR,.55),(L1.s['R03c']+1.0,90,aR,.55),(L1.s['R03c']-.25,L1.s['R03c']+.75,'tess',.62),(L1.s['R01']-.2,L1.e['R01'],'tess',.8),(L1.s['T02']+.4,L1.s['R02']+2.2,'tess',.8),(ts+1.2,tg-.1,'tess',.95),(L1.s['R03b']-.2,L1.e['R03b'],'tess',.7)],seed=1)
-    s.act('tess',T_,walker=('15_','07_','!18_'),face=[(ts,-PI/2-.65),(tg,-PI/2-.65)],look=[(-2,L1.s['T01']-.3,aT,.55),(L1.e['T01']+1.4,L1.s['T02']-.2,aT,.55),(L1.s['R02']+2.2,ts+.6,aT,.45),(tg+.5,L1.s['T04a']+.4,aT,.5),(L1.e['R03c']+.55,90,aT,.55),(L1.s['T01'],L1.e['T01']+1.2,'rook',.8),(L1.s['T02'],L1.s['R02']+2.0,'rook',.85),(ts+.8,tg+.3,'rook',.95),(L1.s['T04a']+.6,L1.e['R03c']+.3,'rook',.8)],seed=2)
-    cy=lambda t:float(np.interp(t,[t_[0] for t_ in R_],[p[2] for p in R_]));K=[(0,(.35,y0-7.2,1.92),(.05,y0,1.30)),(3.2,(.30,y0-7.2,1.75),(.05,y0-3,1.30))]+[(t,(.22,cy(t)-3.25,1.50),(.10,cy(t)+.5,1.42)) for t in np.arange(5.4,ts,.6)]
-    K+=[(ts+1.2,(.30,ys-3.2,1.50),(.16,ys,1.44)),(tg-1.0,(.34,ys-2.75,1.53),(.16,ys,1.48)),(tg+.6,(.32,ys-3.0,1.53),(.12,ys,1.46))]+[(t,(.28,cy(t)-2.95,1.52),(.08,cy(t)+.5,1.45)) for t in np.arange(tg+1.4,D_+1,.6)];s.cam(K,38,fstop=4,focus='rook');s.filmlight('rkey',3.6,(1.25,-1.2,.38),(1,.74,.48),1.1,.6,'rook');s.filmlight('rfill',1.1,(-1.3,-1.4,.08),(1,.86,.74),1.4,.7,'rook');s.filmlight('tkey',3.2,(-1.25,-1.3,.34),(1,.76,.52),1.1,.6,'tess');s.filmlight('tfill',1.0,(1.3,-1.4,.08),(1,.84,.70),1.4,.7,'tess');s.filmlight('frim',12,(-1.7,2.3,1.5),(.40,.60,1),.6);s.filmlight('frimw',6.5,(1.9,2.4,1.3),(1,.62,.30),.5,.25)
 def zr(x,y=0): return 0. if x<2.80 else .15 if x<4.0 else .235 if x<4.36 else .31
 zz=lambda x:float(np.interp(x,[2.65,2.92,3.92,4.06,4.28,4.42],[0,.15,.15,.235,.235,.31]))
 def P5(P,t0,v): 
@@ -107,12 +97,30 @@ def P5(P,t0,v):
         for i in range(n): k=i/n;o.append((t+math.dist(a,b)*k/v,a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,zz(a[0]+(b[0]-a[0])*k)))
         t+=math.dist(a,b)/v
     return o+[(t,*P[-1],zz(P[-1][0]))]
-@shot('02','street',9.0,sfx=[('steps',0,'stone',.8),('wind',0,.8)])
+CALM=('69_','36_')                                                            # people who simply walk
+TW=43.0                                                                       # from here on they turn towards the building
+@shot('01','street',52.0,L1,sfx=[('bell',.3,.5),('steps',0,'stone',.8),('wind',TW,.8)])
 def _(s,S):
-    A=P5([(-.35,12.6),(.35,10.0),(1.05,9.35)],-.6,.88);t1=5.0;B_=P5([(1.05,9.35),(2.0,8.5),(4.25,7.85)],t1,.78);s.act('rook',A+B_,ground=zr,walker=('15_',),face=[(2.5,.35),(t1,.30)],look=[(1.6,5.2,(4.7,12.4,5.4),.95),(5.8,20,(4.7,8,1.9),.6)],talk=[],seed=4)
-    C=P5([(.45,13.6),(1.0,11.2),(1.55,10.35)],-.6,.88);E_=P5([(1.55,10.35),(2.4,9.2),(4.2,8.45)],t1+.5,.80);s.act('tess',C+E_,ground=zr,walker=('15_','07_','!18_'),face=[(2.5,.35),(t1,.2)],look=[(3.2,5.8,(4.7,12.4,5.4),.95),(6.6,20,(4.7,8,1.9),.6)],seed=5)
+    """one unbroken move: wet stones, up past their boots to a three-quarter view, slowly round them while they stand, then they pass and the camera turns with them to the door"""
+    v=.90;y0=38.35;ts=L1.s['R02']+2.6;ys=y0-v*ts;tg=L1.e['R03']-.7;D_=s.sh['dur'];tx=tg+1.0+(ys-.95-12.6)/v;g4=lambda P:[(*q,0.) if len(q)==3 else q for q in P]
+    R1=[(-1,-.42,y0+v),(ts,-.30,ys),(ts+.9,-.22,ys-.35),(tg,-.22,ys-.35),(tg+1.0,-.28,ys-.95)];R2=P5([(-.33,12.6),(.35,10.0),(1.05,9.35)],tx,.88);tr=R2[-1][0];go=TW+5.0;R3=P5([(1.05,9.35),(2.0,8.5),(4.25,7.85)],go,.78)
+    T1=[(-1,.44,y0+v+.05),(ts+.2,.50,ys-.05),(ts+1.1,.56,ys-.55),(tg+.2,.56,ys-.55),(tg+1.2,.50,ys-1.15)];y2=ys-1.15-v*(tx-tg-1.2);T2=P5([(.46,y2),(.82,11.5),(1.60,10.40)],tx,.76);T3=P5([(1.60,10.40),(2.4,9.2),(4.2,8.45)],go+.5,.80)
+    aR,aT=(-3.6,-6.,1.9),(3.9,-4.,2.3);WI,DO=(4.7,12.4,5.4),(4.7,8.,1.9)      # the street ahead, the lit window, the door
+    s.act('rook',g4(R1)+R2+R3,ground=zr,walker=('15_','!15_01'),face=[(ts,-PI/2+.55),(tg,-PI/2+.55),(tr-.6,.35),(go,.30)],layers=[shrug(L1.s['R03c']+.22,L1.s['R03c']+.66)],talk=[(L1.s[q]+.1,L1.e[q]+.3) for q in ('R01','R02','R03','R03b')],
+        look=[(-2,L1.s['R01']-.5,aR,.55),(L1.e['R01']+.3,L1.s['T02']+.1,aR,.55),(L1.s['R02']+2.4,ts+1.0,aR,.45),(tg+.1,L1.s['R03b']-.5,aR,.55),(L1.e['R03b']+.4,L1.s['R03c']-.35,aR,.55),(L1.s['R03c']-.25,L1.s['R03c']+.75,'tess',.62),(L1.s['R03c']+1.1,TW+1.2,DO,.6),(L1.s['R01']-.2,L1.e['R01'],'tess',.8),(L1.s['T02']+.4,L1.s['R02']+2.2,'tess',.8),(ts+1.2,tg-.1,'tess',.95),(L1.s['R03b']-.2,L1.e['R03b'],'tess',.7),(TW+1.8,TW+5.3,WI,.95),(TW+5.9,90,DO,.6)],seed=1)
+    s.act('tess',g4(T1)+T2+T3,ground=zr,walker=CALM,face=[(ts,-PI/2-.65),(tg,-PI/2-.65),(tr-.4,.35),(go,.2)],
+        look=[(-2,L1.s['T01']-.3,aT,.55),(L1.e['T01']+1.4,L1.s['T02']-.2,aT,.55),(L1.s['R02']+2.2,ts+.6,aT,.45),(tg+.5,L1.s['T04a']+.4,aT,.5),(L1.e['R03c']+.6,TW+2.6,DO,.6),(L1.s['T01'],L1.e['T01']+1.2,'rook',.8),(L1.s['T02'],L1.s['R02']+2.0,'rook',.85),(ts+.8,tg+.3,'rook',.95),(L1.s['T04a']+.6,L1.e['R03c']+.3,'rook',.8),(TW+3.2,TW+5.8,WI,.95),(TW+6.6,90,DO,.6)],seed=2)
+    P_=g4(R1)+R2;cy=lambda t:float(np.interp(t,[q[0] for q in P_],[q[2] for q in P_]))
+    K=[(0,(.78,y0-3.30,.40),(-.02,y0-2.72,.0)),(1.2,(.92,y0-3.62,.27),(-.10,y0-2.35,.0)),(2.6,(1.22,cy(2.6)-2.95,.23),(.26,cy(2.6)-.3,.32)),(4.0,(1.42,cy(4.0)-2.72,.72),(.36,cy(4.0)-.1,.86)),(5.6,(1.50,cy(5.6)-2.55,1.34),(.38,cy(5.6),1.18))]
+    K+=[(t,(1.50,cy(t)-2.45,1.50),(.38,cy(t),1.22)) for t in np.arange(6.6,14.2,.7)]                         # three-quarter view, walking with them
+    K+=[(16.5,(1.50,cy(16.5)-2.42,1.50),(.36,cy(16.5),1.23)),(20.0,(1.32,cy(20)-2.28,1.50),(.31,cy(20),1.25)),(24.0,(1.08,cy(24)-2.16,1.50),(.26,cy(24),1.27)),(28.0,(.88,cy(28)-2.10,1.50),(.22,cy(28),1.28)),(tg,(.80,cy(tg)-2.12,1.50),(.20,cy(tg),1.27))]   # closer, and slowly towards the middle, while they stand
+    K+=[(t,(lerp(.80,-1.55,ease((t-tg-.6)/7.2)),cy(t)-2.42-.12*math.sin(PI*min(1,max(0,(t-tg-.6)/7.2))),1.50),(lerp(.20,-.14,ease((t-tg-.6)/7.2)),cy(t),1.22)) for t in np.arange(tg+1.4,41.4,.7)]      # across in front of them to his side
+    K+=[(42.4,(-1.78,cy(42.4)-2.55,1.49),(.05,cy(42.4)+.1,1.22)),(44.2,(-2.25,8.75,1.46),(1.15,11.2,1.38)),(46.2,(-2.65,7.55,1.42),(2.8,10.9,2.05)),(48.2,(-2.85,6.90,1.40),(3.6,10.2,2.35)),(50.2,(-2.76,6.62,1.40),(4.1,9.2,2.00)),(53.0,(-2.45,6.45,1.40),(4.7,8.4,1.60))]
+    s.cam(K,32,fstop=4,focus=[(0,(-.02,y0-2.72,0.)),(1.7,'rook')],soft=1.1)
+    for f in range(0,s.n+3): s.camo.data.lens=lerp(32,27.5,ease((f/FPS-43.6)/3.6));s.camo.data.keyframe_insert('lens',frame=f)              # a little wider for the house
+    s.filmlight('rkey',3.6,(1.25,-1.2,.38),(1,.74,.48),1.1,.6,'rook');s.filmlight('rfill',1.1,(-1.3,-1.4,.08),(1,.86,.74),1.4,.7,'rook');s.filmlight('tkey',3.2,(-1.25,-1.3,.34),(1,.76,.52),1.1,.6,'tess');s.filmlight('tfill',1.0,(1.3,-1.4,.08),(1,.84,.70),1.4,.7,'tess')
+    s.filmlight('frim',12,(-1.7,2.3,1.5),(.40,.60,1),.6);s.filmlight('frimw',6.5,(1.9,2.4,1.3),(1,.62,.30),.5,.25)
     l=light('AREA',(3.75,7.9,3.0),6,(1,.56,.24),.7,(0,0,0),name='doorglow',flick=.04);l.rotation_mode='QUATERNION';l.rotation_quaternion=(V((1.3,9.7,1.1))-l.location).to_track_quat('-Z','Y')          # the two lamps beside the door
-    s.cam([(0,(-2.95,6.3,1.35),(3.4,10.2,2.0)),(2.6,(-2.95,6.3,1.35),(3.8,9.9,2.45)),(5.2,(-2.9,6.2,1.35),(4.0,9.6,2.55)),(9.6,(-2.55,6.1,1.35),(4.7,8.4,1.75))],27);s.filmlight('fkey',15,(-1.5,-1.3,.55),(1,.74,.48),1.4,.75);s.filmlight('frim',16,(1.9,1.9,2.0),(.40,.60,1),.8)
 # ================================================================= LOBBY (mirrored: doors x 2.15-3.85, boxes on the x=5 wall, stairs towards -x)
 L3=Lines(5.4,'R05',.8,'T05',.7,'R06')
 @shot('03','lobby',L3.end+1.7,L3,sfx=[('door',.25,.7),('steps',.6,'stone',.7)])

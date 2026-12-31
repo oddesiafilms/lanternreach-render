@@ -173,8 +173,8 @@ def shrug(a,b,k=1.):
         if w<=0 and h<=0: return
         for sd,sg in (('Left',1),('Right',-1)):
             u=.44*k*w*sg;r.turn(M,B+sd+'Shoulder',Q((1,0,0),u));r.turn(M,B+sd+'Arm',Q((1,0,0),-u+.10*k*w*sg))
-            m=.62*k if sd=='Left' else .40*k                                             # the free hand says more than the one by the pistol
-            r.turn(M,B+sd+'ForeArm',Q((0,1,0),-m*h));r.turn(M,B+sd+'ForeArm',Q((1,0,0),.26*k*h*sg))
+            m=.22*k if sd=='Left' else .46*k                                             # the free hand says more than the one by the pistol
+            r.turn(M,B+sd+'ForeArm',Q((0,1,0),-m*h));r.turn(M,B+sd+'ForeArm',Q((1,0,0),(.05 if sd=='Left' else .26)*k*h*sg))
             d=(M[B+sd+'Hand'].translation-M[B+sd+'ForeArm'].translation).normalized();r.turn(M,B+sd+'ForeArm',Q(d,-.55*k*h*sg));r.turn(M,B+sd+'Hand',Q(d,-.55*k*h*sg))
         for n,q in (('Neck',.045),('Head',.075)): r.turn(M,B+n,Q((1,0,0),q*k*w));r.turn(M,B+n,Q((0,1,0),-.035*k*w))
     return f
