@@ -469,6 +469,7 @@ def steam(c,s=1,h=2.2,dens=.5,n=3,tint_=(.72,.66,.58)):
     S1.ANIM.append(lambda q,m=mp:setattr(m.inputs['Location'],'default_value',(q*.05,-q*.26,q*.05)));O=[]
     for i in range(n): o=noshadow(plane(s*(1+.25*i),h*(.8+.15*i),t.m,V(c)+V((R.uniform(-.1,.1)*s,(i-1)*.18,h*(.4+.075*i))),(PI/2,0,R.uniform(-.25,.25))));O.append(o)
     return O
+DRY=True
 def setts(x0,x1,y0,y1,w=.205,h=.125,pools=((.15,-1.7,.62,.30),(1.9,1.2,.42,.25),(-1.75,1.9,.55,.26),(1.25,5.6,.6,.35),(-1.1,8.5,.8,.4),(-2.3,-3.4,.4,.5))):
     """granite setts as real stones, wet, each with its own height, tilt and tone"""
     bm=bmesh.new();uv=bm.loops.layers.uv.verify();cl=bm.loops.layers.color.new('tone');rows=int((y1-y0)/h)
@@ -485,12 +486,14 @@ def setts(x0,x1,y0,y1,w=.205,h=.125,pools=((.15,-1.7,.62,.30),(1.9,1.2,.42,.25),
                         fc=bm.faces.new(F);fc.smooth=True
                         for l in fc.loops: l[uv].uv=(l.vert.co.x+o[0],l.vert.co.y+o[1]);l[cl]=(tn,tn,tn,1)
             x+=ww
-    t=T('sett');vc=t.n('VertexColor',layer_name='tone');mp=t.n('Mapping');mp.inputs['Scale'].default_value=(1.3,1.3,1);t.l(t.uv(),mp.inputs[0]);d=t.img(f'{PH}/tex/stone_pavers_diff.jpg',mp.outputs[0]);h_=t.n('HueSaturation');h_.inputs['Saturation'].default_value=.4;h_.inputs['Value'].default_value=.55;t.l(d,h_.inputs['Color']);c=t.mix(1.,h_.outputs[0],vc.outputs[0],'MULTIPLY')
-    fine=t.noise(55,5,.6);big=t.noise(.5,4,.55);med=t.noise(2.6,4);wet=t.math('MULTIPLY',t.ramp(big,.30,.62,.35,1.),t.ramp(med,.2,.6,.6,1.));c=t.mix(t.math('MULTIPLY',wet,.65),c,t.mix(1.,c,(.42,.42,.45),'MULTIPLY'));r=t.math('SUBTRACT',t.math('ADD',.49,t.math('MULTIPLY',fine,.12)),t.math('MULTIPLY',wet,.29),clamp=True)
-    t.bsdf(Base_Color=c,Roughness=r,Normal=t.bump(fine,.42,.004));done(bm,t.m,'setts',uv=False)
+    t=T('sett');vc=t.n('VertexColor',layer_name='tone');mp=t.n('Mapping');mp.inputs['Scale'].default_value=(1.3,1.3,1);t.l(t.uv(),mp.inputs[0]);d=t.img(f'{PH}/tex/stone_pavers_diff.jpg',mp.outputs[0]);h_=t.n('HueSaturation');h_.inputs['Saturation'].default_value=.4;h_.inputs['Value'].default_value=1.7 if DRY else .55;t.l(d,h_.inputs['Color']);c=t.mix(1.,h_.outputs[0],vc.outputs[0],'MULTIPLY')
+    fine=t.noise(55,5,.6);big=t.noise(.5,4,.55);med=t.noise(2.6,4);wet=t.math('MULTIPLY',t.ramp(big,.30,.62,.35,1.),t.ramp(med,.2,.6,.6,1.));c=t.mix(t.math('MULTIPLY',wet,.38 if DRY else .65),c,t.mix(1.,c,(.42,.42,.45),'MULTIPLY'));r=t.math('ADD',.76,t.math('MULTIPLY',fine,.14),clamp=True)                 # dry: no hard glints that jump from frame to frame
+    t.bsdf(Base_Color=c,Roughness=r,Specular_IOR_Level=.32,Normal=t.bump(fine,.30,.004));done(bm,t.m,'setts',uv=False)
     pd=T('puddle');pd.bsdf(Base_Color=(.006,.006,.007),Roughness=.02,IOR=1.33,Normal=pd.bump(pd.noise(3,2),.02,.002))
     for x,y,a,b in pools:   # water standing in the low spots
-        q=bmesh.new();n=40;ph1,ph2=R.random()*6,R.random()*6;q.faces.new([q.verts.new((x+a*math.cos(2*PI*i/n)*(1+.22*math.sin(3*2*PI*i/n+ph1)+.12*math.sin(5*2*PI*i/n+ph2)),y+b*math.sin(2*PI*i/n)*(1+.18*math.sin(2*2*PI*i/n+ph2)+.12*math.sin(7*2*PI*i/n+ph1)),.0015)) for i in range(n)]);done(q,pd.m,'puddle',uv=False)
+        q=bmesh.new();n=40;ph1,ph2=R.random()*6,R.random()*6
+        if DRY: q.free();continue
+        q.faces.new([q.verts.new((x+a*math.cos(2*PI*i/n)*(1+.22*math.sin(3*2*PI*i/n+ph1)+.12*math.sin(5*2*PI*i/n+ph2)),y+b*math.sin(2*PI*i/n)*(1+.18*math.sin(2*2*PI*i/n+ph2)+.12*math.sin(7*2*PI*i/n+ph1)),.0015)) for i in range(n)]);done(q,pd.m,'puddle',uv=False)
 LAMP=25.;REACH=8.5;SKYW=24.
 def steamcar(c,yaw):
     """parked steam carriage: boiler and stack in front, closed cab behind, four spoked wheels"""
@@ -527,7 +530,7 @@ def crossing(xl,xr,co,pv):
     R.setstate(st_)
 def set_street():
     """street along +y, 9.4 m wide between fronts, bending right in the distance"""
-    xl,xr=-4.7,4.7;co=pbr('square_cobblestone',(.42,.38,.34),.62,.45,.72,-.10,1.7,.95,0,wet=1.,dirt=.5);pv=pbr('stone_pavers',(.52,.47,.42),.62,.5,.8,-.05,1.4,1.,0,wet=.9,dirt=.5)
+    xl,xr=-4.7,4.7;co=pbr('square_cobblestone',(.42,.38,.34),.62,.45,.72,-.10,1.7,.95,0,wet=0.,dirt=.5);pv=pbr('stone_pavers',(.52,.47,.42),.62,.5,.8,-.05,1.4,1.,0,wet=0.,dirt=.5)
     slab(-3.0,-12,3.0,70,-.035,solid('joint',(.018,.016,.014),.55,0,.3,.3,30));setts(-2.86,2.86,-11,34);slab(-22,62,22,71.6,-.006,co)
     for a,b in ((xl-.4,-2.85),(2.85,xr+.4)): slab(a,-12,b,62,.15,pv);k=a if a>0 else b;[box((k-.15,-12+i*1.15,-.05),(k+.15,-12+(i+1)*1.15-.012,.155+R.uniform(-.004,.004)),M('stone'),.022) for i in range(48)]
     st=solid('railtop',(.17,.14,.115),.46,1,.35,.05,9,(.04,.028,.020));rs=solid('railside',(.10,.07,.05),.62,.6,.4,.1,14,(.03,.02,.015))
@@ -544,7 +547,7 @@ def set_street():
     for x,y,h,r in ((-3.4,98,27,2.2),(6.5,106,31,2.6)): box((x-r,y-r,0),(x+r,y+r,h*.72),far,0);lathe([(r*1.15,h*.72),(r*.9,h*.78),(r*.5,h*.88),(.1,h*1.1),(0,h*1.18)],far,(x,y,0),seg=8)
     for x,y,z in ((xl-1.4,-1,14.7),(xl-1.8,9,14.7),(xr+1.2,1,14.7),(xr+1.3,12,18.),(xl-1.2,22,14.7),(xr+1.1,24,14.7)): box((x-.55,y-1.1,z-1.5),(x+.55,y+1.1,z+1.7),brick('out'),.02);[lathe([(.14,0),(.12,.55),(.15,.60)],solid('potc',(.12,.05,.03),.8),(x,y-.8+i*.4,z+1.7),seg=12) for i in range(5)]
     bridge(20.5,7.4,xl,xr-.4,True);bridge(36,5.6,xl+.6,xr-1.3,False)
-    for x,y in ((-3.25,5.2),(3.25,1.6),(-3.3,17.5),(3.2,14.0),(-3.2,29.5),(3.0,27),(-3.05,38.7),(-3.25,-6.9),(3.2,-9.6)): lamp_post(x,y,LAMP)
+    for x,y in ((-3.25,5.2),(3.25,1.6),(-3.3,17.5),(3.2,14.0),(-3.2,29.5),(3.0,27),(-3.05,38.7),(3.0,35.4),(-3.25,-6.9),(3.2,-9.6)): lamp_post(x,y,LAMP)
     # pipes, gauges and boxes on the near walls
     for o,f,ys in ((xl,1,(-5.4,-4.9,2.6)),(xr,-1,(-2.4,-1.9,3.6))):
         for i,y in enumerate(ys): box((o,y-.13,1.35),(o+f*.16,y+.13,1.85),M('brass_old'),.015);gauge((o+f*.16,y,1.70),(f,0,0),.085);wheel((o+f*.24,y,1.47),(f,0,0),.085,M('brass'));pipe([(o+f*.08,y-.05,1.35),(o+f*.08,y-.05,.16)],.02);pipe([(o+f*.08,y+.05,1.35),(o+f*.08,y+.05,.16)],.02);pipe([(o+f*.08,y,1.85),(o+f*.08,y,3.25)],.02)
