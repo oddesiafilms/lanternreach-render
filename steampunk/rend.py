@@ -1,6 +1,6 @@
 """Renders pieces of the film on a GitHub machine. python rend.py JOB.json OUTDIR"""
 import sys,os,json,time,subprocess
-J=json.load(open(sys.argv[1]));O=sys.argv[2];os.makedirs(O,exist_ok=True);T='/tmp/exr';os.makedirs(T,exist_ok=True)
+J=json.load(open(sys.argv[1]));O=sys.argv[2];os.makedirs(O,exist_ok=True);TMP_='/tmp/exr';os.makedirs(TMP_,exist_ok=True)
 import film;from film import *;import grade,cv2
 w,h,spp,mode=J['w'],J['w']*9//16,J['spp'],J['mode'];log=open(O+f"/log_{J['i']}.txt",'w')
 def say(*a): print('::',*a,flush=True);log.write(' '.join(map(str,a))+'\n');log.flush()
@@ -38,7 +38,7 @@ for n,a,b,st in J['parts']:
     say('BUILT',n,round(time.time()-t,1));P=[]
     PADF=J.get('pad',0);full=fr;fr=[f for f in range(max(1,a-PADF),min(s.n,b+PADF)+1)] if PADF and mode=='film' else fr;CAM=[]
     for f in fr:
-        t1=time.time();p=f'{T}/{n}_{f:04d}.exr';render(s,f,p);P.append(p);say('FRAME',n,f,round(time.time()-t1,1))
+        t1=time.time();p=f'{TMP_}/{n}_{f:04d}.exr';render(s,f,p);P.append(p);say('FRAME',n,f,round(time.time()-t1,1))
         if PADF: import numpy as np;CAM.append((np.array(s.camo.matrix_world),s.camo.data.lens/s.camo.data.sensor_width*w))
     fade=lambda f:1. if not SH[n].get('fade') else 1-ease((f/FPS-(SH[n]['dur']-SH[n]['fade']))/SH[n]['fade'])
     if mode=='anim':
