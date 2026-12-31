@@ -59,6 +59,7 @@ def tone(a,P):
 def grade(a,z,st,frame=1,fade=1.,grain=1.,look=None):
     h,w=a.shape[:2];S=w/1920;c,l=tone(lens(a,z,st),{**BASE,**LOOK.get(look or st,{})})
     m=np.float32([[1+.0007,0,-w*.00035],[0,1+.0007,-h*.00035]]);c[...,0]=cv2.warpAffine(c[...,0],m,(w,h),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    if st=='street': grain*=.45                                           # grain shows far more in a dark picture
     if grain: n=np.random.default_rng(frame*7919).normal(0,1,(h,w)).astype(np.float32);n=cv2.GaussianBlur(n,(0,0),.75*max(.7,S))*1.5;c+=(n*(.0095*grain)*(1-.65*np.clip(l[...,0],0,1)))[...,None]
     return np.clip(c*fade,0,1)
 def air_of(p):
