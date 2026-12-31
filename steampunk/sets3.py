@@ -523,7 +523,7 @@ def crossing(xl,xr,co,pv):
     b=set(bpy.data.objects)
     facade(0,-17,-6.6,1,4,21,(-15,-8.5,.3),{(1,1),(2,3)},4);facade(0,-6.6,4.6,1,3,22,(-4.6,2.4,.55),{(1,1),(1,3)},5);facade(0,4.6,17,1,4,23,(6.2,13,.25),{(2,1),(1,3)},5)
     group((0,74.2,0),-PI/2,b,'farside')
-    for x,y,w in ((-5.3,72.3,LAMP*1.2),(3.35,72.3,LAMP*1.2),(9,72.3,LAMP),(-12,72.3,LAMP),(-3.15,53.2,LAMP),(2.55,47.0,LAMP),(2.6,59.6,LAMP*1.2)): lamp_post(x,y,w)
+    for x,y,w in ((-5.3,72.3,LAMP*1.2),(3.35,72.3,LAMP*1.2),(9,72.3,LAMP),(-12,72.3,LAMP),(-3.15,53.2,LAMP),(2.55,48.5,LAMP),(2.6,59.6,LAMP*1.2)): lamp_post(x,y,w)
     light('AREA',(-.8,72.9,2.6),11,(1,.55,.22),5.5,(PI/2,0,0),name='shopspill',sizey=1.4,reach=8.)                    # what the shop windows throw on the pavement and into the mist
     steamcar((-.75,70.4,0),0.03);steam((.55,70.4,2.4),.8,2.0,.45);steam((-4.2,66,.02),1.8,3.4,.40);steam((3.2,64.5,.02),1.6,3.0,.36)
     for x,z,n in ((-9.5,14.7,0),(-1.,11.3,1),(9.5,14.7,2)): box((x-1.2,75.4,z-1.4),(x+1.2,76.4,z+1.6),brick('out'),.02);[lathe([(.14,0),(.12,.55),(.15,.60)],solid('potc',(.12,.05,.03),.8),(x-.9+i*.45,75.9,z+1.6),seg=12) for i in range(5)]
